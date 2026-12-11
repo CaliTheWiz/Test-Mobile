@@ -455,8 +455,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const ht = `${Math.ceil(P.hp)} / ${P.hpMax}`; if (hud.hpt.textContent !== ht) hud.hpt.textContent = ht;
     if (G.save.embers !== lastEmb) { lastEmb = G.save.embers; hud.emb.textContent = lastEmb.toLocaleString(); }
     const k = KIT[P.weapon];
-    I.show('atk', { off: k.atk.st ? P.st <= 0 : P.mp < k.atk.mp });
-    k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: a.st ? P.st <= 0 : P.mp < a.mp }); });
+    I.show('atk', { off: P.st <= 0 });
+    k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
     I.show('dash', { off: P.st <= 0 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock }); I.show('swap', {});
     // prompt
     let pr = ''; if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }

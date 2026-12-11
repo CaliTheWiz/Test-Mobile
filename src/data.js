@@ -79,27 +79,28 @@ const I = {
 export const ICON = I;
 
 // Abilities. aim: dir | point | none. range in world units.
+// Costs: every ability takes mana; basic attacks (and the dodge, in game.js) take stamina.
 export const KIT = {
   sword: {
     atk: { icon: I.slash, st: 17, range: 2.4 },
     a: [
-      { id: 'rush', n: 'Shield Rush', icon: I.shield, cd: 8, st: 20, aim: 'dir', range: 5.5 },
-      { id: 'whirl', n: 'Whirlwind', icon: I.spin, cd: 10, st: 26, aim: 'none', range: 3.2 },
-      { id: 'leap', n: 'Leap Slam', icon: I.leap, cd: 17, st: 30, aim: 'point', range: 7, r: 2.8 },
-      { id: 'cleave', n: 'Great Cleave', icon: I.cleave, cd: 40, st: 34, aim: 'dir', range: 6, w: 5, ult: true },
+      { id: 'rush', n: 'Shield Rush', icon: I.shield, cd: 8, mp: 8, aim: 'dir', range: 5.5 },
+      { id: 'whirl', n: 'Whirlwind', icon: I.spin, cd: 10, mp: 12, aim: 'none', range: 3.2 },
+      { id: 'leap', n: 'Leap Slam', icon: I.leap, cd: 17, mp: 16, aim: 'point', range: 7, r: 2.8 },
+      { id: 'cleave', n: 'Great Cleave', icon: I.cleave, cd: 40, mp: 24, aim: 'dir', range: 6, w: 5, ult: true },
     ]
   },
   bow: {
     atk: { icon: I.arrow, st: 12, range: 15 },
     a: [
-      { id: 'volley', n: 'Volley', icon: I.volley, cd: 9, st: 18, aim: 'dir', range: 12, cone: 0.7 },
-      { id: 'tumble', n: 'Tumble Shot', icon: I.tumble, cd: 8, st: 14, aim: 'dir', range: 12 },
-      { id: 'pierce', n: 'Piercing Arrow', icon: I.pierce, cd: 16, st: 24, aim: 'dir', range: 22, w: 1 },
-      { id: 'storm', n: 'Arrow Storm', icon: I.storm, cd: 45, st: 30, aim: 'point', range: 13, r: 3.6, ult: true },
+      { id: 'volley', n: 'Volley', icon: I.volley, cd: 9, mp: 10, aim: 'dir', range: 12, cone: 0.7 },
+      { id: 'tumble', n: 'Tumble Shot', icon: I.tumble, cd: 8, mp: 8, aim: 'dir', range: 12 },
+      { id: 'pierce', n: 'Piercing Arrow', icon: I.pierce, cd: 16, mp: 16, aim: 'dir', range: 22, w: 1 },
+      { id: 'storm', n: 'Arrow Storm', icon: I.storm, cd: 45, mp: 24, aim: 'point', range: 13, r: 3.6, ult: true },
     ]
   },
   magic: {
-    atk: { icon: I.bolt, mp: 2, st: 8, range: 14 },
+    atk: { icon: I.bolt, st: 12, range: 14 },
     a: [
       { id: 'nova', n: 'Frost Nova', icon: I.nova, cd: 12, mp: 12, aim: 'none', range: 4.5 },
       { id: 'blink', n: 'Blink', icon: I.blink, cd: 9, mp: 8, aim: 'dir', range: 6.5 },
