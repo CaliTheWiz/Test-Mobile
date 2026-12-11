@@ -121,7 +121,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     return true;
   }
 
-  const BARS = false; // no health bars over heads, and no damage numbers: a foe's state is read from the foe
+  const HERO_BAR = false; // foes carry a health bar over their heads; the hero does not (his are in the corner), and there are no damage numbers
   // ---------- player actions
   const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
@@ -464,8 +464,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (pr !== lastPrompt) { lastPrompt = pr; hud.prompt.textContent = pr; hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
     // overhead bars
-    for (const e of G.enemies) { if (!e.bar) continue; const show = BARS && e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
-    if (BARS && !P.dead) { const [x, y] = fx.project(P.x, P.y + 2.25, P.z); meBar.style.display = 'block'; meBar.style.transform = `translate(${x}px,${y}px)`; meBar.firstChild.style.transform = `scaleX(${hp})`; meBar.children[1].style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; } else meBar.style.display = 'none';
+    for (const e of G.enemies) { if (!e.bar) continue; const show = e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
+    if (HERO_BAR && !P.dead) { const [x, y] = fx.project(P.x, P.y + 2.25, P.z); meBar.style.display = 'block'; meBar.style.transform = `translate(${x}px,${y}px)`; meBar.firstChild.style.transform = `scaleX(${hp})`; meBar.children[1].style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; } else meBar.style.display = 'none';
     // lock ring + aim indicator
     if (G.lock && G.lock.alive) { lockRing.visible = true; lockRing.position.set(G.lock.x, 0.12, G.lock.z); lockRing.scale.setScalar(G.lock.r + 0.6 + Math.sin(G.time * 6) * 0.06); lockRing.rotation.y = G.time * 1.5; if (Math.hypot(G.lock.x - P.x, G.lock.z - P.z) > 24) G.lock = null; } else lockRing.visible = false;
     const d = G.save.drop; dropMesh.visible = !!d; if (d) { dropMesh.position.set(d.x, 0.8 + Math.sin(G.time * 2) * 0.15, d.z); if (Math.random() < 0.3) fx.burst(d.x, 0.8, d.z, '#ffb040', 1, 1, 0.8, 1.5, 1); }
