@@ -34,7 +34,7 @@ export function createInput(S) {
   };
   I.layout = () => {
     I.portrait = innerHeight > innerWidth;
-    cs = 0.85 * S.ctrl * (I.portrait ? Math.min(1, innerWidth / 520) : Math.min(1, innerHeight / 330)); // 85% of the designed size; the Button size setting scales from there
+    cs = 0.85 * (I.portrait ? Math.min(1, innerWidth / 520) : Math.min(1, innerHeight / 330)); // 85% of the designed size
     document.documentElement.style.setProperty('--cs', cs);
     const side = S.lefty ? 'left' : 'right', other = S.lefty ? 'right' : 'left', sv = S.lefty ? 'var(--sl)' : 'var(--sr)', ov = S.lefty ? 'var(--sr)' : 'var(--sl)';
     for (const [id, size, x, y] of LAYOUT) { const st = I.btn[id].el.style; st.width = st.height = size * cs + 'px'; st[other] = 'auto'; st[side] = `calc(${sv} + ${(x - size / 2) * cs}px)`; st.bottom = `calc(var(--sb) + ${(y - size / 2) * cs}px)`; }

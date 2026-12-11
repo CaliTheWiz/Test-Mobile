@@ -78,7 +78,6 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (!e.alive || e.state === 'dormant') return;
     if (e.state === 'stun') d = Math.round(d * 1.3);
     e.hp -= d; e.flash = 0.1; e.aggro = true; tint(e, '#7a2a20');
-    if (S.nums) fx.number(e.x, e.h + 0.2, e.z, d, crit ? 'crit' : '');
     fx.burst(e.x, e.h * 0.55, e.z, e.type === 'warden' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
     sfx(crit ? 'crit' : src === 'ranged' ? 'arrowHit' : 'hit'); vibrate(crit ? 30 : 12); G.hitstop = Math.max(G.hitstop, crit ? 0.07 : 0.035); G.shake = Math.max(G.shake, crit ? 0.25 : 0.1);
     addXp(src, d * 4); addXp('hp', d * 1.33); // RuneScape's rates: 4 xp a point of damage to the style used, a third of that to HP
@@ -108,7 +107,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.iframe > 0) return false;
     const toSrc = Math.atan2(sx - P.x, sz - P.z);
     dmg = Math.max(1, Math.round(dmg * (1 - P.def)));
-    P.hp -= dmg; P.hpLag = 0.6; if (S.nums) fx.number(P.x, 2.2, P.z, dmg, 'me'); sfx('hurt'); vibrate(60); G.shake = Math.max(G.shake, 0.45); fx.burst(P.x, 1.2, P.z, '#ff3030', 10, 4, 0.4);
+    P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(60); G.shake = Math.max(G.shake, 0.45); fx.burst(P.x, 1.2, P.z, '#ff3030', 10, 4, 0.4);
     P.kx += -Math.sin(toSrc) * (o.kb || 6); P.kz += -Math.cos(toSrc) * (o.kb || 6);
     if (P.hp <= 0) return die();
     const armored = P.act && (P.act.name === 'leap' || P.act.name === 'whirl' || P.act.name === 'rush' || P.act.name === 'cleave');
@@ -122,12 +121,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     return true;
   }
 
+  const BARS = false; // no health bars over heads, and no damage numbers: a foe's state is read from the foe
   // ---------- player actions
   const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
   function spend(st, mp) {
-    if (st && P.st <= 0) { sfx('nostam'); return false; } if (mp && P.mp < mp) { sfx('nostam'); if (S.nums) fx.number(P.x, 2.3, P.z, 'No mana', 'block'); return false; }
+    if (st && P.st <= 0) { sfx('nostam'); return false; } if (mp && P.mp < mp) { sfx('nostam'); return false; }
     if (st) { P.st -= st; P.stDelay = 1.0; } if (mp) P.mp -= mp; return true;
   }
   const stickAng = () => Math.atan2(I.mx, I.my), moving = () => Math.hypot(I.mx, I.my) > 0.1;
@@ -257,7 +257,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         case 'dash': { const v = p < 0.75 ? 19 : 5; dx = Math.sin(act.ang) * v * dt; dz = Math.cos(act.ang) * v * dt; fx.burst(P.x, 0.9, P.z, '#cfe0ff', 2, 1.2, 0.3, 0); if (Math.random() < 0.5) fx.burst(P.x, 0.2, P.z, '#9a927e', 1, 1.2, 0.4); break; }
         case 'backstep': { const v = p < 0.6 ? 12 : 3; dx = Math.sin(act.ang) * v * dt; dz = Math.cos(act.ang) * v * dt; break; }
         case 'tumble': { if (act.t < 0.32) { dx = -Math.sin(act.ang) * 15 * dt; dz = -Math.cos(act.ang) * 15 * dt; } if (once(act, 'fire', 0.36)) { sfx('bow'); shoot('arrow', act.ang, 1.5, { poise: 20 }); } break; }
-        case 'flask': if (act.t > 0.6 && act.t < 1.4) { const h = act.heal * dt / 0.8; P.hp = Math.min(P.hpMax, P.hp + h); if (Math.random() < 0.5) fx.burst(P.x, 1.2, P.z, '#8fff9a', 1, 1.2, 0.6, 1.5); } if (once(act, 'n', 0.7) && S.nums) fx.number(P.x, 2.3, P.z, '+' + act.heal, 'heal'); break;
+        case 'flask': if (act.t > 0.6 && act.t < 1.4) { const h = act.heal * dt / 0.8; P.hp = Math.min(P.hpMax, P.hp + h); if (Math.random() < 0.5) fx.burst(P.x, 1.2, P.z, '#8fff9a', 1, 1.2, 0.6, 1.5); } break;
       }
       if (act.t >= act.dur && act === P.act) P.act = null;
     }
@@ -464,8 +464,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (pr !== lastPrompt) { lastPrompt = pr; hud.prompt.textContent = pr; hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
     // overhead bars
-    for (const e of G.enemies) { if (!e.bar) continue; const show = S.bars && e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
-    if (S.bars && !P.dead) { const [x, y] = fx.project(P.x, P.y + 2.25, P.z); meBar.style.display = 'block'; meBar.style.transform = `translate(${x}px,${y}px)`; meBar.firstChild.style.transform = `scaleX(${hp})`; meBar.children[1].style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; } else meBar.style.display = 'none';
+    for (const e of G.enemies) { if (!e.bar) continue; const show = BARS && e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
+    if (BARS && !P.dead) { const [x, y] = fx.project(P.x, P.y + 2.25, P.z); meBar.style.display = 'block'; meBar.style.transform = `translate(${x}px,${y}px)`; meBar.firstChild.style.transform = `scaleX(${hp})`; meBar.children[1].style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; } else meBar.style.display = 'none';
     // lock ring + aim indicator
     if (G.lock && G.lock.alive) { lockRing.visible = true; lockRing.position.set(G.lock.x, 0.12, G.lock.z); lockRing.scale.setScalar(G.lock.r + 0.6 + Math.sin(G.time * 6) * 0.06); lockRing.rotation.y = G.time * 1.5; if (Math.hypot(G.lock.x - P.x, G.lock.z - P.z) > 24) G.lock = null; } else lockRing.visible = false;
     const d = G.save.drop; dropMesh.visible = !!d; if (d) { dropMesh.position.set(d.x, 0.8 + Math.sin(G.time * 2) * 0.15, d.z); if (Math.random() < 0.3) fx.burst(d.x, 0.8, d.z, '#ffb040', 1, 1, 0.8, 1.5, 1); }

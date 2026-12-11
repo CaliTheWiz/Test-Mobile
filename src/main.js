@@ -93,8 +93,8 @@ function settingsHTML() {
   const ch = (k, label, opts) => `<div class="row"><span class="lab">${label}</span><div class="chips">${opts.map(([v, n]) => `<button class="chip ${String(S[k]) === String(v) ? 'on' : ''}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
   const tg = (k, label) => ch(k, label, [[true, 'On'], [false, 'Off']]);
   return `<h3>Sound</h3>${sl('master', 'Master', 0, 1, 0.05)}${sl('music', 'Music', 0, 1, 0.05)}${sl('sfx', 'Effects', 0, 1, 0.05)}
-  <h3>Controls</h3>${ch('joystick', 'Joystick', [['float', 'Floating'], ['fixed', 'Fixed']])}${sl('ctrl', 'Button size', 0.75, 1.3, 0.05)}${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
-  <h3>Camera and display</h3>${sl('zoom', 'Camera zoom', 0.75, 1.3, 0.05)}${tg('shake', 'Screen shake')}${tg('nums', 'Damage numbers')}${tg('bars', 'Health bars')}
+  <h3>Controls</h3>${ch('joystick', 'Joystick', [['float', 'Floating'], ['fixed', 'Fixed']])}${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
+  <h3>Camera and display</h3>${tg('shake', 'Screen shake')}
   <h3>Graphics</h3>${ch('quality', 'Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}${tg('fps', 'Show FPS')}
   ${document.documentElement.requestFullscreen ? `<div class="row"><span class="lab">Screen</span><div class="chips"><button class="chip" data-full="1">Toggle fullscreen</button></div></div>` : ''}
   <p class="note">On iPhone, add the game to your home screen to play without browser bars.</p>`;
@@ -118,7 +118,7 @@ function resume() { if (mode !== 'pause') return; setMode('play'); sfx('uiBack')
 function renderPause() {
   $$('#pause [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === ptab));
   const b = $('#pbody'), s = game.save; b.onclick = b.oninput = null; b.classList.toggle('set', ptab === 'settings');
-  if (ptab === 'settings') return bindSettings(b);
+  if (ptab === 'settings') { bindSettings(b); b.insertAdjacentHTML('beforeend', '<button class="btn" data-act="saveQuit" style="margin-top:14px;width:100%">Save and quit</button>'); return; }
   const L = game.levels();
   if (ptab === 'skills') {
     const row = k => { const i = SKILL_INFO[k], lv = L[k], x = s.xp[k], a = xpFor(lv), n = lv >= 99 ? x : xpFor(lv + 1), pc = lv >= 99 ? 100 : Math.round((x - a) / (n - a) * 100); return `<div class="sk"><div class="ic" style="background:${i.c}">${i.i}</div><div class="tx"><div class="nm">${i.name}</div><small>${Math.floor(x).toLocaleString()} xp${lv >= 99 ? '' : ` · ${Math.ceil(n - x).toLocaleString()} to go`}</small><div class="pb"><i style="width:${pc}%"></i></div></div><div class="lv">${lv}</div></div>`; };
@@ -203,7 +203,7 @@ function frame() {
   } else if (input.take('pause')) { if (mode === 'pause') resume(); }
   let cx = 0, cz = 0;
   if (game.active) {
-    const f = game.focus, z = S.zoom * 1.2 * (camera.aspect < 1 ? 1.12 : 1); // pulled back a little, to see more of what is coming cx = f.x; cz = f.z;
+    const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
     camPos.set(f.x + (Math.random() - .5) * shake * 0.5, 11.3 * z + (Math.random() - .5) * shake * 0.4, f.z + 7.9 * z + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);
     heroLight.position.set(f.x, 3.4, f.z + 2.2); heroLight.intensity = 9;

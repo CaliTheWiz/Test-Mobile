@@ -180,6 +180,6 @@ export const KIT = {
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.45, sfx: 0.85, quality: 'auto', fps: false,
-  joystick: 'float', ctrl: 1, lefty: false, vibrate: true,
-  zoom: 1, shake: true, nums: true, bars: true, backstep: 'neutral'
+  joystick: 'float', lefty: false, vibrate: true,
+  shake: true, backstep: 'neutral'
 };

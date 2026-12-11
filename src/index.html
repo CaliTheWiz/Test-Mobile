@@ -156,7 +156,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .howto td{padding:6px 8px;border-bottom:1px solid rgba(217,180,106,.15);vertical-align:top}.howto td:first-child{color:var(--gold);font-weight:700;white-space:nowrap}
 .howto table{border-collapse:collapse;width:100%;font-size:15px}
 /* a phone on its side is short: the pause panel gives its title row up to the content */
-@media (max-height:480px){#pause .panel{height:calc(100% - 12px);max-height:calc(100% - 12px)}#pause header{display:none}#pause .panel>div:last-child{padding:8px 14px!important}#pause .panel>div:last-child .btn{min-height:40px;padding:6px 18px}.pbody{padding:10px 14px}}
+@media (max-height:480px){#pause .panel{height:calc(100% - 12px);max-height:calc(100% - 12px)}.pbody{padding:10px 14px}}
 @media (max-height:420px){.slot{min-height:130px;padding:10px}.btn.big{min-height:46px;font-size:17px}.tbox{gap:7px}.logo{font-size:40px}#mini{width:80px;height:80px}#stat{left:calc(var(--sl) + 88px)}}
 /* Everything on screen is drawn at 85% of its designed size: the top HUD, the pause screens, and (in input.js) the buttons. */
 #mini,#stat,#topr{zoom:.85}
@@ -223,10 +223,8 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 <div id="settings" class="screen modal"><div class="panel"><header><h2>Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></header><div class="scroll set" id="setBody"></div></div></div>
 
 <div id="pause" class="screen modal"><div class="panel">
-  <header><h2 id="ptitle">Paused</h2><button class="x" data-act="resume" aria-label="Resume">×</button></header>
-  <div class="ptabs" style="padding:10px 14px 0"><button class="chip on" data-ptab="char">Character</button><button class="chip" data-ptab="bag">Bag</button><button class="chip" data-ptab="skills">Skills</button><button class="chip" data-ptab="quests">Quests</button><button class="chip" data-ptab="settings">Settings</button></div>
+  <div class="ptabs" style="padding:10px 14px 0"><button class="chip on" data-ptab="char">Character</button><button class="chip" data-ptab="bag">Bag</button><button class="chip" data-ptab="skills">Skills</button><button class="chip" data-ptab="quests">Quests</button><button class="chip" data-ptab="settings">Settings</button><button class="x" data-act="resume" aria-label="Close" style="flex:none;width:40px;height:40px">×</button></div>
   <div class="pbody" id="pbody"></div>
-  <div style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)"><button class="btn gold" data-act="resume">Resume</button><button class="btn" data-act="saveQuit">Save and quit</button></div>
 </div></div>
 
 <div id="howto" class="screen modal"><div class="panel"><header><h2>Controls</h2><button class="x" data-act="closeHow" aria-label="Close">×</button></header><div class="scroll howto"><table>
