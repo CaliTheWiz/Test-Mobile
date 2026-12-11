@@ -127,27 +127,52 @@ function renderPause() {
   }
   if (ptab === 'bag') return renderBag(b, s);
   if (ptab === 'quests') return renderQuests(b);
-  const st = game.stats();
-  b.innerHTML = `<h3 style="font-size:18px;color:#f3e3bd">${esc(s.name)}</h3><p class="note" style="margin:2px 0 8px">Combat level ${st.cl} · ${fmtTime(s.played)} played</p>
-    <div class="stats"><div><b>${st.hp}</b><small>Health</small></div><div><b>${st.st}</b><small>Stamina</small></div><div><b>${st.mp}</b><small>Mana</small></div><div><b>${st.def}%</b><small>Defence</small></div><div><b>+${st.dmg}%</b><small>Damage</small></div><div><b>${s.flasks}</b><small>Flasks</small></div></div>
-    <p class="note">${s.embers.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>`;
+  renderChar(b, s);
 }
-// The bag: 32 slots on one side, what is worn on the other. Tap a thing to see it; its buttons do the rest.
-let bsel = null; // { bag: slot index } or { worn: gear slot }
-function renderBag(b, s) {
-  if (bsel && (bsel.bag != null ? !s.bag[bsel.bag] : !s.gear[bsel.worn])) bsel = null;
-  const cell = (it, on, attr, n, ghost) => `<button class="cell${on ? ' on' : ''}${it ? '' : ' empty'}" ${attr}>${it ? it.i : ghost || ''}${n > 1 ? `<u>${n > 9999 ? Math.floor(n / 1000) + 'k' : n}</u>` : ''}</button>`;
-  const selId = bsel ? bsel.bag != null ? s.bag[bsel.bag].id : gearItem(bsel.worn, s.gear[bsel.worn]) : null, it = selId && ITEMS[selId], cnt = bsel && bsel.bag != null ? s.bag[bsel.bag].n : 1;
-  b.innerHTML = `<div class="bagwrap"><div class="grid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], bsel && bsel.bag === i, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>
-    <div class="side"><div class="worn">${SLOTS.map(k => { const id = gearItem(k, s.gear[k]); return cell(id && ITEMS[id], bsel && bsel.worn === k, `data-worn="${k}" aria-label="${SLOT_NAME[k]}"`, 0, `<small>${SLOT_NAME[k]}</small>`); }).join('')}</div>
-    <div class="idet">${it ? `<div class="nm">${esc(it.n)}${cnt > 1 ? ` ×${cnt.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${bsel.worn ? `<button class="chip" data-bact="off">Take off</button>` : `${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}<button class="chip" data-bact="drop">Drop</button>`}</div>` : ''}</div></div></div>`;
+// One cell of the bag or of what is worn.
+const cell = (it, on, attr, n, ghost) => `<button class="cell${on ? ' on' : ''}${it ? '' : ' empty'}" ${attr}>${it ? it.i : ghost || ''}${n > 1 ? `<u>${n > 9999 ? Math.floor(n / 1000) + 'k' : n}</u>` : ''}</button>`;
+// The character page: a close look at the hero with what he wears set either side of him, and his numbers beside that.
+let wsel = null, portDirty = false; // the worn slot picked; whether the close-up needs drawing again
+function renderChar(b, s) {
+  if (wsel && !s.gear[wsel]) wsel = null;
+  const st = game.stats(), wc = k => { const id = gearItem(k, s.gear[k]); return cell(id && ITEMS[id], wsel === k, `data-worn="${k}" aria-label="${SLOT_NAME[k]}"`, 0, `<small>${SLOT_NAME[k]}</small>`); };
+  const it = wsel && ITEMS[gearItem(wsel, s.gear[wsel])];
+  b.innerHTML = `<div class="charwrap"><div class="doll"><div class="col">${SLOTS.slice(0, 4).map(wc).join('')}</div><canvas id="pport"></canvas><div class="col">${SLOTS.slice(4).map(wc).join('')}</div></div>
+    <div><h3 style="font-size:18px;color:#f3e3bd;margin:0">${esc(s.name)}</h3><p class="note" style="margin:2px 0 8px">Combat level ${st.cl} · ${fmtTime(s.played)} played</p>
+    <div class="stats"><div><b>${st.hp}</b><small>Health</small></div><div><b>${st.st}</b><small>Stamina</small></div><div><b>${st.mp}</b><small>Mana</small></div><div><b>${st.def}%</b><small>Defence</small></div><div><b>+${st.dmg}%</b><small>Damage</small></div><div><b>${s.flasks}</b><small>Flasks</small></div></div>
+    <p class="note">${s.embers.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>
+    <div class="idet">${it ? `<div class="nm">${esc(it.n)}</div><small>${esc(it.d || '')}</small><div class="acts"><button class="chip" data-bact="off">Take off</button></div>` : ''}</div></div></div>`;
+  portDirty = true;
   b.onclick = e => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.bag != null) { const i = +t.dataset.bag; bsel = s.bag[i] ? { bag: i } : null; sfx('ui'); }
-    else if (t.dataset.worn) { bsel = s.gear[t.dataset.worn] ? { worn: t.dataset.worn } : null; sfx('ui'); }
-    else if (t.dataset.bact === 'wear') { game.bag.equip(bsel.bag); bsel = null; }
-    else if (t.dataset.bact === 'off') { if (game.bag.unequip(bsel.worn)) bsel = null; }
-    else if (t.dataset.bact === 'drop') { game.bag.drop(bsel.bag); bsel = null; }
+    if (t.dataset.worn) { wsel = s.gear[t.dataset.worn] ? t.dataset.worn : null; sfx('ui'); }
+    else if (t.dataset.bact === 'off') { if (game.bag.unequip(wsel)) wsel = null; }
+    else return;
+    renderChar(b, s);
+  };
+}
+// The close-up is the hero himself, as he stands in the world, seen by a second camera from in front of him.
+const portCam = new THREE.PerspectiveCamera(24, 1, 0.3, 60);
+function drawPortrait() {
+  const cv = $('#pport'), P = game.player; if (!cv || !P || !cv.clientWidth) return;
+  const pr = renderer.getPixelRatio(), w = Math.min(cv.clientWidth, innerWidth), h = Math.min(cv.clientHeight, innerHeight); cv.width = Math.round(w * pr); cv.height = Math.round(h * pr);
+  const a = P.ang + 0.35; portCam.aspect = w / h; portCam.updateProjectionMatrix(); portCam.position.set(P.x + Math.sin(a) * 5.4, 1.5, P.z + Math.cos(a) * 5.4); portCam.lookAt(P.x, 0.93, P.z);
+  renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.render(scene, portCam);
+  cv.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - cv.height, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.render(scene, camera);
+}
+// The bag: 32 slots. Tap a thing to see it; its buttons do the rest.
+let bsel = null; // the bag slot picked
+function renderBag(b, s) {
+  if (bsel != null && !s.bag[bsel]) bsel = null;
+  const x = bsel != null ? s.bag[bsel] : null, it = x && ITEMS[x.id];
+  b.innerHTML = `<div class="bagwrap"><div class="grid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], bsel === i, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>
+    <div class="idet" style="margin-top:0">${it ? `<div class="nm">${esc(it.n)}${x.n > 1 ? ` ×${x.n.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}<button class="chip" data-bact="drop">Drop</button></div>` : ''}</div></div>`;
+  b.onclick = e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.bag != null) { const i = +t.dataset.bag; bsel = s.bag[i] ? i : null; sfx('ui'); }
+    else if (t.dataset.bact === 'wear') { game.bag.equip(bsel); bsel = null; }
+    else if (t.dataset.bact === 'drop') { game.bag.drop(bsel); bsel = null; }
     else return;
     renderBag(b, s);
   };
@@ -217,6 +242,7 @@ function frame() {
   }
   world.update(dt, t, cx, cz); fx.update(mode === 'pause' ? 0 : dt);
   renderer.render(scene, camera);
+  if (portDirty && mode === 'pause') { portDirty = false; drawPortrait(); }
   // fps + automatic quality
   fpsA += (1 / Math.max(dt, 0.001) - fpsA) * 0.05; fpsT += dt;
   if (fpsT > 0.5) { fpsT = 0; if (S.fps) $('#fps').textContent = `${Math.round(fpsA)} fps · ${quality}`; if (S.quality === 'auto' && mode === 'play' && t > 4) { lowT = fpsA < 40 ? lowT + 0.5 : 0; if (lowT >= 3 && quality !== 'low') { autoQ = quality === 'high' ? 'medium' : 'low'; lowT = 0; applyQuality(); } } }
