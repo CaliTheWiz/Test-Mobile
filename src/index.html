@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Test Mobile</title>
-<meta name="claude:search" content="Test Mobile is a mobile-first 3D action RPG prototype with an isometric MOBA-style camera, a virtual joystick and circular ability buttons. You create a character, then fight undead soldiers and a giant armored boss in a candle-lit gothic courtyard with sword and shield, bow or magic, dodge rolls, backsteps and jumps. It resembles a soulslike crossed with a mobile MOBA, with RuneScape-style skill levels.">
+<meta name="claude:search" content="Test Mobile is a mobile-first 3D action RPG prototype with an isometric MOBA-style camera, a virtual joystick and circular ability buttons. You play a single hero and fight undead soldiers and a giant armored boss in a candle-lit gothic courtyard with sword and shield, bow or magic, dashes and backsteps. It resembles a soulslike crossed with a mobile MOBA, with RuneScape-style skill levels.">
 <meta name="theme-color" content="#07060a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -52,7 +52,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .menu{display:flex;flex-direction:column;gap:9px}
 .ver{color:#6f6656;font-size:13px;margin:8px 0 0}
 /* saves */
-#saves,#creator{z-index:20}
+#saves{z-index:20}
 #saves{align-items:center;justify-content:center;background:rgba(4,3,7,.55)}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .slot{position:relative;border:1px solid var(--line);border-radius:6px;background:linear-gradient(#18131c,#0c0a0f);padding:14px 12px;min-height:170px;text-align:left;display:flex;flex-direction:column;gap:4px}
@@ -60,25 +60,10 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .slot p{margin:0;color:var(--dim);font-size:14px}.slot.empty{align-items:center;justify-content:center;color:var(--dim);border-style:dashed}
 .slot .del{position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(208,56,63,.5);background:#1a0c0e;color:#e88;font-size:15px}
 .slot.empty .plus{font-size:40px;font-family:Cinzel,serif;color:var(--gold)}
-/* creator */
-#creator{justify-content:flex-end;padding:var(--st0) var(--sr) var(--sb) var(--sl)}
-.cpanel{width:min(440px,56vw);height:100%;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:6px}
-.cpanel header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}.cpanel header h2{font-size:18px;flex:1}
-.tabs{display:flex;gap:6px;padding:8px 12px 0}.tabs button{flex:1;min-height:40px;border:1px solid var(--line);border-bottom:0;border-radius:5px 5px 0 0;background:#120e16;font-family:Cinzel,serif;font-weight:700;font-size:14px;color:var(--dim)}
-.tabs button.on{background:#2a2016;color:#ffe9bd;border-color:var(--gold)}
-.cscroll{flex:1;overflow-y:auto;touch-action:pan-y;padding:10px 12px;border-top:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:8px;min-height:46px;border-bottom:1px solid rgba(217,180,106,.12);padding:4px 0}
 .row>label,.row>.lab{width:92px;flex:none;color:var(--dim);font-size:14px}
-.pick{flex:1;display:flex;align-items:center;gap:6px}.pick .val{flex:1;text-align:center;font-weight:700;font-size:15px}
-.pick .val small{display:block;color:var(--gold);font-weight:500;font-size:12px}
-.arr{width:44px;height:40px;border:1px solid var(--line);border-radius:4px;background:#17121b;font-size:20px}
-.swatches{flex:1;display:flex;flex-wrap:wrap;gap:6px}.sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.15)}.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 .chips{flex:1;display:flex;gap:6px;flex-wrap:wrap}.chip{flex:1;min-height:40px;border:1px solid var(--line);border-radius:4px;background:#17121b;font-weight:700;padding:6px 8px}.chip.on{background:#3a2b18;border-color:var(--gold);color:#fff0cc}.chip:disabled{opacity:.35}
-.cpanel footer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
-.cpanel footer input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:4px;background:#0d0a10;color:var(--ink);font:700 16px 'Alegreya Sans',sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text}
-.cpanel footer .btn{width:auto}
 .note{color:var(--dim);font-size:13px;margin:8px 0}
-.chint{position:fixed;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 6px);color:var(--dim);font-size:13px}
 .pathcard{border:1px solid var(--line);border-radius:5px;padding:10px;margin-bottom:8px;background:#120e16;text-align:left;width:100%}
 .pathcard.on{border-color:var(--gold);background:#2a2016}.pathcard b{font-family:Cinzel,serif;font-size:16px;color:#f3e3bd}.pathcard p{margin:4px 0 0;color:var(--dim);font-size:14px}
 /* settings / pause */
@@ -134,6 +119,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .skb .cnt{position:absolute;right:16%;bottom:10%;font-size:13px;font-weight:800;z-index:3;color:#fff}
 .skb .lbl{position:absolute;bottom:9%;left:0;right:0;text-align:center;font-size:10px;font-weight:800;letter-spacing:.04em;color:#d8c9a2;z-index:3;text-transform:uppercase}
 .skb.small svg{width:46%;height:46%}
+.skb.ult{border-width:3px;border-color:#ffd76a;box-shadow:0 0 14px rgba(255,205,96,.55),0 3px 10px rgba(0,0,0,.6),inset 0 0 0 3px rgba(0,0,0,.4);background:radial-gradient(circle at 50% 35%,#3c2c46,#0f0a16 75%)}
 #cancel{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(208,56,63,.7);background:rgba(40,8,10,.7);display:none;place-items:center;color:#f99;font-weight:800;font-size:12px}
 #cancel.on{display:grid}#cancel.hot{background:rgba(160,20,30,.85);color:#fff}
 #prompt{position:absolute;display:none;white-space:nowrap;min-height:46px;padding:0 18px;border-radius:23px;border:2px solid var(--gold);background:rgba(30,20,10,.85);font-family:Cinzel,serif;font-weight:700;align-items:center;gap:8px}
@@ -199,16 +185,6 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   </div>
 </div>
 
-<div id="creator" class="screen">
-  <div class="cpanel">
-    <header><button class="back" data-act="back" aria-label="Back">‹</button><h2>Create character</h2></header>
-    <div class="tabs" id="ctabs"><button data-tab="body" class="on">Body</button><button data-tab="gear">Gear</button><button data-tab="path">Weapon</button></div>
-    <div id="cbody" class="cscroll"></div>
-    <footer><input id="cname" maxlength="14" placeholder="Name" autocomplete="off" spellcheck="false"><button class="btn gold" data-act="begin">Begin</button></footer>
-  </div>
-  <div class="chint">Drag the hero to turn</div>
-</div>
-
 <div id="hud">
   <canvas id="mini" width="192" height="192"></canvas>
   <div id="stat"><div class="por"><span id="clvl">3</span></div>
@@ -236,16 +212,14 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 <div id="howto" class="screen modal"><div class="panel"><header><h2>How to play</h2><button class="x" data-act="closeHow" aria-label="Close">×</button></header><div class="scroll howto"><table>
 <tr><td>Move</td><td>Left thumb anywhere on the left side. Keyboard: WASD.</td></tr>
 <tr><td>Attack</td><td>Big gold button. Hold to keep swinging. Keyboard: J or click.</td></tr>
-<tr><td>Abilities</td><td>Tap to quick-cast at your target, or drag to aim and release. Drag onto Cancel to call it off. Keyboard: 1, 2, 3.</td></tr>
-<tr><td>Dash</td><td>Roll through attacks while you're invulnerable. With the stick centred it's a backstep. Keyboard: Shift.</td></tr>
-<tr><td>Jump</td><td>Hop over the boss's shockwaves. Keyboard: Space.</td></tr>
-<tr><td>Block</td><td>Hold. A shield blocks most damage; tap it just before a hit lands to parry. Keyboard: K.</td></tr>
+<tr><td>Abilities</td><td>Tap to quick-cast at your target, or drag to aim and release. Drag onto Cancel to call it off. The fourth, ringed in gold, is the ultimate: strong, with a long wait before it's ready again. Keyboard: 1, 2, 3, 4.</td></tr>
+<tr><td>Dodge</td><td>One button. Hold the stick, or drag the button to aim, and it's a dash that way that slips through attacks. Press it with no aim and it's a backstep. Keyboard: Shift or Space.</td></tr>
 <tr><td>Flask</td><td>Heals over a moment, but you move slowly while you drink. Refilled at the checkpoint. Keyboard: Q.</td></tr>
 <tr><td>Lock on</td><td>Faces your target while you strafe. Keyboard: Tab.</td></tr>
 <tr><td>Swap</td><td>Switch between sword and shield, bow, and staff. Keyboard: F.</td></tr>
 <tr><td>Checkpoint</td><td>Rest to heal, refill flasks and save. Foes return when you rest. Keyboard: E.</td></tr>
 <tr><td>Death</td><td>You drop your currency where you fall. Reach it again to get it back.</td></tr>
-<tr><td>Skills</td><td>Every swing, arrow, spell, block and dodge trains a skill from 1 to 99.</td></tr>
+<tr><td>Skills</td><td>Every swing, arrow, spell, dodge and hit taken trains a skill from 1 to 99.</td></tr>
 </table></div></div></div>
 
 <div id="confirm" class="screen modal"><div class="panel cbox"><h2 id="cfT">Are you sure?</h2><p id="cfP"></p><div class="two"><button class="btn" data-act="cfNo">Cancel</button><button class="btn gold" data-act="cfYes" id="cfY">Confirm</button></div></div></div>

@@ -23,34 +23,34 @@ export function freshXp() { const x = {}; for (const s of SKILLS) x[s] = 0; x.co
 
 export const SKIN = ['#f1d0b5', '#e0b48f', '#c68e63', '#9c6a43', '#6e4529', '#4a2e1c'];
 export const HAIRC = ['#1c1410', '#4a2e1a', '#8a5a2b', '#c99a4b', '#e6d3a0', '#8c8c8c', '#a33a26', '#e8e8e8'];
-export const DYES = ['#6b1f24', '#2d3e66', '#2f4a2a', '#4b3524', '#3c2a52', '#7a6a4c', '#1d1b20', '#8a7d68'];
-export const HAIR = ['Cropped', 'Long', 'Tail', 'Braids', 'Shaved'];
-export const FACE = ['Clean', 'Beard', 'Scar'];
+export const CLOTH = ['#6b1f24', '#2d3e66', '#2f4a2a', '#4b3524', '#3c2a52', '#7a6a4c', '#1d1b20', '#8a7d68', '#a8506a', '#cfc3a4', '#2f6a66', '#b98a3a'];
+export const SHOEC = ['#3a2a1e', '#5b3f29', '#1d1b20', '#7a6a4c'];
+// There is one hero, with one look. (The colour lists above are still used to draw him, and will dress NPCs later.)
+export function defaultApp() { return { skin: 1, hair: 'short', hairc: 1, face: 0, top: 'shirt', topc: 1, legs: 'trousers', legsc: 7, feet: 'boots', feetc: 0 }; }
+// Saves made while there was a character creator carry other looks; they all become the one hero.
+export function fixApp() { return defaultApp(); }
 
 // Gear slots. stats: hp, st, mp (flat), def (% reduction), dmg (%), str (stamina regen %), mpr (mana regen %)
 export const SLOTS = ['head', 'body', 'legs', 'hands', 'feet', 'back', 'neck', 'ring'];
 export const SLOT_NAME = { head: 'Head', body: 'Body', legs: 'Legs', hands: 'Hands', feet: 'Feet', back: 'Back', neck: 'Necklace', ring: 'Ring' };
+// Index 0 of every slot is empty. A new character starts with nothing equipped and wears plain clothes.
 export const GEAR = {
-  head: [{ id: 'none', n: 'None' }, { id: 'hood', n: "Hood", s: { def: 1 } }, { id: 'helm', n: 'Helmet', s: { def: 4, st: -5 } }, { id: 'circlet', n: 'Circlet', s: { mp: 10 } }, { id: 'hat', n: 'Pointed hat', s: { mp: 20, def: -1 } }],
-  body: [{ id: 'tunic', n: 'Tunic', s: { def: 1 } }, { id: 'leather', n: 'Leather armor', s: { def: 3, st: 5 } }, { id: 'chain', n: 'Chainmail', s: { def: 7, st: -10 } }, { id: 'robe', n: 'Robe', s: { def: 1, mp: 25 } }],
-  legs: [{ id: 'trousers', n: 'Trousers' }, { id: 'leather', n: 'Leather pants', s: { def: 2 } }, { id: 'plate', n: 'Plate legs', s: { def: 4, st: -5 } }],
-  hands: [{ id: 'bare', n: 'Bare hands' }, { id: 'gloves', n: 'Gloves', s: { def: 1 } }, { id: 'gauntlets', n: 'Gauntlets', s: { def: 3 } }, { id: 'wraps', n: 'Wraps', s: { mpr: 15 } }],
-  feet: [{ id: 'boots', n: 'Boots', s: { def: 1 } }, { id: 'sabatons', n: 'Plate boots', s: { def: 3, st: -5 } }, { id: 'sandals', n: 'Sandals', s: { str: 10 } }],
-  back: [{ id: 'none', n: 'None' }, { id: 'cape', n: 'Cape', s: { def: 1 } }, { id: 'quiver', n: 'Quiver', s: { dmg: 3 } }, { id: 'tatter', n: 'Mantle', s: { str: 8 } }],
-  neck: [{ id: 'none', n: 'None' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'ember', n: 'Stamina necklace', s: { st: 15 } }],
-  ring: [{ id: 'none', n: 'None' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
+  head: [{ id: 'none', n: 'Empty' }, { id: 'hood', n: 'Hood', s: { def: 1 } }, { id: 'helm', n: 'Helmet', s: { def: 4, st: -5 } }, { id: 'circlet', n: 'Circlet', s: { mp: 10 } }, { id: 'hat', n: 'Pointed hat', s: { mp: 20, def: -1 } }],
+  body: [{ id: 'none', n: 'Empty' }, { id: 'leather', n: 'Leather armor', s: { def: 3, st: 5 } }, { id: 'chain', n: 'Chainmail', s: { def: 7, st: -10 } }, { id: 'robe', n: 'Robe', s: { def: 1, mp: 25 } }],
+  legs: [{ id: 'none', n: 'Empty' }, { id: 'leather', n: 'Leather pants', s: { def: 2 } }, { id: 'plate', n: 'Plate legs', s: { def: 4, st: -5 } }],
+  hands: [{ id: 'none', n: 'Empty' }, { id: 'gloves', n: 'Gloves', s: { def: 1 } }, { id: 'gauntlets', n: 'Gauntlets', s: { def: 3 } }, { id: 'wraps', n: 'Wraps', s: { mpr: 15 } }],
+  feet: [{ id: 'none', n: 'Empty' }, { id: 'sabatons', n: 'Plate boots', s: { def: 3, st: -5 } }],
+  back: [{ id: 'none', n: 'Empty' }, { id: 'cape', n: 'Cape', s: { def: 1 } }, { id: 'quiver', n: 'Quiver', s: { dmg: 3 } }, { id: 'tatter', n: 'Mantle', s: { str: 8 } }],
+  neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'ember', n: 'Stamina necklace', s: { st: 15 } }],
+  ring: [{ id: 'none', n: 'Empty' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
 };
+export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, 0]));
 export const STAT_NAME = { hp: 'Health', st: 'Stamina', mp: 'Mana', def: 'Defence %', dmg: 'Damage %', str: 'Stamina regen %', mpr: 'Mana regen %' };
 export function gearStats(gear) {
   const t = { hp: 0, st: 0, mp: 0, def: 0, dmg: 0, str: 0, mpr: 0 };
   for (const s of SLOTS) { const it = GEAR[s][gear[s] || 0]; if (it && it.s) for (const k in it.s) t[k] += it.s[k]; }
   return t;
 }
-export const PATHS = {
-  sword: { n: 'Sword and shield', w: 'Melee', d: 'Close, heavy and steady. Blocks most damage and parries.', gear: { head: 2, body: 2, legs: 2, hands: 2, feet: 1, back: 1, neck: 1, ring: 1 } },
-  bow: { n: 'Bow', w: 'Ranged', d: 'Keeps distance. Rolls and tumbles out of reach while picking foes apart.', gear: { head: 1, body: 1, legs: 1, hands: 1, feet: 0, back: 2, neck: 3, ring: 2 } },
-  magic: { n: 'Staff', w: 'Magic', d: 'Fragile but devastating. Freezes, blinks and calls down fire.', gear: { head: 4, body: 3, legs: 0, hands: 3, feet: 2, back: 3, neck: 2, ring: 3 } },
-};
 export const WEAPONS = ['sword', 'bow', 'magic'];
 
 const I = {
@@ -67,8 +67,9 @@ const I = {
   blink: '<path d="M3 12h4M5 7h5M5 17h5"/><circle cx="16" cy="12" r="5"/>',
   meteor: '<circle cx="15" cy="15" r="5"/><path d="M3 3l8 8M7 3l6 6M3 7l6 6"/>',
   dash: '<path d="M3 17h7M5 12h6M3 7h7"/><path d="M14 5l6 7-6 7"/>',
-  jump: '<path d="M12 21V6M6 11l6-6 6 6"/><path d="M5 3h14"/>',
-  block: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  cleave: '<path d="M4 20L16 8M13 5l6 6M16 8l4-4"/><path d="M3 9c4-5 11-6 17-2"/>',
+  storm: '<path d="M6 3v8M12 2v10M18 3v8M4 9l2 2 2-2M10 10l2 2 2-2M16 9l2 2 2-2"/><path d="M4 19h16M7 16l-1 3M17 16l1 3"/>',
+  starfall: '<path d="M12 2l2.2 5.2 5.6.5-4.3 3.7 1.3 5.5L12 14l-4.8 2.9 1.3-5.5L4.2 7.7l5.6-.5z"/><path d="M4 21l3-3M12 22v-3M20 21l-3-3"/>',
   flask: '<path d="M10 3h4M10 3v5L6 16a3 3 0 0 0 3 5h6a3 3 0 0 0 3-5l-4-8V3"/><path d="M8 15h8"/>',
   lock: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
   swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
@@ -85,6 +86,7 @@ export const KIT = {
       { id: 'rush', n: 'Shield Rush', icon: I.shield, cd: 6, st: 20, aim: 'dir', range: 5.5 },
       { id: 'whirl', n: 'Whirlwind', icon: I.spin, cd: 8, st: 26, aim: 'none', range: 3.2 },
       { id: 'leap', n: 'Leap Slam', icon: I.leap, cd: 13, st: 30, aim: 'point', range: 7, r: 2.8 },
+      { id: 'cleave', n: 'Great Cleave', icon: I.cleave, cd: 40, st: 34, aim: 'dir', range: 6, w: 5, ult: true },
     ]
   },
   bow: {
@@ -93,14 +95,16 @@ export const KIT = {
       { id: 'volley', n: 'Volley', icon: I.volley, cd: 7, st: 18, aim: 'dir', range: 12, cone: 0.7 },
       { id: 'tumble', n: 'Tumble Shot', icon: I.tumble, cd: 6, st: 14, aim: 'dir', range: 12 },
       { id: 'pierce', n: 'Piercing Arrow', icon: I.pierce, cd: 12, st: 24, aim: 'dir', range: 22, w: 1 },
+      { id: 'storm', n: 'Arrow Storm', icon: I.storm, cd: 45, st: 30, aim: 'point', range: 13, r: 3.6, ult: true },
     ]
   },
   magic: {
-    atk: { icon: I.bolt, mp: 4, range: 14 },
+    atk: { icon: I.bolt, mp: 2, range: 14 },
     a: [
-      { id: 'nova', n: 'Frost Nova', icon: I.nova, cd: 9, mp: 22, aim: 'none', range: 4.5 },
-      { id: 'blink', n: 'Blink', icon: I.blink, cd: 7, mp: 14, aim: 'dir', range: 6.5 },
-      { id: 'meteor', n: 'Meteor', icon: I.meteor, cd: 14, mp: 34, aim: 'point', range: 10, r: 3 },
+      { id: 'nova', n: 'Frost Nova', icon: I.nova, cd: 9, mp: 12, aim: 'none', range: 4.5 },
+      { id: 'blink', n: 'Blink', icon: I.blink, cd: 7, mp: 8, aim: 'dir', range: 6.5 },
+      { id: 'meteor', n: 'Meteor', icon: I.meteor, cd: 14, mp: 20, aim: 'point', range: 10, r: 3 },
+      { id: 'starfall', n: 'Starfall', icon: I.starfall, cd: 50, mp: 24, aim: 'point', range: 11, r: 4.2, ult: true },
     ]
   },
 };

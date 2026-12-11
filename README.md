@@ -20,5 +20,5 @@ The game's source is in `src/`. After editing it, run `npm install` once, then `
 ## Controls
 
 Left thumb moves. The gold button attacks (hold to keep swinging). Tap an ability to quick-cast, or drag it to aim and release.
-Dash rolls; with the stick centred it backsteps. Jump clears the boss's shockwaves. Hold Block; tap it just before a hit to parry.
-Keyboard: WASD, J attack, K block, Shift dash, Space jump, 1/2/3 abilities, Q flask, Tab lock on, F swap weapon, E interact, Esc pause.
+Dodge is one button: hold the stick or drag the button to aim and it dashes that way; press it with no aim and it backsteps. Dash through the boss's shockwaves as they reach you.
+Keyboard: WASD, J attack, Shift or Space dodge, 1/2/3/4 abilities (4 is the ultimate), Q flask, Tab lock on, F swap weapon, E interact, Esc pause.
