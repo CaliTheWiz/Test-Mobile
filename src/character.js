@@ -555,24 +555,32 @@ function k(p, ...a) {
   for (let i = 2; i < a.length; i += 2) if (p <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * ss((p - a[i - 2]) / (a[i] - a[i - 2]));
   return a[a.length - 1];
 }
-/* st: {t, speed(0..1), walk(phase), act, p, v, block, air, weapon} */
+/* st: {t, speed(0..1), walk(phase), act, p, v, air, weapon} */
 export function animate(ch, st, dt) {
   const T = ch.T, J = ch.J; for (const n in T) T[n].set(0, 0, 0);
   const t = st.t, sp = st.speed || 0, ph = st.walk || 0, w = ch.weapon, act = st.act, p = st.p || 0;
   let lift = 0, rate = 20, spinX = 0, spinY = 0;
-  T.spine.x = Math.sin(t * 2.1) * 0.025; T.armL.z = 0.13; T.armR.z = -0.13;
-  // weapon carry
-  if (w === 'sword') { T.armR.x = -0.3; T.foreR.x = -0.55; T.handR.x = -0.35; T.armL.x = -0.25; T.foreL.x = -0.95; T.armL.z = 0.25; }
-  else if (w === 'bow') { T.armL.x = -0.35; T.foreL.x = -0.7; }
-  else if (w === 'magic') { T.armR.x = -0.55; T.foreR.x = -0.6; T.handR.x = -0.75; T.armR.z = -0.3; }
-  else if (w === 'great') { T.armR.x = -0.5; T.foreR.x = -0.7; T.handR.x = -0.5; T.armL.x = -0.5; T.foreL.x = -0.9; T.armL.z = -0.3; }
-  // locomotion
+  // standing: never still. Breath lifts the chest, the weight shifts from foot to foot, and the body is set in a fighter's
+  // stance: turned a little side-on, left foot forward, knees and elbows bent.
+  const br = Math.sin(t * 2.1), sway = Math.sin(t * 0.9), idle = 1 - Math.min(1, sp * 3);
+  T.spine.x = 0.05 + br * 0.03; T.spine.z = sway * 0.03 * idle; T.hips.z = -sway * 0.035 * idle; T.hips.y = 0.2 * idle; T.spine.y = -0.12 * idle;
+  T.head.y = (-0.08 + Math.sin(t * 0.37) * 0.14) * idle; T.head.x = -br * 0.02;
+  T.armL.z = 0.16 + br * 0.012; T.armR.z = -0.16 - br * 0.012; T.foreL.x = -0.3; T.foreR.x = -0.3;
+  T.legL.set(-0.22 * idle, 0, 0.07 * idle); T.shinL.x = 0.36 * idle; T.legR.set(0.17 * idle, 0, -0.07 * idle); T.shinR.x = 0.32 * idle; lift = (-0.04 + br * 0.006) * idle;
+  // weapon carry, with the elbows bent so the arms are ready
+  let wl = 1, wr = 1; // how freely each arm swings when running
+  if (w === 'sword') { T.armR.set(-0.38, 0, -0.3); T.foreR.x = -0.95; T.handR.x = -0.25; T.armL.set(-0.5, 0, 0.3); T.foreL.x = -1.25; wl = 0.4; wr = 0.6; }
+  else if (w === 'bow') { T.armL.set(-0.45, 0, 0.2); T.foreL.x = -0.9; T.foreR.x = -0.55; wl = 0.6; }
+  else if (w === 'magic') { T.armR.set(-0.6, 0, -0.3); T.foreR.x = -0.8; T.handR.x = -0.6; T.foreL.x = -0.6; wr = 0.5; }
+  else if (w === 'great') { T.armR.x = -0.5; T.foreR.x = -0.7; T.handR.x = -0.5; T.armL.x = -0.5; T.foreL.x = -0.9; T.armL.z = -0.3; wl = wr = 0.4; }
+  // running: thighs swing wide, the knee folds as each leg comes through and the heel kicks up behind, the arms pump with
+  // bent elbows, and the shoulders turn against the hips
   if (sp > 0.02) {
     const s = Math.sin(ph), c = Math.cos(ph);
-    T.legL.x = -s * 0.85 * sp; T.legR.x = s * 0.85 * sp;
-    T.shinL.x = Math.max(0, c) * 1.2 * sp + 0.1; T.shinR.x = Math.max(0, -c) * 1.2 * sp + 0.1;
-    T.armL.x += s * 0.55 * sp; T.armR.x += -s * 0.55 * sp;
-    T.spine.x += 0.16 * sp; T.spine.y = s * 0.12 * sp; lift = Math.abs(c) * 0.045 * sp;
+    T.legL.x = (-s * 1.0 - 0.14) * sp; T.legR.x = (s * 1.0 - 0.14) * sp;
+    T.shinL.x = (0.22 + Math.max(0, c) * 1.6 + Math.max(0, -s) * 0.3) * sp; T.shinR.x = (0.22 + Math.max(0, -c) * 1.6 + Math.max(0, s) * 0.3) * sp;
+    T.armL.x += s * 0.85 * sp * wl; T.armR.x += -s * 0.85 * sp * wr; T.foreL.x += (-0.8 + s * 0.4) * sp * wl; T.foreR.x += (-0.8 - s * 0.4) * sp * wr;
+    T.spine.x += 0.22 * sp; T.spine.y += s * 0.26 * sp; T.hips.y += -s * 0.15 * sp; T.head.y += -s * 0.1 * sp; T.spine.z += c * 0.04 * sp; lift += (Math.abs(c) * 0.075 - 0.035) * sp;
     T.cape.x = 0.25 + 0.55 * sp + Math.sin(t * 7) * 0.06;
   } else T.cape.x = 0.08 + Math.sin(t * 1.7) * 0.03;
   if (st.block && !act) {
@@ -584,45 +592,56 @@ export function animate(ch, st, dt) {
   rate = 20;
   switch (act) {
     case 'atk': {
-      rate = 45; const v = st.v || 0;
-      if (v === 0) {
-        T.spine.y = k(p, 0, 0, 0.35, -0.85, 0.6, 0.75, 1, 0.1);
-        T.armR.set(k(p, 0, -0.6, 0.35, -1.5, 0.6, -1.35, 1, -0.5), 0, k(p, 0, -0.3, 0.35, -1.1, 0.6, 0.55, 1, 0));
-        T.foreR.x = k(p, 0, -0.5, 0.35, -0.9, 0.6, -0.1, 1, -0.5); T.handR.x = k(p, 0, -0.3, 0.35, 0.2, 0.6, 1.2, 1, 0);
-      } else if (v === 1) {
-        T.spine.y = k(p, 0, 0.6, 0.35, 0.8, 0.6, -0.75, 1, -0.1);
-        T.armR.set(k(p, 0, -1.3, 0.35, -1.5, 0.6, -1.35, 1, -0.5), 0, k(p, 0, 0.5, 0.35, 0.7, 0.6, -1.0, 1, -0.2));
-        T.foreR.x = k(p, 0, -0.4, 0.35, -1.0, 0.6, -0.1, 1, -0.5); T.handR.x = k(p, 0, 0.6, 0.35, 0.4, 0.6, 1.2, 1, 0);
-      } else {
-        T.spine.x = k(p, 0, 0, 0.38, -0.3, 0.6, 0.5, 1, 0.1);
-        T.armR.set(k(p, 0, -1.2, 0.38, -2.9, 0.6, -0.7, 1, -0.4), 0, -0.15);
-        T.foreR.x = k(p, 0, -0.6, 0.38, -1.1, 0.6, -0.1, 1, -0.5); T.handR.x = k(p, 0, 0, 0.38, -0.2, 0.6, 1.0, 1, 0);
+      // Each blow has a wind-up (to p 0.35), the swing (to 0.6) and a follow-through. The whole body throws it: the hips and
+      // shoulders wind back and unwind, the front knee drives forward and sinks as it lands, the elbow whips straight, and the
+      // other arm swings the opposite way to balance.
+      rate = 45; const v = st.v || 0, wind = k(p, 0, 0, 0.35, 1, 0.6, 0, 1, 0), hit = k(p, 0, 0, 0.35, 0, 0.6, 1, 1, 0.3);
+      T.legL.set(-0.25 - 0.15 * wind - 0.6 * hit, 0, 0.08); T.shinL.x = 0.35 + 0.2 * wind + 0.6 * hit; T.legR.set(0.2 + 0.1 * wind + 0.5 * hit, 0, -0.08); T.shinR.x = 0.12 + 0.5 * wind + 0.1 * hit;
+      lift = -0.06 * wind - 0.14 * hit; T.spine.x = 0.05 - 0.14 * wind + 0.32 * hit; T.spine.z = 0;
+      if (v === 0) { // across the body, right to left
+        T.hips.y = k(p, 0, 0, 0.35, -0.4, 0.6, 0.45, 1, 0.1); T.spine.y = k(p, 0, 0, 0.35, -0.85, 0.6, 0.85, 1, 0.15); T.head.y = -T.spine.y * 0.5;
+        T.armR.set(k(p, 0, -0.6, 0.35, -1.75, 0.6, -1.3, 1, -0.5), 0, k(p, 0, -0.3, 0.35, -1.35, 0.6, 0.8, 1, 0));
+        T.foreR.x = k(p, 0, -0.9, 0.35, -1.65, 0.6, -0.06, 1, -0.7); T.handR.x = k(p, 0, -0.3, 0.35, 0.1, 0.6, 1.3, 1, 0);
+        T.armL.set(k(p, 0, -0.5, 0.35, -1.15, 0.6, 0.4, 1, -0.4), 0, k(p, 0, 0.3, 0.35, 0.1, 0.6, 0.8, 1, 0.3)); T.foreL.x = k(p, 0, -1.25, 0.35, -1.35, 0.6, -0.55, 1, -1.2);
+      } else if (v === 1) { // back across, left to right
+        T.hips.y = k(p, 0, 0.3, 0.35, 0.45, 0.6, -0.4, 1, -0.05); T.spine.y = k(p, 0, 0.6, 0.35, 0.9, 0.6, -0.85, 1, -0.1); T.head.y = -T.spine.y * 0.5;
+        T.armR.set(k(p, 0, -1.3, 0.35, -1.6, 0.6, -1.35, 1, -0.5), 0, k(p, 0, 0.5, 0.35, 0.85, 0.6, -1.2, 1, -0.2));
+        T.foreR.x = k(p, 0, -0.4, 0.35, -1.6, 0.6, -0.06, 1, -0.7); T.handR.x = k(p, 0, 0.6, 0.35, 0.4, 0.6, 1.3, 1, 0);
+        T.armL.set(k(p, 0, 0.2, 0.35, 0.4, 0.6, -1.0, 1, -0.45), 0, k(p, 0, 0.6, 0.35, 0.7, 0.6, 0.2, 1, 0.3)); T.foreL.x = k(p, 0, -0.7, 0.35, -0.6, 0.6, -1.3, 1, -1.2);
+      } else { // overhead, down the middle: rise onto the toes, then drop the whole weight into it
+        T.hips.y = 0; T.spine.y = 0; T.spine.x = k(p, 0, 0, 0.38, -0.5, 0.6, 0.72, 1, 0.15);
+        T.armR.set(k(p, 0, -1.2, 0.38, -3.1, 0.6, -0.75, 1, -0.4), 0, -0.15);
+        T.foreR.x = k(p, 0, -0.6, 0.38, -1.5, 0.6, -0.05, 1, -0.6); T.handR.x = k(p, 0, 0, 0.38, -0.3, 0.6, 1.1, 1, 0);
+        T.armL.set(k(p, 0, -0.5, 0.38, -1.6, 0.6, 0.5, 1, -0.4), 0, k(p, 0, 0.3, 0.38, 0.5, 0.6, 0.7, 1, 0.3)); T.foreL.x = k(p, 0, -1.2, 0.38, -0.9, 0.6, -0.5, 1, -1.2);
         if (w === 'great') { T.armL.set(T.armR.x, 0, 0.35); T.foreL.x = T.foreR.x - 0.3; }
-        lift += k(p, 0, 0, 0.38, 0.06, 0.6, -0.1, 1, 0);
+        lift = k(p, 0, 0, 0.38, 0.09, 0.6, -0.2, 1, -0.03); T.shinL.x = k(p, 0, 0.3, 0.38, 0.15, 0.6, 1.0, 1, 0.4); T.shinR.x = k(p, 0, 0.3, 0.38, 0.1, 0.6, 0.75, 1, 0.3); T.legL.x = k(p, 0, -0.2, 0.38, -0.1, 0.6, -0.85, 1, -0.3);
       }
       if (w === 'great' && v < 2) { T.armL.set(T.armR.x * 0.8, 0, -0.5); T.foreL.x = -0.9; }
-      T.legL.x = -0.35; T.legR.x = 0.3; T.shinR.x = 0.35; T.shinL.x = 0.25;
       break;
     }
-    case 'shoot': {
-      rate = 40; T.spine.y = -0.55; T.head.y = 0.5;
+    case 'shoot': { // side-on, feet planted wide; the string hand draws right back past the cheek and snaps open
+      rate = 40; const m = 1 - Math.min(1, sp * 4), draw = k(p, 0, 0.2, 0.5, 1, 0.62, 0, 1, 0);
+      T.hips.y = -0.45 * m; T.spine.y = -0.3 - 0.25 * m; T.head.y = 0.5 + 0.2 * m; T.spine.x = 0.02 - 0.1 * draw; T.spine.z = -0.06 * draw;
       T.armL.set(-1.5, 0, 0.55); T.foreL.x = -0.05; T.handL.x = 0;
-      T.armR.set(-1.45, 0, -0.1); T.foreR.set(k(p, 0, -0.6, 0.5, -2.0, 0.62, -0.9, 1, -0.6), 0, 0.6);
+      T.armR.set(-1.45, 0, -0.1 - 0.25 * draw); T.foreR.set(k(p, 0, -0.6, 0.5, -2.25, 0.62, -0.7, 1, -0.6), 0, 0.6);
+      if (m > 0) { T.legL.set(-0.4 * m, 0, 0.12 * m); T.shinL.x = 0.35 * m; T.legR.set(0.42 * m, 0, -0.12 * m); T.shinR.x = 0.3 * m; lift = (-0.07 - 0.03 * draw) * m; }
       break;
     }
-    case 'cast': {
-      rate = 40;
-      T.armR.set(k(p, 0, -0.6, 0.4, -2.3, 0.6, -1.5, 1, -0.6), 0, -0.2); T.foreR.x = k(p, 0, -0.6, 0.4, -0.4, 0.6, -0.1, 1, -0.6); T.handR.x = k(p, 0, -0.7, 0.4, -0.5, 0.6, 0.9, 1, -0.6);
-      T.armL.set(-1.1, 0, 0.5); T.foreL.x = -0.5; T.spine.x = k(p, 0, 0, 0.4, -0.15, 0.6, 0.25, 1, 0);
+    case 'cast': { // gather the staff back over the shoulder, then step and thrust it out
+      rate = 40; const m = 1 - Math.min(1, sp * 4), wind = k(p, 0, 0, 0.4, 1, 0.6, 0, 1, 0), hit = k(p, 0, 0, 0.4, 0, 0.6, 1, 1, 0.2);
+      T.armR.set(k(p, 0, -0.6, 0.4, -2.5, 0.6, -1.5, 1, -0.6), 0, -0.2 - 0.3 * wind); T.foreR.x = k(p, 0, -0.8, 0.4, -1.3, 0.6, -0.05, 1, -0.8); T.handR.x = k(p, 0, -0.7, 0.4, -0.5, 0.6, 0.9, 1, -0.6);
+      T.armL.set(-1.1 - 0.4 * hit, 0, 0.5 - 0.3 * hit); T.foreL.x = -0.9 + 0.7 * hit; T.spine.x = k(p, 0, 0, 0.4, -0.22, 0.6, 0.32, 1, 0); T.spine.y = 0.3 * hit - 0.35 * wind; T.hips.y = 0.15 * hit - 0.15 * wind;
+      if (m > 0) { T.legL.set((-0.25 - 0.5 * hit) * m, 0, 0.08 * m); T.shinL.x = (0.35 + 0.5 * hit) * m; T.legR.set((0.2 + 0.4 * hit) * m, 0, -0.08 * m); T.shinR.x = (0.15 + 0.4 * wind) * m; lift = (-0.05 * wind - 0.11 * hit) * m; }
       break;
     }
-    case 'nova': {
-      rate = 30; const u = k(p, 0, 0, 0.35, 1, 0.7, 1, 1, 0);
-      T.armR.set(-0.3, 0, -2.2 * u); T.armL.set(-0.3, 0, 2.2 * u); T.spine.x = -0.2 * u; lift = 0.08 * u; T.handR.x = -1;
+    case 'nova': { // crouch and gather, then burst upright with both arms flung wide
+      rate = 30; const u = k(p, 0, 0, 0.35, 1, 0.7, 1, 1, 0), wind = k(p, 0, 0, 0.3, 1, 0.4, 0, 1, 0);
+      T.armR.set(-0.3 - 0.9 * wind, 0, -2.2 * u + 0.5 * wind); T.armL.set(-0.3 - 0.9 * wind, 0, 2.2 * u - 0.5 * wind); T.foreR.x = T.foreL.x = -1.5 * wind - 0.1; T.handR.x = -1;
+      T.spine.x = 0.45 * wind - 0.28 * u; T.head.x = -0.3 * u; lift = -0.2 * wind + 0.1 * u; T.legL.x = -0.6 * wind - 0.1; T.shinL.x = 1.0 * wind + 0.1; T.legR.x = -0.5 * wind + 0.1; T.shinR.x = 0.95 * wind + 0.1;
       break;
     }
-    case 'whirl': { rate = 40; spinY = p * Math.PI * 4; T.armR.set(-0.2, 0, -1.5); T.foreR.x = 0; T.handR.x = 1.3; T.armL.set(-0.3, 0, 1.2); lift -= 0.08; T.legL.x = -0.4; T.legR.x = 0.4; T.shinL.x = 0.4; T.shinR.x = 0.4; break; }
-    case 'rush': { rate = 40; T.spine.x = 0.45; T.armL.set(-1.45, -0.55, 0); T.foreL.set(-0.6, 0, -0.5); T.legL.x = -0.8; T.legR.x = 0.7; T.shinR.x = 0.8; T.armR.x = 0.5; break; }
+    case 'whirl': { rate = 40; spinY = p * Math.PI * 4; const u = Math.sin(p * Math.PI); T.hips.y = 0; T.spine.y = 0.35; T.spine.x = 0.22; T.armR.set(-0.25, 0, -1.55); T.foreR.x = -0.05; T.handR.x = 1.3; T.armL.set(-0.4, 0, 1.3); T.foreL.x = -0.7; lift = -0.1 - 0.08 * u; T.legL.set(-0.55, 0, 0.25); T.shinL.x = 0.75; T.legR.set(0.45, 0, -0.25); T.shinR.x = 0.6 + 0.3 * u; break; }
+    case 'rush': { rate = 40; T.hips.y = 0.25; T.spine.y = 0.2; T.spine.x = 0.6; T.head.x = -0.35; T.armL.set(-1.45, -0.55, 0); T.foreL.set(-0.75, 0, -0.5); T.legL.x = -1.05; T.shinL.x = 0.95; T.legR.x = 0.8; T.shinR.x = 0.9; T.armR.set(0.7, 0, -0.3); T.foreR.x = -0.9; lift = -0.14; break; }
     case 'leap': {
       rate = 40; const u = k(p, 0, 0, 0.3, 1, 0.75, 1, 0.9, 0);
       T.armR.set(k(p, 0, -1, 0.3, -3.0, 0.78, -3.0, 0.92, -0.6, 1, -0.5), 0, -0.1); T.foreR.x = -0.3; T.handR.x = k(p, 0, 0, 0.78, -0.2, 0.92, 1.1);
@@ -631,12 +650,12 @@ export function animate(ch, st, dt) {
       break;
     }
     case 'roll': { rate = 60; spinX = p * Math.PI * 2; const u = Math.sin(p * Math.PI); lift = -0.42 * u; T.spine.x = 0.9 * u; T.head.x = 0.5 * u; T.legL.x = T.legR.x = -1.5 * u; T.shinL.x = T.shinR.x = 1.9 * u; T.armL.x = T.armR.x = -1.0 * u; T.foreL.x = T.foreR.x = -1.4 * u; break; }
-    case 'dash': { rate = 55; const u = Math.sin(Math.min(1, p * 1.15) * Math.PI); lift = -0.1 * u; T.spine.x = 0.55 * u; T.head.x = -0.3 * u; T.legL.x = -0.95 * u; T.shinL.x = 0.5 * u; T.legR.x = 0.75 * u; T.shinR.x = 1.0 * u; T.armL.set(0.9 * u, 0, 0.35 * u); T.armR.set(0.9 * u, 0, -0.35 * u); T.foreL.x = T.foreR.x = -0.3 * u; break; }
-    case 'cleave': { rate = 40; T.armR.set(k(p, 0, -1, 0.4, -3.0, 0.54, -3.0, 0.66, -0.5, 1, -0.5), 0, -0.1); T.foreR.x = -0.3; T.handR.x = k(p, 0, 0, 0.54, -0.2, 0.66, 1.1); T.armL.set(T.armR.x, 0, 0.2); T.foreL.x = -0.4; T.spine.x = k(p, 0, 0, 0.45, -0.3, 0.66, 0.6, 1, 0.2); T.legL.x = -0.5; T.legR.x = 0.45; T.shinR.x = 0.5; break; }
-    case 'backstep': { rate = 40; const u = Math.sin(p * Math.PI); lift = 0.16 * u; T.spine.x = -0.28 * u; T.legL.x = -0.7 * u; T.legR.x = 0.5 * u; T.shinR.x = 0.9 * u; T.armL.z = 0.7; T.armR.z = -0.7; break; }
+    case 'dash': { rate = 55; const u = Math.sin(Math.min(1, p * 1.15) * Math.PI); lift = -0.17 * u; T.hips.y = 0; T.spine.y = 0; T.spine.x = 0.78 * u; T.head.x = -0.45 * u; T.legL.x = -1.25 * u; T.shinL.x = 1.15 * u; T.legR.x = 0.95 * u; T.shinR.x = 0.45 * u; T.armL.set(1.15 * u, 0, 0.4 * u); T.armR.set(1.15 * u, 0, -0.4 * u); T.foreL.x = T.foreR.x = -0.65 * u; break; } // a sprinter's lunge: lead knee up, back leg long, arms swept behind
+    case 'cleave': { rate = 40; T.hips.y = 0; T.spine.y = 0; T.armR.set(k(p, 0, -1, 0.4, -3.1, 0.54, -3.1, 0.66, -0.5, 1, -0.5), 0, -0.1); T.foreR.x = k(p, 0, -0.6, 0.4, -1.4, 0.54, -1.2, 0.66, -0.05, 1, -0.5); T.handR.x = k(p, 0, 0, 0.54, -0.2, 0.66, 1.1); T.armL.set(T.armR.x, 0, 0.2); T.foreL.x = T.foreR.x - 0.2; T.spine.x = k(p, 0, 0, 0.45, -0.5, 0.66, 0.8, 1, 0.25); lift = k(p, 0, 0, 0.3, -0.1, 0.52, 0.16, 0.66, -0.24, 1, -0.05); T.legL.x = k(p, 0, -0.3, 0.3, -0.6, 0.52, -0.2, 0.66, -0.95, 1, -0.4); T.shinL.x = k(p, 0, 0.3, 0.3, 0.9, 0.52, 0.2, 0.66, 1.1, 1, 0.5); T.legR.x = k(p, 0, 0.2, 0.3, -0.3, 0.52, 0.3, 0.66, 0.6, 1, 0.3); T.shinR.x = k(p, 0, 0.3, 0.3, 0.9, 0.52, 0.15, 0.66, 0.7, 1, 0.4); break; } // crouch, spring up with the blade high, and bring it down with everything
+    case 'backstep': { rate = 40; const u = Math.sin(p * Math.PI); lift = 0.2 * u; T.hips.y = 0; T.spine.x = -0.32 * u + 0.1; T.head.x = 0.2 * u; T.legL.x = -1.0 * u; T.shinL.x = 1.3 * u; T.legR.x = -0.35 * u; T.shinR.x = 1.1 * u; T.armL.set(-0.8 * u, 0, 0.75 * u + 0.2); T.armR.set(-0.8 * u, 0, -0.75 * u - 0.2); T.foreL.x = T.foreR.x = -0.9 * u - 0.2; break; } // a hop back with both knees tucked and the arms thrown out for balance
     case 'tumble': { rate = 60; spinX = -p * Math.PI * 2; const u = Math.sin(p * Math.PI); lift = -0.3 * u + 0.25 * u; T.spine.x = 0.7 * u; T.legL.x = T.legR.x = -1.4 * u; T.shinL.x = T.shinR.x = 1.8 * u; break; }
-    case 'flask': { rate = 14; T.armL.set(-1.7, 0, -0.35); T.foreL.x = -1.9; T.head.x = -0.4; T.spine.x = -0.12; break; }
-    case 'hurt': { rate = 50; const u = 1 - p; T.spine.x = -0.5 * u; T.head.x = -0.4 * u; T.armL.z = 0.9 * u; T.armR.z = -0.9 * u; T.legL.x = -0.4 * u; break; }
+    case 'flask': { rate = 14; T.armL.set(-1.7, 0, -0.35); T.foreL.x = -1.9; T.head.x = -0.45; T.spine.x = -0.18; T.armR.set(0.15, 0, -0.35); T.foreR.x = -0.5; break; }
+    case 'hurt': { rate = 50; const u = 1 - p; T.spine.x = -0.6 * u; T.spine.y = 0.35 * u; T.head.x = -0.5 * u; T.head.z = 0.25 * u; T.armL.set(-0.3 * u, 0, 1.0 * u + 0.15); T.armR.set(-0.2 * u, 0, -1.0 * u - 0.15); T.foreL.x = -0.8 * u - 0.2; T.foreR.x = -0.7 * u - 0.2; T.legL.x = -0.5 * u; T.shinL.x = 0.75 * u + 0.1; T.legR.x = 0.15 * u; T.shinR.x = 0.65 * u + 0.1; lift = -0.1 * u; break; } // thrown back off the blow, knees buckling
     case 'stun': { rate = 12; T.spine.x = 0.55; T.head.x = 0.5 + Math.sin(t * 6) * 0.12; T.head.z = Math.sin(t * 4) * 0.25; T.armL.set(0.1, 0, 0.2); T.armR.set(0.1, 0, -0.2); T.foreR.x = -0.2; lift = -0.18; T.legL.x = -0.6; T.shinL.x = 1.0; T.legR.x = -0.5; T.shinR.x = 0.9; break; }
     case 'kneel': case 'rest': { rate = 8; lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.3; T.head.x = 0.35; if (act === 'rest') { T.armL.set(-0.9, 0, -0.3); T.foreL.x = -1.3; T.armR.set(-0.9, 0, 0.3); T.foreR.x = -1.3; } break; }
     case 'roar': { rate = 14; const u = k(p, 0, 0, 0.25, 1, 0.8, 1, 1, 0); T.spine.x = -0.4 * u; T.head.x = -0.5 * u; T.armL.set(-0.4, 0, 1.3 * u); T.armR.set(-0.4, 0, -1.3 * u); T.foreL.x = T.foreR.x = -0.6; lift = 0.05 * u; break; }

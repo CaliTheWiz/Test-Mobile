@@ -2,11 +2,12 @@
 import { ICON } from './data.js';
 const $ = s => document.querySelector(s);
 // Each button: id, size, distance of its centre from the thumb-side edge, height of its centre above the bottom edge.
-// The dodge sits right beside the attack on the bottom row, where the thumb slides to it; the three abilities arc over the
-// attack; the ultimate stands outside that arc; flask, lock and swap are smaller and further out.
+// The dodge sits right beside the attack on the bottom row. The four abilities make one crescent round the attack, from
+// just above the dodge up and over to the edge of the screen, ending in the ultimate. The flask is up in the corner above
+// them; lock and swap are small, out along the bottom row.
 const LAYOUT = [
-  ['atk', 92, 70, 66, 'atk'], ['dash', 72, 178, 52], ['a0', 58, 184, 128], ['a1', 58, 134, 178], ['a2', 58, 66, 196],
-  ['a3', 66, 214, 208, 'ult'], ['flask', 50, 264, 54, 'small'], ['lock', 44, 62, 262, 'small'], ['swap', 44, 128, 252, 'small'],
+  ['atk', 92, 70, 66, 'atk'], ['dash', 72, 178, 52], ['a0', 58, 198, 123], ['a1', 58, 160, 173], ['a2', 58, 104, 202],
+  ['a3', 64, 41, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 262, 46, 'small'], ['swap', 44, 316, 46, 'small'],
 ];
 export function createInput(S) {
   const I = { mx: 0, my: 0, atk: false, q: [], casts: [], aim: null, dashAim: null, enabled: false, btn: {}, now: 0, portrait: false };
