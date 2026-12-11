@@ -41,6 +41,7 @@ export function createInput(S) {
     cancel.style[other] = 'auto'; cancel.style[side] = `calc(${sv} + ${292 * cs}px)`; cancel.style.bottom = `calc(var(--sb) + ${262 * cs}px)`;
     zone.style[other] = '0'; zone.style[side] = 'auto';
     const pr = $('#prompt').style; pr.left = pr.right = 'auto'; pr.transform = ''; if (I.portrait) { pr.left = '50%'; pr.transform = 'translateX(-50%)'; pr.bottom = `calc(var(--sb) + ${300 * cs}px)`; } else { pr[side] = `calc(${sv} + ${300 * cs}px)`; pr.bottom = `calc(var(--sb) + ${120 * cs}px)`; }
+    const bb = $('#bossbar').style; if (I.portrait) { bb.top = 'calc(var(--st0) + 62px)'; bb.bottom = 'auto'; bb.left = bb.right = '14%'; } else { bb.top = 'auto'; bb.bottom = 'calc(var(--sb) + 6px)'; bb[side] = `calc(${sv} + ${346 * cs}px)`; bb[other] = `calc(${ov} + ${188 * cs}px)`; }
     I.home = { side: other, x: 105 * cs, y: 100 * cs, ov }; jr = 55 * cs; restJoy();
   };
   function restJoy() { joy.style.left = joy.style.right = 'auto'; joy.style[I.home.side] = `calc(${I.home.ov} + ${I.home.x - 65 * cs}px)`; joy.style.marginLeft = '0'; joy.style.top = 'auto'; joy.style.bottom = `calc(var(--sb) + ${I.home.y - 65 * cs}px)`; joy.style.marginTop = '0'; knob.style.transform = ''; joy.classList.remove('act'); }

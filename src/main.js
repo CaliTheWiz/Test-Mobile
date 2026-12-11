@@ -76,11 +76,11 @@ function openSaves() {
     return `<div class="slot" data-slot="${i}" role="button" tabindex="0"><span class="k">Slot ${i + 1}</span><h3>${esc(s.name)}</h3><p>Combat level ${combatLevel(lv)}</p><p>${fmtTime(s.played)} played · ${s.embers.toLocaleString()} currency</p><p>${s.bossDown ? 'Boss defeated' : 'Boss alive'}${s.deaths ? ` · ${s.deaths} death${s.deaths > 1 ? 's' : ''}` : ''}</p><button class="del" data-del="${i}" aria-label="Delete save">✕</button></div>`;
   }).join('');
 }
-function loadGame(i) { const s = loadSlots()[i]; if (!s) return; slot = i; game.start(s); setMode('play'); writeSlot(i, s); ui.banner('Area 1', 'Rest at the checkpoint to save'); goFull(); }
+function loadGame(i) { const s = loadSlots()[i]; if (!s) return; slot = i; game.start(s); setMode('play'); writeSlot(i, s); ui.banner('Area 1', ''); goFull(); }
 function goFull() { if (!touch) return; try { const d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } }
 
 // ---------- there is one hero, so a new game starts straight away
-function newGame(i) { slot = i; writeSlot(i, newSave('Player', defaultApp())); loadGame(i); setTimeout(() => ui.toast('Left thumb moves. Gold button attacks. Drag an ability to aim it.'), 3800); }
+function newGame(i) { slot = i; writeSlot(i, newSave('Player', defaultApp())); loadGame(i); }
 // A close look at the hero on his own. Not reachable from the menus: the screenshot tests use it to check the model.
 let preview = null, prevAng = 0.35; const insp = { d: 4.5, y: 1.0 };
 function inspect(app, d = 4.5, y = 1.0) {
@@ -93,7 +93,7 @@ function settingsHTML() {
   const ch = (k, label, opts) => `<div class="row"><span class="lab">${label}</span><div class="chips">${opts.map(([v, n]) => `<button class="chip ${String(S[k]) === String(v) ? 'on' : ''}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
   const tg = (k, label) => ch(k, label, [[true, 'On'], [false, 'Off']]);
   return `<h3>Sound</h3>${sl('master', 'Master', 0, 1, 0.05)}${sl('music', 'Music', 0, 1, 0.05)}${sl('sfx', 'Effects', 0, 1, 0.05)}
-  <h3>Controls</h3>${ch('joystick', 'Joystick', [['float', 'Floating'], ['fixed', 'Fixed']])}${sl('ctrl', 'Button size', 0.75, 1.3, 0.05)}${tg('lefty', 'Left-handed')}${tg('aim', 'Aim assist')}${tg('vibrate', 'Vibration')}
+  <h3>Controls</h3>${ch('joystick', 'Joystick', [['float', 'Floating'], ['fixed', 'Fixed']])}${sl('ctrl', 'Button size', 0.75, 1.3, 0.05)}${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
   <h3>Camera and display</h3>${sl('zoom', 'Camera zoom', 0.75, 1.3, 0.05)}${tg('shake', 'Screen shake')}${tg('nums', 'Damage numbers')}${tg('bars', 'Health bars')}
   <h3>Graphics</h3>${ch('quality', 'Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}${tg('fps', 'Show FPS')}
   ${document.documentElement.requestFullscreen ? `<div class="row"><span class="lab">Screen</span><div class="chips"><button class="chip" data-full="1">Toggle fullscreen</button></div></div>` : ''}
@@ -170,7 +170,7 @@ function frame() {
   } else if (input.take('pause')) { if (mode === 'pause') resume(); }
   let cx = 0, cz = 0;
   if (game.active) {
-    const f = game.focus, z = S.zoom * (camera.aspect < 1 ? 1.12 : 1); cx = f.x; cz = f.z;
+    const f = game.focus, z = S.zoom * 1.2 * (camera.aspect < 1 ? 1.12 : 1); // pulled back a little, to see more of what is coming cx = f.x; cz = f.z;
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
     camPos.set(f.x + (Math.random() - .5) * shake * 0.5, 11.3 * z + (Math.random() - .5) * shake * 0.4, f.z + 7.9 * z + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);
     heroLight.position.set(f.x, 3.4, f.z + 2.2); heroLight.intensity = 9;

@@ -100,7 +100,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #emb i{width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff2b0,#ff8a1e 60%,#8a2a00);box-shadow:0 0 8px #ff8a1e}
 #pauseBtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(8,6,10,.75);display:grid;place-items:center}
 #fps{position:absolute;right:var(--sr);top:calc(var(--st0) + 50px);font:12px monospace;color:#9f9;display:none}
-#bossbar{position:absolute;left:50%;top:calc(var(--st0) + 62px);transform:translateX(-50%);width:min(460px,44vw);display:none;text-align:center}
+#bossbar{position:absolute;display:none;text-align:center}/* placed with the buttons: along the bottom between the stick and the buttons, clear of the fight, because the boss has to be watched */
 #bossbar .bn{font-family:Cinzel,serif;font-weight:700;font-size:15px;color:#f3e3bd;text-shadow:0 1px 3px #000}
 #bossbar .bb{position:relative;height:10px;background:rgba(0,0,0,.7);border:1px solid rgba(217,180,106,.5);margin-top:3px;overflow:hidden}
 #bossbar .bb i{position:absolute;inset:0;background:linear-gradient(#c43036,#6e0f14);transform-origin:left}#bossbar .bb u{position:absolute;inset:0;background:#f0d08a;opacity:.6;transform-origin:left}
@@ -172,7 +172,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
       <button class="btn big gold" data-act="continue" id="btnContinue">Continue</button>
       <button class="btn big" data-act="play">Play</button>
       <button class="btn" data-act="settings">Settings</button>
-      <button class="btn" data-act="howto">How to play</button>
+      <button class="btn" data-act="howto">Controls</button>
     </div>
     <p class="ver">Prototype 0.1 · one courtyard, one foe, one boss</p>
   </div>
@@ -209,17 +209,14 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)"><button class="btn gold" data-act="resume">Resume</button><button class="btn" data-act="saveQuit">Save and quit</button></div>
 </div></div>
 
-<div id="howto" class="screen modal"><div class="panel"><header><h2>How to play</h2><button class="x" data-act="closeHow" aria-label="Close">×</button></header><div class="scroll howto"><table>
-<tr><td>Move</td><td>Left thumb anywhere on the left side. Keyboard: WASD.</td></tr>
-<tr><td>Attack</td><td>Big gold button. Hold to keep swinging. Keyboard: J or click.</td></tr>
-<tr><td>Abilities</td><td>Tap to quick-cast at your target, or drag to aim and release. Drag onto Cancel to call it off. The fourth, ringed in gold, is the ultimate: strong, with a long wait before it's ready again. Keyboard: 1, 2, 3, 4.</td></tr>
-<tr><td>Dodge</td><td>One button. Hold the stick, or drag the button to aim, and it's a dash that way that slips through attacks. Press it with no aim and it's a backstep. Keyboard: Shift or Space.</td></tr>
-<tr><td>Flask</td><td>Heals over a moment, but you move slowly while you drink. Refilled at the checkpoint. Keyboard: Q.</td></tr>
-<tr><td>Lock on</td><td>Faces your target while you strafe. Keyboard: Tab.</td></tr>
-<tr><td>Swap</td><td>Switch between sword and shield, bow, and staff. Keyboard: F.</td></tr>
-<tr><td>Checkpoint</td><td>Rest to heal, refill flasks and save. Foes return when you rest. Keyboard: E.</td></tr>
-<tr><td>Death</td><td>You drop your currency where you fall. Reach it again to get it back.</td></tr>
-<tr><td>Skills</td><td>Every swing, arrow, spell, dodge and hit taken trains a skill from 1 to 99.</td></tr>
+<div id="howto" class="screen modal"><div class="panel"><header><h2>Controls</h2><button class="x" data-act="closeHow" aria-label="Close">×</button></header><div class="scroll howto"><table>
+<tr><td>Move</td><td>Left thumb</td></tr>
+<tr><td>Attack</td><td>Gold button</td></tr>
+<tr><td>Abilities</td><td>Drag to aim, release</td></tr>
+<tr><td>Dodge</td><td>Aimed, a dash. Unaimed, a backstep</td></tr>
+<tr><td>Flask</td><td>Heal</td></tr>
+<tr><td>Lock</td><td>Hold a target</td></tr>
+<tr><td>Swap</td><td>Change weapon</td></tr>
 </table></div></div></div>
 
 <div id="confirm" class="screen modal"><div class="panel cbox"><h2 id="cfT">Are you sure?</h2><p id="cfP"></p><div class="two"><button class="btn" data-act="cfNo">Cancel</button><button class="btn gold" data-act="cfYes" id="cfY">Confirm</button></div></div></div>

@@ -395,7 +395,7 @@ export function buildHumanoid(o) {
     metal: L(kind === 'warden' ? '#7b7482' : '#8d9299'), dmetal: L(kind === 'warden' ? '#4a4452' : '#555a62'),
     gold: L('#d6a94a'), wood: L('#6a4a2c'), eye: L('#16110e'), lip: L('#b5454f'), white: L('#f1ede4'),
     glow: new THREE.MeshBasicMaterial({ color: kind === 'warden' ? '#ff7a22' : kind === 'hollow' ? '#ff5a2a' : '#7fd0ff' }),
-    blade: L(kind === 'hollow' ? '#8a6a58' : kind === 'warden' ? '#8a8490' : '#cfd6dc', kind === 'warden' ? '#000000' : null),
+    blade: L(kind === 'hollow' ? '#cdbfae' : kind === 'warden' ? '#8a8490' : '#cfd6dc', kind === 'warden' ? '#000000' : null),
   };
   mats.push(M.glow); M.hair.side = THREE.DoubleSide;
   const style = human && STYLES[app.style] ? app.style : human ? 'grounded' : '';
@@ -608,6 +608,31 @@ export function animate(ch, st, dt) {
         T.armR.set(k(p, 0, -1.3, 0.35, -1.6, 0.6, -1.35, 1, -0.5), 0, k(p, 0, 0.5, 0.35, 0.85, 0.6, -1.2, 1, -0.2));
         T.foreR.x = k(p, 0, -0.4, 0.35, -1.6, 0.6, -0.06, 1, -0.7); T.handR.x = k(p, 0, 0.6, 0.35, 0.4, 0.6, 1.3, 1, 0);
         T.armL.set(k(p, 0, 0.2, 0.35, 0.4, 0.6, -1.0, 1, -0.45), 0, k(p, 0, 0.6, 0.35, 0.7, 0.6, 0.2, 1, 0.3)); T.foreL.x = k(p, 0, -0.7, 0.35, -0.6, 0.6, -1.3, 1, -1.2);
+      } else if (v === 3) { // a thrust: sink low with the weapon drawn back at the hip and the free hand reaching out, then drive it straight forward
+        T.hips.y = k(p, 0, 0, 0.35, -0.5, 0.6, 0.3, 1, 0); T.spine.y = k(p, 0, 0, 0.35, -0.55, 0.6, 0.45, 1, 0); T.spine.x = 0.3 * wind + 0.5 * hit; T.head.x = -0.3 * wind - 0.3 * hit; T.head.y = -T.spine.y * 0.6;
+        T.armR.set(k(p, 0, -0.4, 0.35, 0.85, 0.6, -0.9, 1, -0.5), 0, k(p, 0, -0.3, 0.35, -0.45, 0.6, -0.05, 1, -0.2)); T.foreR.x = k(p, 0, -0.9, 0.35, -1.7, 0.6, -0.2, 1, -0.7); T.handR.x = k(p, 0, -0.3, 0.35, 0.9, 0.6, 1.1, 1, 0);
+        T.armL.set(k(p, 0, -0.5, 0.35, -1.35, 0.6, 0.6, 1, -0.4), 0, k(p, 0, 0.3, 0.35, 0.15, 0.6, 0.6, 1, 0.3)); T.foreL.x = k(p, 0, -1.2, 0.35, -0.15, 0.6, -0.8, 1, -1.2);
+        lift = -0.24 * wind - 0.16 * hit; T.legL.x = -0.55 * wind - 0.95 * hit - 0.1; T.shinL.x = 1.05 * wind + 0.9 * hit + 0.2; T.legR.x = 0.1 + 0.25 * wind + 0.65 * hit; T.shinR.x = 0.95 * wind + 0.1;
+      } else if (v === 4) { // a ragged chop (the hollow's): the weapon hauled up behind the head, back arched, free hand clawing out front; then the whole body falls into it
+        T.hips.y = 0.15 * wind; T.spine.y = k(p, 0, 0, 0.35, -0.35, 0.6, 0.5, 1, 0.1); T.spine.x = k(p, 0, 0.25, 0.35, -0.55, 0.6, 0.85, 1, 0.45); T.head.x = k(p, 0, 0, 0.35, 0.35, 0.6, -0.3, 1, 0); T.head.y = 0;
+        T.armR.set(k(p, 0, -0.6, 0.35, -2.4, 0.6, -0.6, 1, -0.3), 0, k(p, 0, -0.3, 0.35, -0.7, 0.6, 0.45, 1, 0)); T.foreR.x = k(p, 0, -0.9, 0.35, -0.8, 0.6, -0.05, 1, -0.5); T.handR.x = k(p, 0, 0, 0.35, 1.0, 0.6, 1.2, 1, 0.2);
+        T.armL.set(k(p, 0, -0.5, 0.35, -1.5, 0.6, 0.7, 1, -0.2), 0, k(p, 0, 0.3, 0.35, 0.5, 0.6, 0.9, 1, 0.4)); T.foreL.x = k(p, 0, -1.0, 0.35, -0.3, 0.6, -0.9, 1, -1.0);
+        lift = 0.06 * wind - 0.2 * hit; T.legL.x = 0.25 * wind - 0.85 * hit - 0.1; T.shinL.x = 0.2 + 0.1 * wind + 0.9 * hit; T.legR.x = -0.2 * wind + 0.6 * hit + 0.1; T.shinR.x = 0.3 * wind + 0.2;
+      } else if (v === 5) { // the great sweep (the boss's): both hands drag the blade far back and low on the right, the body coiled nearly side-on in a wide sunk stance, then it scythes all the way across
+        T.hips.y = k(p, 0, 0, 0.35, -0.7, 0.6, 0.6, 1, 0.2); T.spine.y = k(p, 0, 0, 0.35, -1.15, 0.6, 1.05, 1, 0.3); T.spine.x = 0.25 * wind + 0.3 * hit; T.head.y = -T.spine.y * 0.6;
+        T.armR.set(k(p, 0, -0.6, 0.35, -0.3, 0.6, -1.35, 1, -0.6), 0, k(p, 0, -0.3, 0.35, -0.9, 0.6, 0.9, 1, 0.1)); T.foreR.x = k(p, 0, -0.9, 0.35, -0.3, 0.6, -0.05, 1, -0.6); T.handR.x = k(p, 0, -0.3, 0.35, 0.6, 0.6, 1.2, 1, 0);
+        T.armL.set(k(p, 0, -0.5, 0.35, -1.3, 0.6, -1.2, 1, -0.5), 0, k(p, 0, 0.3, 0.35, -1.2, 0.6, 0.9, 1, 0.3)); T.foreL.x = k(p, 0, -1.2, 0.35, -1.2, 0.6, -0.3, 1, -1.0);
+        lift = -0.3 * wind - 0.2 * hit; T.legL.set(-0.5 - 0.2 * hit, 0, 0.3 * wind + 0.15); T.shinL.x = 0.8 * wind + 0.7 * hit + 0.2; T.legR.set(0.35 * wind + 0.5 * hit, 0, -0.3 * wind - 0.1); T.shinR.x = 0.75 * wind + 0.2;
+      } else if (v === 6) { // the return cut (the boss's): the blade is hauled up over the left shoulder, elbows high across the face, standing tall; then it steps through and cuts back the other way
+        T.hips.y = k(p, 0, 0.3, 0.35, 0.55, 0.6, -0.5, 1, -0.1); T.spine.y = k(p, 0, 0.6, 0.35, 1.0, 0.6, -0.95, 1, -0.2); T.spine.x = -0.1 * wind + 0.3 * hit; T.head.y = -T.spine.y * 0.6;
+        T.armR.set(k(p, 0, -1.3, 0.35, -1.6, 0.6, -1.4, 1, -0.5), 0, k(p, 0, 0.6, 0.35, 1.1, 0.6, -1.3, 1, -0.2)); T.foreR.x = k(p, 0, -0.4, 0.35, -1.6, 0.6, -0.05, 1, -0.6); T.handR.x = k(p, 0, 0.5, 0.35, 0.8, 0.6, 1.2, 1, 0);
+        T.armL.set(k(p, 0, -1.2, 0.35, -2.0, 0.6, -1.2, 1, -0.5), 0, k(p, 0, 0.6, 0.35, 0.5, 0.6, -0.8, 1, 0.3)); T.foreL.x = k(p, 0, -0.8, 0.35, -1.9, 0.6, -0.4, 1, -1.0);
+        lift = 0.08 * wind - 0.22 * hit; T.legL.set(0.2 * wind + 0.3 * hit, 0, 0.12); T.shinL.x = 0.2 + 0.3 * hit; T.legR.set(-0.3 * wind - 0.75 * hit, 0, -0.12); T.shinR.x = 0.3 * wind + 0.8 * hit + 0.1;
+      } else if (v === 7) { // the slam (the boss's): both arms straight up, back arched, risen to full height; then everything comes down and it ends on one knee
+        T.hips.y = 0; T.spine.y = 0; T.spine.x = k(p, 0, 0, 0.35, -0.5, 0.6, 0.95, 1, 0.5); T.head.x = k(p, 0, 0, 0.35, -0.4, 0.6, 0.3, 1, 0.2); T.head.y = 0;
+        T.armR.set(k(p, 0, -1.2, 0.35, -2.8, 0.6, -0.6, 1, -0.4), 0, -0.2); T.foreR.x = k(p, 0, -0.6, 0.35, -0.2, 0.6, -0.05, 1, -0.4); T.handR.x = k(p, 0, 0, 0.35, 0.9, 0.6, 1.1, 1, 0.3);
+        T.armL.set(T.armR.x, 0, 0.3); T.foreL.x = T.foreR.x - 0.25;
+        lift = k(p, 0, 0, 0.35, 0.14, 0.6, -0.5, 1, -0.3); T.legL.set(k(p, 0, -0.2, 0.35, 0.05, 0.6, -1.2, 1, -0.8), 0, 0.15); T.shinL.x = k(p, 0, 0.3, 0.35, 0.05, 0.6, 1.3, 1, 1.0); T.legR.set(k(p, 0, 0.2, 0.35, 0, 0.6, 0.5, 1, 0.3), 0, -0.15); T.shinR.x = k(p, 0, 0.1, 0.35, 0.05, 0.6, 1.2, 1, 0.9);
       } else { // overhead, down the middle: rise onto the toes, then drop the whole weight into it
         T.hips.y = 0; T.spine.y = 0; T.spine.x = k(p, 0, 0, 0.38, -0.5, 0.6, 0.72, 1, 0.15);
         T.armR.set(k(p, 0, -1.2, 0.38, -3.1, 0.6, -0.75, 1, -0.4), 0, -0.15);
@@ -647,6 +672,7 @@ export function animate(ch, st, dt) {
       T.armR.set(k(p, 0, -1, 0.3, -3.0, 0.78, -3.0, 0.92, -0.6, 1, -0.5), 0, -0.1); T.foreR.x = -0.3; T.handR.x = k(p, 0, 0, 0.78, -0.2, 0.92, 1.1);
       if (w === 'great' || w === 'sword') { T.armL.set(T.armR.x, 0, 0.2); T.foreL.x = -0.4; }
       T.legL.x = -0.9 * u; T.shinL.x = 1.3 * u; T.legR.x = 0.4 * u; T.shinR.x = 0.9 * u; T.spine.x = k(p, 0, 0, 0.7, -0.25, 0.92, 0.55, 1, 0.2);
+      if (w === 'great') { const c = k(p, 0, 0, 0.16, 1, 0.24, 1, 0.32, 0); lift = -0.5 * c; T.spine.x += 0.6 * c; T.legL.x = -1.1 * c - 0.9 * u * (1 - c); T.legR.x = -0.9 * c + 0.4 * u * (1 - c); T.shinL.x = Math.max(T.shinL.x, 1.6 * c); T.shinR.x = Math.max(T.shinR.x, 1.5 * c); } // a deep crouch first: the launch can be seen coming
       break;
     }
     case 'roll': { rate = 60; spinX = p * Math.PI * 2; const u = Math.sin(p * Math.PI); lift = -0.42 * u; T.spine.x = 0.9 * u; T.head.x = 0.5 * u; T.legL.x = T.legR.x = -1.5 * u; T.shinL.x = T.shinR.x = 1.9 * u; T.armL.x = T.armR.x = -1.0 * u; T.foreL.x = T.foreR.x = -1.4 * u; break; }
@@ -658,6 +684,7 @@ export function animate(ch, st, dt) {
     case 'hurt': { rate = 50; const u = 1 - p; T.spine.x = -0.6 * u; T.spine.y = 0.35 * u; T.head.x = -0.5 * u; T.head.z = 0.25 * u; T.armL.set(-0.3 * u, 0, 1.0 * u + 0.15); T.armR.set(-0.2 * u, 0, -1.0 * u - 0.15); T.foreL.x = -0.8 * u - 0.2; T.foreR.x = -0.7 * u - 0.2; T.legL.x = -0.5 * u; T.shinL.x = 0.75 * u + 0.1; T.legR.x = 0.15 * u; T.shinR.x = 0.65 * u + 0.1; lift = -0.1 * u; break; } // thrown back off the blow, knees buckling
     case 'stun': { rate = 12; T.spine.x = 0.55; T.head.x = 0.5 + Math.sin(t * 6) * 0.12; T.head.z = Math.sin(t * 4) * 0.25; T.armL.set(0.1, 0, 0.2); T.armR.set(0.1, 0, -0.2); T.foreR.x = -0.2; lift = -0.18; T.legL.x = -0.6; T.shinL.x = 1.0; T.legR.x = -0.5; T.shinR.x = 0.9; break; }
     case 'kneel': case 'rest': { rate = 8; lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.3; T.head.x = 0.35; if (act === 'rest') { T.armL.set(-0.9, 0, -0.3); T.foreL.x = -1.3; T.armR.set(-0.9, 0, 0.3); T.foreR.x = -1.3; } break; }
+    case 'call': { rate = 14; const u = k(p, 0, 0, 0.2, 1, 0.85, 1, 1, 0); T.spine.x = -0.25 * u; T.head.x = -0.6 * u; T.armR.set(-2.0 * u - 0.3, 0, -0.1); T.foreR.x = -0.2; T.handR.x = 0.9 * u; T.armL.set(-0.2, 0, 0.9 * u + 0.2); T.foreL.x = -0.4; lift = -0.12 * u; T.legL.x = -0.4 * u; T.shinL.x = 0.6 * u; T.legR.x = 0.3 * u; T.shinR.x = 0.4 * u; break; } // one arm drives the blade at the sky, head thrown back: something is being called down
     case 'roar': { rate = 14; const u = k(p, 0, 0, 0.25, 1, 0.8, 1, 1, 0); T.spine.x = -0.4 * u; T.head.x = -0.5 * u; T.armL.set(-0.4, 0, 1.3 * u); T.armR.set(-0.4, 0, -1.3 * u); T.foreL.x = T.foreR.x = -0.6; lift = 0.05 * u; break; }
     case 'dead': { rate = 7; spinX = -Math.PI / 2 * ss(p * 1.6); lift = -0.78 * ss(p * 1.6); T.armL.z = 1.1; T.armR.z = -1.1; T.legL.x = -0.2; T.legR.x = 0.15; T.head.x = -0.3; break; }
   }

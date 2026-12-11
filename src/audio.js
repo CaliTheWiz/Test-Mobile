@@ -51,6 +51,7 @@ const FX = {
   slam: () => { noise(0.45, 700, 80, 0.8, 'lowpass'); tone('sine', 100, 34, 0.45, 0.6); },
   roar: () => { tone('sawtooth', 90, 55, 1.1, 0.4, sfxG, 0, 0.1); tone('sawtooth', 136, 80, 1.0, 0.25, sfxG, 0, 0.15); noise(1.0, 400, 150, 0.35, 'lowpass'); },
   warn: () => tone('sine', 660, 640, 0.18, 0.12),
+  grunt: () => { tone('sawtooth', 120, 70, 0.32, 0.16, sfxG, 0, 0.05); noise(0.28, 500, 180, 0.14, 'lowpass'); }, // an effort sound as a foe commits to a blow
   flask: () => { tone('sine', 400, 800, 0.4, 0.2, sfxG, 0, 0.05); tone('sine', 600, 1200, 0.4, 0.14, sfxG, 0.12, 0.05); },
   ui: () => tone('triangle', 700, 520, 0.06, 0.14),
   uiBack: () => tone('triangle', 420, 300, 0.07, 0.12),
