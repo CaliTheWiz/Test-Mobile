@@ -4,6 +4,7 @@ import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.
 import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, gearItem } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, HOLLOW_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
+import { lootModel } from './loot.js';
 
 const $ = s => document.querySelector(s);
 const TAU = Math.PI * 2;
@@ -274,7 +275,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
-    for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.82 + 0.06 * Math.sin(l.t * 1.3); }
+    for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.62 + 0.05 * Math.sin(l.t * 1.3); }
     const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.embers += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
   function interact() {
@@ -484,12 +485,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
 
   // ---------- lifecycle
   // ---------- things on the ground, the bag, and wearing gear
-  // What is left on the ground is a small tied sack with a pale glint above it. Walk up and take it.
-  const sackGeo = (() => { const geo = new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.24, 0.06], [0.27, 0.16], [0.24, 0.28], [0.15, 0.37], [0.08, 0.41], [0.07, 0.44], [0.12, 0.5], [0.14, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)), 14), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + 0.07 * Math.sin(Math.atan2(z, x) * 5 + y * 9) * Math.min(1, y * 8); p.setXYZ(i, x * w + y * 0.08, y, z * w); } geo.computeVertexNormals(); return geo; })(); // folds in the cloth, and a slight slump to one side
-  const tieGeo = new THREE.TorusGeometry(0.085, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0.034, 0.425, 0);
-  const sackMat = new THREE.MeshLambertMaterial({ color: '#9a7c52', emissive: '#2a1e10' }), tieMat = new THREE.MeshLambertMaterial({ color: '#3a2a1c' });
-  const glintGeo = new THREE.SphereGeometry(0.16, 10, 8), glintMat = new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
-  function dropLoot(id, n, x, z) { const q = { x, z }; world.resolve(q, 0.3); const m = new THREE.Group(), gl = new THREE.Mesh(glintGeo, glintMat); m.add(new THREE.Mesh(sackGeo, sackMat), new THREE.Mesh(tieGeo, tieMat), gl); gl.position.y = 0.82; m.position.set(q.x, 0, q.z); m.rotation.y = Math.random() * 6.28; m.scale.setScalar(1.25); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, m, gl, t: Math.random() * 6 }); }
+  // What is left on the ground is the thing itself (see loot.js), with a faint glint over it so that small things can be found.
+  const glintGeo = new THREE.SphereGeometry(0.1, 10, 8), glintMat = new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
+  function dropLoot(id, n, x, z) { const q = { x, z }; world.resolve(q, 0.3); const m = lootModel(id, n, G.save.app), gl = new THREE.Mesh(glintGeo, glintMat); m.position.set(q.x, world.groundY(q.x, q.z), q.z); m.rotation.y = Math.random() * 6.28; m.add(gl); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, m, gl, t: Math.random() * 6 }); }
   function clearLoot() { for (const l of G.loot) scene.remove(l.m); G.loot.length = 0; }
   function lootNear() { let b = null, bd = 1.7; for (const l of G.loot) { const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < bd) { bd = d; b = l; } } return b; }
   function takeLoot(l) {
@@ -553,7 +551,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.debug = { damageEnemy, hurtPlayer, QUESTS };
+  G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }

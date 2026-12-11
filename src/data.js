@@ -91,7 +91,7 @@ const II = {
 };
 const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', dmg: '% damage', str: '% stamina regen', mpr: '% mana regen' };
 const statLine = s => Object.entries(s || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${STAT_WORD[k][0] === '%' ? '' : ' '}${STAT_WORD[k]}`).join(' · ');
-export const BAG_SIZE = 28;
+export const BAG_SIZE = 32;
 export const ITEMS = {};
 for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) }; });
 ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };

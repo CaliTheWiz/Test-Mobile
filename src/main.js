@@ -132,7 +132,7 @@ function renderPause() {
     <div class="stats"><div><b>${st.hp}</b><small>Health</small></div><div><b>${st.st}</b><small>Stamina</small></div><div><b>${st.mp}</b><small>Mana</small></div><div><b>${st.def}%</b><small>Defence</small></div><div><b>+${st.dmg}%</b><small>Damage</small></div><div><b>${s.flasks}</b><small>Flasks</small></div></div>
     <p class="note">${s.embers.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>`;
 }
-// The bag: 28 slots on one side, what is worn on the other. Tap a thing to see it; its buttons do the rest.
+// The bag: 32 slots on one side, what is worn on the other. Tap a thing to see it; its buttons do the rest.
 let bsel = null; // { bag: slot index } or { worn: gear slot }
 function renderBag(b, s) {
   if (bsel && (bsel.bag != null ? !s.bag[bsel.bag] : !s.gear[bsel.worn])) bsel = null;

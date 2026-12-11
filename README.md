@@ -26,5 +26,5 @@ Keyboard: WASD, J attack, Shift or Space dodge, 1/2/3/4 abilities (4 is the ulti
 ## Systems
 
 - **Skills** level 1 to 99 on the RuneScape experience curve. Combat: Melee, Ranged, Magic, HP (4 xp per point of damage to the style used, 1.33 to HP). Trades: Woodcutting, Fishing, Mining, Cooking, Weapon crafting, Armor crafting, Crafting, Farming, Alchemy. Defence is not a skill; it comes from health and armour.
-- **Bag**: 28 slots. Foes leave sacks; walk up and take them. Gear is worn from the bag (pause, Bag).
+- **Bag**: 32 slots. Foes leave the thing itself on the ground, modelled (see `src/loot.js`); walk up and take it. Gear is worn from the bag (pause, Bag).
 - **Quests**: a log in the old-school RuneScape manner (not started, in progress, complete; journal; quest points; rewards). Quests are defined in `QUESTS` in `src/data.js`; none are written yet.

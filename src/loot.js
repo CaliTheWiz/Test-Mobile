@@ -1,0 +1,180 @@
+// What things look like lying on the ground. A foe leaves the thing itself, modelled: a helmet is a helmet, a pair of
+// gloves is a pair of gloves. Each model is built once and copied for every drop.
+import * as THREE from 'three';
+import { CLOTH, ITEMS } from './data.js';
+
+const C = { leather: '#6b4a2e', dleather: '#3a281a', metal: '#8d9299', dmetal: '#555a62', gold: '#d6a94a', trim: '#7a6a4c', bone: '#d8ceb6', linen: '#cdc3ac', wood: '#6a4a2c', mail: '#7b828b', mantle: '#5a5148' };
+const GEM = { red: ['#d23b44', '#6a1016'], blue: ['#4f86e8', '#162f70'], amber: ['#f09a3a', '#703a08'], green: ['#4fc070', '#10502a'] };
+const mats = {};
+const mat = (c, e) => mats[c + '|' + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
+const lathe = (pts, seg = 16) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+const put = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+const grp = (parent, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; };
+// Cloth and leather are never smooth: push a surface of revolution in and out so it has folds.
+function folds(geo, amp, n = 5, tw = 6) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + amp * Math.sin(Math.atan2(z, x) * n + y * tw); p.setXYZ(i, x * w, y, z * w); }
+  geo.computeVertexNormals(); return geo;
+}
+const gem = (g, kind, r, x, y, z) => put(g, new THREE.OctahedronGeometry(r, 1), mat(...GEM[kind]), x, y, z);
+
+// ---- one long bone: a waisted shaft with a pair of knuckles at each end
+function boneOne() {
+  const o = new THREE.Group(), b = grp(o, 0, 0.046, 0, 0, 0, Math.PI / 2), m = mat(C.bone);
+  put(b, lathe([[0, -0.215], [0.036, -0.2], [0.03, -0.14], [0.021, -0.04], [0.021, 0.04], [0.03, 0.14], [0.036, 0.2], [0, 0.215]], 10), m);
+  for (const s of [1, -1]) for (const t of [1, -1]) put(b, new THREE.SphereGeometry(0.04, 10, 8), m, 0, s * 0.215, t * 0.027).scale.set(1.05, 0.9, 0.85);
+  return o;
+}
+
+// ---- a torso garment: a shell from waist to collar, flattened front to back
+function shell(pts, m, fold = 0) { const geo = lathe(pts, 20); if (fold) folds(geo, fold, 6, 5); geo.scale(1, 1, 0.55); return new THREE.Mesh(geo, m); }
+// ---- a hand: palm, four fingers, thumb, and a cuff
+function glove(m, cuff, cm, band) {
+  const h = new THREE.Group();
+  put(h, new THREE.CapsuleGeometry(0.048, 0.05, 4, 10), m, 0, 0.115, 0).scale.set(1, 1, 0.5);
+  for (let i = 0; i < 4; i++) put(h, new THREE.CapsuleGeometry(0.0135, 0.062 - Math.abs(i - 1.4) * 0.009, 3, 6), m, (i - 1.5) * 0.027, 0.21, 0, 0, 0, -(i - 1.5) * 0.07).scale.z = 0.8;
+  put(h, new THREE.CapsuleGeometry(0.016, 0.045, 3, 6), m, 0.064, 0.118, 0, 0, 0, -0.75).scale.z = 0.8;
+  put(h, lathe(cuff, 12), cm || m).scale.z = 0.6;
+  if (band) put(h, new THREE.TorusGeometry(0.05, 0.009, 5, 14), band, 0, 0.155, 0, Math.PI / 2).scale.set(1, 0.55, 1); // a knuckle plate
+  return h;
+}
+// ---- a boot: shaft, foot, sole, and bands of plate over the foot
+function boot(m, d) {
+  const b = new THREE.Group();
+  put(b, lathe([[0.064, 0.06], [0.058, 0.2], [0.066, 0.31], [0.077, 0.335]], 12), m);
+  put(b, new THREE.CapsuleGeometry(0.058, 0.13, 4, 10), m, 0, 0.06, 0.06, Math.PI / 2).scale.set(1, 1, 0.85);
+  put(b, new THREE.BoxGeometry(0.108, 0.02, 0.25), d, 0, 0.01, 0.06);
+  for (const z of [0.03, 0.085, 0.14]) put(b, new THREE.TorusGeometry(0.061, 0.009, 5, 10, Math.PI), d, 0, 0.052, z);
+  put(b, new THREE.TorusGeometry(0.066, 0.01, 5, 14), d, 0, 0.3, 0, Math.PI / 2);
+  return b;
+}
+// ---- a length of cloth dropped on the ground: gathered at the collar, rucked into folds, spreading to the hem
+function drape(g, w, l, m, hem, jag) {
+  const map = (x, z) => {
+    const t = (z + l / 2) / l, gather = 0.42 + 0.58 * Math.pow(t, 0.8), cut = jag && t > 0.6 ? 0.2 * Math.abs(Math.sin(x * 19 + 0.7)) * (t - 0.6) / 0.4 : 0;
+    return [x * gather + 0.05 * Math.sin(z * 6), 0.014 + 0.05 * (1 - t * 0.55) * (0.5 + 0.5 * Math.sin(x * 26)) + 0.022 * (1 + Math.sin(z * 12 + x * 5)) * t, z - cut + 0.05 * Math.sin(x * 7)];
+  };
+  const lay = geo => { geo.rotateX(-Math.PI / 2); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y, z] = map(p.getX(i), p.getZ(i)); p.setXYZ(i, x, y + p.getY(i), z); } geo.computeVertexNormals(); return geo; };
+  put(g, lay(new THREE.PlaneGeometry(w, l, 18, 22)), m);
+  if (hem) put(g, lay(new THREE.PlaneGeometry(w, 0.05, 18, 1).translate(0, -l / 2 + 0.03, 0.004)), hem);
+}
+// ---- a chain dropped in a loose loop, link by link, with a stone on it
+function necklace(g, kind) {
+  const link = new THREE.TorusGeometry(0.0125, 0.0042, 4, 8), m = mat(C.gold), N = 30;
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, x = 0.12 * Math.cos(a) * (1 + 0.14 * Math.sin(a * 3 + 1)), z = 0.165 * Math.sin(a) + 0.02 * Math.sin(a * 2), yaw = -a + Math.PI / 2; put(g, link, m, x, 0.011, z, i % 2 ? 0.35 : Math.PI / 2, yaw, 0); }
+  put(g, new THREE.TorusGeometry(0.018, 0.006, 5, 10), m, 0.004, 0.016, 0.188, Math.PI / 2);
+  gem(g, kind, 0.04, 0.006, 0.028, 0.236).scale.set(0.8, 0.62, 1.2); g.scale.setScalar(1.35);
+}
+function ring(g, kind) {
+  const r = grp(g, 0, 0.036, 0, -1.2, 0, 0.35), m = mat(C.gold); r.scale.setScalar(1.7);
+  put(r, new THREE.TorusGeometry(0.05, 0.011, 8, 24), m);
+  put(r, new THREE.CylinderGeometry(0.018, 0.025, 0.02, 8), m, 0, 0.062, 0);
+  for (let i = 0; i < 4; i++) put(r, new THREE.ConeGeometry(0.006, 0.022, 4), m, Math.sin(i * 1.57 + 0.78) * 0.016, 0.078, Math.cos(i * 1.57 + 0.78) * 0.016); // claws holding the stone
+  gem(r, kind, 0.023, 0, 0.084, 0).scale.y = 0.85;
+}
+
+const B = {
+  bone(g, o) { for (let i = 0; i < Math.min(o.n, 3); i++) { const b = boneOne(); b.rotation.y = [0.3, -0.95, 1.9][i]; b.position.set([0, 0.06, -0.02][i], [0, 0, 0.075][i], [0, 0.1, 0.05][i]); if (i === 2) b.rotation.z = 0.12; g.add(b); } g.scale.setScalar(1.25); },
+
+  'head.hood'(g, o) {
+    const m = mat(o.dye);
+    put(g, folds(new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, 1.9), 0.05, 6, 9), m, 0, 0.16, 0, -1.75).scale.set(1, 1.05, 0.8); // the cowl, on its back, opening towards you
+    put(g, folds(lathe([[0.1, 0.05], [0.19, 0.06], [0.27, 0.025], [0.3, 0]], 18), 0.07, 7, 0), m, 0, 0, 0.05); // the collar spread under it
+    put(g, new THREE.ConeGeometry(0.075, 0.24, 8), m, 0, 0.1, -0.26, -1.95); // the point
+  },
+  'head.helm'(g) {
+    const h = grp(g, 0, 0.2, 0.12, -1.25, 0, 0.15), m = mat(C.metal), d = mat(C.dmetal); // on its side, so the opening and the nasal can be seen
+    put(h, lathe([[0, 0.3], [0.08, 0.29], [0.15, 0.25], [0.19, 0.18], [0.2, 0.08], [0.2, 0.02], [0.222, 0]], 18), m);
+    put(h, new THREE.TorusGeometry(0.203, 0.016, 6, 24), d, 0, 0.035, 0, Math.PI / 2); // brow band
+    put(h, new THREE.TorusGeometry(0.2, 0.013, 6, 16, Math.PI), d, 0, 0.1, 0, 0, Math.PI / 2); // crest, front to back
+    put(h, new THREE.BoxGeometry(0.034, 0.17, 0.022), d, 0, 0.03, 0.205); // nasal
+  },
+  'head.circlet'(g) {
+    const r = grp(g, 0, 0.034, 0, -0.1), m = mat(C.gold); r.scale.setScalar(1.15);
+    put(r, new THREE.TorusGeometry(0.15, 0.012, 6, 28), m, 0, 0, 0, Math.PI / 2);
+    for (const a of [-0.45, 0.45]) put(r, new THREE.ConeGeometry(0.012, 0.05, 5), m, Math.sin(a) * 0.15, 0.03, Math.cos(a) * 0.15);
+    gem(r, 'blue', 0.03, 0, 0.022, 0.152).scale.y = 1.4;
+  },
+  'head.hat'(g, o) {
+    const m = mat(o.dye), brim = lathe([[0.13, 0.035], [0.2, 0.03], [0.27, 0.012], [0.31, 0]], 22), bp = brim.attributes.position;
+    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), z = bp.getZ(i), r = Math.hypot(x, z); bp.setY(i, bp.getY(i) + 0.035 * Math.sin(Math.atan2(z, x) * 3) * (r - 0.13) / 0.18); } brim.computeVertexNormals(); // a wavy brim
+    const cone = lathe([[0.135, 0.03], [0.115, 0.14], [0.08, 0.27], [0.04, 0.4], [0, 0.5]], 14), cp = cone.attributes.position;
+    for (let i = 0; i < cp.count; i++) { const y = cp.getY(i); cp.setX(i, cp.getX(i) + y * y * 0.75); cp.setY(i, y - y * y * 0.25); } cone.computeVertexNormals(); // the point flops over
+    put(g, brim, m); put(g, cone, m); put(g, new THREE.TorusGeometry(0.133, 0.014, 6, 20), mat(C.trim), 0, 0.045, 0, Math.PI / 2);
+  },
+
+  'body.leather'(g) {
+    const t = grp(g, 0, 0.115, 0.22, -Math.PI / 2), m = mat(C.leather), d = mat(C.dleather);
+    t.add(shell([[0.165, 0], [0.175, 0.08], [0.185, 0.22], [0.21, 0.36], [0.17, 0.45], [0.1, 0.48]], m, 0.025));
+    put(t, new THREE.TorusGeometry(0.172, 0.018, 6, 22), d, 0, 0.035, 0, Math.PI / 2).scale.set(1, 0.55, 1); // belt
+    for (const s of [1, -1]) put(t, new THREE.SphereGeometry(0.075, 10, 8), d, s * 0.2, 0.4, 0).scale.set(1.1, 0.6, 0.8); // shoulder caps
+    put(t, new THREE.BoxGeometry(0.038, 0.5, 0.012), d, 0, 0.23, 0.108, 0, 0, 0.6); // the strap across the chest
+    put(t, new THREE.BoxGeometry(0.05, 0.05, 0.014), mat(C.gold), 0.06, 0.3, 0.112, 0, 0, 0.6);
+  },
+  'body.chain'(g) {
+    const t = grp(g, 0, 0.115, 0.24, -Math.PI / 2), m = mat(C.mail), d = mat(C.dmetal);
+    t.add(shell([[0.19, -0.1], [0.175, 0], [0.18, 0.1], [0.19, 0.24], [0.21, 0.36], [0.17, 0.45], [0.11, 0.48]], m));
+    for (let i = 0; i < 6; i++) { const y = -0.07 + i * 0.085, r = [0.188, 0.176, 0.182, 0.19, 0.203, 0.2][i]; put(t, new THREE.TorusGeometry(r, 0.006, 4, 24), d, 0, y, 0, Math.PI / 2).scale.set(1, 0.55, 1); } // rows of rings
+    for (const s of [1, -1]) put(t, new THREE.CylinderGeometry(0.075, 0.085, 0.16, 10, 1, true), m, s * 0.26, 0.37, 0, 0, 0, s * 1.15).scale.z = 0.7; // short sleeves
+    put(t, new THREE.TorusGeometry(0.108, 0.011, 5, 18), mat(C.trim), 0, 0.48, 0, Math.PI / 2).scale.set(1, 0.55, 1);
+  },
+  'body.robe'(g, o) {
+    const t = grp(g, 0, 0.1, 0.02, -Math.PI / 2), m = mat(o.dye), tr = mat(C.trim);
+    const sh = shell([[0.31, -0.5], [0.25, -0.3], [0.18, -0.05], [0.185, 0.2], [0.2, 0.36], [0.15, 0.45], [0.09, 0.48]], m, 0.06); sh.scale.z = 0.75; t.add(sh);
+    for (const s of [1, -1]) put(t, folds(lathe([[0.1, 0], [0.07, 0.2], [0.055, 0.36]], 10), 0.06, 4, 8), m, s * 0.19, 0.4, 0, 0, 0, s * 2.3).scale.z = 0.6; // long sleeves, flung out
+    put(t, new THREE.BoxGeometry(0.05, 0.9, 0.012), tr, 0, -0.03, 0.088); // the trim down the front
+    put(t, new THREE.TorusGeometry(0.182, 0.012, 5, 20), tr, 0, -0.05, 0, Math.PI / 2).scale.set(1, 0.42, 1); // sash
+  },
+
+  'legs.leather'(g) {
+    const t = grp(g, 0, 0.062, -0.28, -Math.PI / 2), m = mat(C.leather), d = mat(C.dleather);
+    for (const s of [1, -1]) { const hip = grp(t, s * 0.088, -0.02, 0, 0, 0, s * 0.13); put(hip, folds(new THREE.CylinderGeometry(0.084, 0.058, 0.56, 10, 5, true), 0.05, 4, 9), m, 0, -0.28, 0).scale.z = 0.7; put(hip, new THREE.SphereGeometry(0.068, 8, 6), d, 0, -0.27, 0.035).scale.set(1, 1.2, 0.4); } // legs, with knee patches
+    put(t, lathe([[0.13, -0.12], [0.17, -0.03], [0.174, 0.07], [0.166, 0.09]], 18), m).scale.z = 0.55; // the seat
+    put(t, new THREE.TorusGeometry(0.172, 0.014, 5, 20), d, 0, 0.06, 0, Math.PI / 2).scale.set(1, 0.55, 1); // belt
+  },
+  'legs.plate'(g) {
+    const t = grp(g, 0, 0.07, -0.28, -Math.PI / 2), m = mat(C.metal), d = mat(C.dmetal);
+    for (const s of [1, -1]) {
+      const hip = grp(t, s * 0.09, -0.02, 0, 0, 0, s * 0.11);
+      put(hip, new THREE.CylinderGeometry(0.088, 0.072, 0.26, 10, 1, true), m, 0, -0.14, 0).scale.z = 0.8;
+      put(hip, new THREE.SphereGeometry(0.076, 10, 8), d, 0, -0.29, 0.01).scale.z = 0.85; // the knee cop
+      put(hip, new THREE.ConeGeometry(0.05, 0.07, 4), d, 0, -0.29, 0.07, Math.PI / 2); // and its spike
+      put(hip, new THREE.CylinderGeometry(0.068, 0.055, 0.26, 10, 1, true), m, 0, -0.44, 0).scale.z = 0.8;
+      put(hip, new THREE.TorusGeometry(0.058, 0.008, 5, 12), d, 0, -0.56, 0, Math.PI / 2).scale.set(1, 0.8, 1);
+    }
+    put(t, lathe([[0.14, -0.1], [0.178, -0.02], [0.182, 0.07]], 18), m).scale.z = 0.55;
+    put(t, new THREE.TorusGeometry(0.18, 0.015, 5, 20), d, 0, 0.065, 0, Math.PI / 2).scale.set(1, 0.55, 1);
+  },
+
+  'hands.gloves'(g) { const m = mat(C.leather), cuff = [[0.052, 0], [0.046, 0.05], [0.041, 0.078]]; const a = glove(m, cuff, mat(C.dleather)); a.rotation.set(-Math.PI / 2, 0, 0.25); a.position.set(-0.08, 0.03, 0.1); const b = glove(m, cuff, mat(C.dleather)); b.scale.x = -1; b.rotation.set(-Math.PI / 2, 0, -0.75); b.position.set(0.05, 0.052, 0.06); g.add(a, b); g.scale.setScalar(1.5); },
+  'hands.gauntlets'(g) { const m = mat(C.metal), d = mat(C.dmetal), cuff = [[0.088, -0.07], [0.072, 0], [0.052, 0.06], [0.046, 0.082]]; const a = glove(m, cuff, m, d); a.rotation.set(-Math.PI / 2, 0, 0.3); a.position.set(-0.09, 0.05, 0.1); const b = glove(m, cuff, m, d); b.scale.x = -1; b.rotation.set(-Math.PI / 2, 0, -0.85); b.position.set(0.07, 0.075, 0.05); g.add(a, b); g.scale.setScalar(1.5); },
+  'hands.wraps'(g) {
+    const m = mat(C.linen), d = mat('#9c937e');
+    for (const [x, z, ry] of [[-0.1, 0, 0.4], [0.1, 0.06, -0.9]]) { const r = grp(g, x, 0.07, z, 0, ry, 0); put(r, new THREE.CylinderGeometry(0.07, 0.07, 0.09, 16), m, 0, 0, 0, Math.PI / 2); for (const q of [0.022, 0.042, 0.06]) put(r, new THREE.TorusGeometry(q, 0.0045, 4, 14), d, 0, 0, 0.046); } // two rolls, the winding showing on the end
+    const tail = new THREE.PlaneGeometry(0.34, 0.085, 12, 1).rotateX(-Math.PI / 2), p = tail.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, 0.012 + 0.012 * Math.sin(x * 30)); p.setZ(i, p.getZ(i) + 0.06 * Math.sin(x * 8)); } tail.computeVertexNormals();
+    put(g, tail, m, -0.26, 0, 0.04, 0, 0.5, 0); // a loose end
+  },
+
+  'feet.sabatons'(g) { const m = mat(C.metal), d = mat(C.dmetal), a = boot(m, d); a.position.set(-0.09, 0, 0); a.rotation.y = 0.3; const b = boot(m, d); b.rotation.set(0, -0.6, Math.PI / 2); b.position.set(0.2, 0.062, 0.02); g.add(a, b); g.scale.setScalar(1.25); }, // one standing, one fallen over
+
+  'back.cape'(g, o) { drape(g, 0.72, 0.95, mat(o.dye), mat(C.trim)); },
+  'back.tatter'(g) { drape(g, 0.66, 0.7, mat(C.mantle), null, true); },
+  'back.quiver'(g) {
+    const q = grp(g, -0.3, 0.075, 0, 0, 0.2, -Math.PI / 2 + 0.07), m = mat(C.leather), d = mat(C.dleather);
+    put(q, lathe([[0, 0], [0.05, 0], [0.056, 0.03], [0.062, 0.5], [0.07, 0.52], [0.062, 0.52]], 12), m);
+    for (const y of [0.12, 0.42]) put(q, new THREE.TorusGeometry(0.062, 0.008, 5, 14), d, 0, y, 0, Math.PI / 2);
+    for (let i = 0; i < 4; i++) { const a = grp(q, Math.cos(i * 1.7) * 0.025, 0.36, Math.sin(i * 1.7) * 0.025, Math.sin(i * 2.3) * 0.05, 0, Math.cos(i * 1.9) * 0.05); put(a, new THREE.CylinderGeometry(0.006, 0.006, 0.42, 5), mat(C.wood), 0, 0.21, 0); for (const r of [0, Math.PI / 2]) put(a, new THREE.BoxGeometry(0.036, 0.08, 0.003), mat(C.linen), 0, 0.37, 0, 0, r, 0); } // arrows, fletched
+    put(q, new THREE.TorusGeometry(0.2, 0.008, 5, 18, Math.PI * 1.15), d, -0.05, 0.27, 0, 0, 0, Math.PI / 2 - 0.3).scale.set(1, 0.5, 1); // the strap
+  },
+
+  'neck.vigor'(g) { necklace(g, 'red'); }, 'neck.sapphire'(g) { necklace(g, 'blue'); }, 'neck.ember'(g) { necklace(g, 'amber'); },
+  'ring.might'(g) { ring(g, 'red'); }, 'ring.swift'(g) { ring(g, 'green'); }, 'ring.focus'(g) { ring(g, 'blue'); },
+};
+
+const cache = {};
+// The model for n of an item. `app` is the hero's look: dyed cloth lies there in the colour it would be worn in.
+export function lootModel(id, n = 1, app = {}) {
+  const dye = CLOTH[app.topc ?? 0] || '#4a5f86', stack = ITEMS[id] && ITEMS[id].stack ? Math.min(n, 3) : 1, key = id + '|' + dye + '|' + stack;
+  if (!cache[key]) { const g = new THREE.Group(); (B[id] || B.bone)(g, { dye, n: stack }); cache[key] = g; }
+  const out = new THREE.Group(); out.add(cache[key].clone()); return out;
+}

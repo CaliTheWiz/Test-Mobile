@@ -63,10 +63,11 @@ export function buildWorld(scene) {
   // ---- floor
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshLambertMaterial({ map: floorTexture(R), color: '#b9b6c6' }));
   floor.material.map.repeat.set(15, 15); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -15); floor.receiveShadow = true; scene.add(floor);
-  // processional path and arena ring inlay
-  for (let z = 16; z > -22; z -= 2.02) for (const x of [-1.05, 1.05]) if (R() > 0.08) P('box', R() < 0.5 ? '#77747f' : '#676470', x + (R() - .5) * 0.08, 0.02, z, 2.0, 0.06, 1.94, (R() - .5) * 0.04, 0, 0, geos, 0.08);
-  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; P('box', i % 2 ? '#5d5a66' : '#6d6a76', ARENA.x + Math.sin(a) * 7, 0.02, ARENA.z + Math.cos(a) * 7, 1.5, 0.05, 0.7, a, 0, 0, geos, 0.06); }
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P('box', '#514e59', ARENA.x + Math.sin(a) * 3.4, 0.02, ARENA.z + Math.cos(a) * 3.4, 0.5, 0.05, 6.4, a, 0, 0, geos, 0.05); }
+  // processional path and arena ring inlay. Each raised slab is noted, so that things can be set down on top of it.
+  const slabs = [], slab = (x, z, sx, sz, ry, top) => slabs.push({ x, z, hx: sx / 2, hz: sz / 2, c: Math.cos(ry), s: Math.sin(ry), top });
+  for (let z = 16; z > -22; z -= 2.02) for (const x of [-1.05, 1.05]) if (R() > 0.08) { const c = R() < 0.5 ? '#77747f' : '#676470', px = x + (R() - .5) * 0.08, ry = (R() - .5) * 0.04; P('box', c, px, 0.02, z, 2.0, 0.06, 1.94, ry, 0, 0, geos, 0.08); slab(px, z, 2.0, 1.94, ry, 0.05); }
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; P('box', i % 2 ? '#5d5a66' : '#6d6a76', ARENA.x + Math.sin(a) * 7, 0.02, ARENA.z + Math.cos(a) * 7, 1.5, 0.05, 0.7, a, 0, 0, geos, 0.06); slab(ARENA.x + Math.sin(a) * 7, ARENA.z + Math.cos(a) * 7, 1.5, 0.7, a, 0.045); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P('box', '#514e59', ARENA.x + Math.sin(a) * 3.4, 0.02, ARENA.z + Math.cos(a) * 3.4, 0.5, 0.05, 6.4, a, 0, 0, geos, 0.05); slab(ARENA.x + Math.sin(a) * 3.4, ARENA.z + Math.cos(a) * 3.4, 0.5, 6.4, a, 0.045); }
   P('disc', '#3a3742', ARENA.x, 0.03, ARENA.z, 1.6, 0.05, 1.6);
 
   // ---- props
@@ -247,6 +248,8 @@ export function buildWorld(scene) {
       moon.position.set(cx - 9, 18, cz + 7); moon.target.position.set(cx, 0, cz);
     },
     // push a circle of radius r out of all colliders; returns true if it touched something
+    // How high the floor is at a spot: the ground, or the top of a raised slab.
+    groundY(x, z) { let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
     resolve(p, r) {
       let hit = false;
       for (let it = 0; it < 2; it++) {
