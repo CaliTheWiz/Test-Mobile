@@ -1,7 +1,7 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON } from './data.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, gearItem } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, HOLLOW_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 
@@ -11,7 +11,7 @@ const adiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
-  const G = { active: false, time: 0, shake: 0, hitstop: 0, lock: null, inBoss: false, enemies: [], projs: [], waves: [], delayed: [], save: null, focus: { x: 0, z: 0 } };
+  const G = { active: false, time: 0, shake: 0, hitstop: 0, lock: null, inBoss: false, enemies: [], projs: [], waves: [], delayed: [], loot: [], save: null, focus: { x: 0, z: 0 } };
   let P = null, L = {}, gs = {}, boss = null, xpFrac = {};
   const layer = $('#world');
   // shared meshes
@@ -32,18 +32,18 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function recalc() {
     for (const s of SKILLS) L[s] = levelFor(G.save.xp[s]);
     gs = gearStats(G.save.gear);
-    P.hpMax = Math.round(40 + L.constitution * 8 + gs.hp); P.stMax = Math.round(108 + L.agility * 1.5 + gs.st); P.mpMax = Math.round(60 + L.magic * 1.5 + gs.mp);
-    P.def = Math.min(0.6, gs.def / 100 + (L.defence - 1) * 0.004);
+    P.hpMax = Math.round(40 + L.hp * 8 + gs.hp); P.stMax = Math.round(110 + gs.st); P.mpMax = Math.round(60 + L.magic * 1.5 + gs.mp);
+    P.def = Math.min(0.6, gs.def / 100); // no defence skill: what protects you is health and what you wear
     $('#clvl').textContent = combatLevel(L);
   }
   function addXp(skill, amt) {
     if (amt <= 0) return; const before = L[skill]; G.save.xp[skill] += amt; const now = levelFor(G.save.xp[skill]);
     xpFrac[skill] = (xpFrac[skill] || 0) + amt; if (xpFrac[skill] >= 8) { ui.xpDrop(skill, Math.round(xpFrac[skill])); xpFrac[skill] = 0; }
-    if (now > before) { const hp = P.hpMax; recalc(); if (skill === 'constitution') P.hp += P.hpMax - hp; ui.toast(`${SKILL_INFO[skill].name} level ${now}`); sfx('level'); fx.burst(P.x, 1.2, P.z, SKILL_INFO[skill].c, 26, 4, 0.9, 1, 1.5); fx.ring(P.x, P.z, 0.5, 2.6, 0.5, SKILL_INFO[skill].c); }
+    if (now > before) { const hp = P.hpMax; recalc(); if (skill === 'hp') P.hp += P.hpMax - hp; ui.toast(`${SKILL_INFO[skill].name} level ${now}`); sfx('level'); fx.burst(P.x, 1.2, P.z, SKILL_INFO[skill].c, 26, 4, 0.9, 1, 1.5); fx.ring(P.x, P.z, 0.5, 2.6, 0.5, SKILL_INFO[skill].c); }
   }
   function calc(src, mult) {
     let base, crit;
-    if (src === 'melee') { base = 20 * (1 + (L.strength - 1) * 0.03); crit = 0.06 + L.attack * 0.004; }
+    if (src === 'melee') { base = 20 * (1 + (L.melee - 1) * 0.03); crit = 0.06 + L.melee * 0.004; }
     else if (src === 'ranged') { base = 16 * (1 + (L.ranged - 1) * 0.03); crit = 0.06 + L.ranged * 0.003; }
     else { base = 19 * (1 + (L.magic - 1) * 0.032); crit = 0.05 + L.magic * 0.002; }
     base *= mult * (1 + gs.dmg / 100) * (0.9 + Math.random() * 0.2); const c = Math.random() < crit; if (c) base *= 1.6;
@@ -80,8 +80,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (S.nums) fx.number(e.x, e.h + 0.2, e.z, d, crit ? 'crit' : '');
     fx.burst(e.x, e.h * 0.55, e.z, e.type === 'warden' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
     sfx(crit ? 'crit' : src === 'ranged' ? 'arrowHit' : 'hit'); vibrate(crit ? 30 : 12); G.hitstop = Math.max(G.hitstop, crit ? 0.07 : 0.035); G.shake = Math.max(G.shake, crit ? 0.25 : 0.1);
-    if (src === 'melee') { addXp('attack', d * 2); addXp('strength', d * 2); } else addXp(src, d * 4);
-    addXp('constitution', d * 1.33);
+    addXp(src, d * 4); addXp('hp', d * 1.33); // RuneScape's rates: 4 xp a point of damage to the style used, a third of that to HP
     if (e.hp <= 0) return killEnemy(e);
     e.poise -= poise;
     if (e.poise <= 0) { e.poise = e.poiseMax; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.type === 'warden') { if (e.state !== 'leap' && e.state !== 'phase') { e.state = 'stun'; e.stun = 2.6; sfx('parry'); fx.ring(e.x, e.z, 1, 5, 0.5, '#ffe08a'); } } else if (e.state !== 'stun') { e.state = 'hurt'; e.t = 0; } }
@@ -89,7 +88,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
-    G.save.embers += e.embers; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2);
+    G.save.embers += e.embers; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
     if (G.lock === e) { G.lock = null; const n = nearest(11); if (n) G.lock = n; }
     if (e.type === 'warden') {
       G.save.bossDown = true; G.save.flasks = Math.min(6, G.save.flasks + 1); P.flasks = G.save.flasks; G.inBoss = false; world.gateSolid = false; world.setFog(false); setTension(0); $('#bossbar').style.display = 'none';
@@ -105,10 +104,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- player damage
   function hurtPlayer(dmg, sx, sz, src, o = {}) {
     if (P.dead) return false;
-    if (P.iframe > 0) { if (!o.noDodge) addXp('agility', 22); return false; }
+    if (P.iframe > 0) return false;
     const toSrc = Math.atan2(sx - P.x, sz - P.z);
     dmg = Math.max(1, Math.round(dmg * (1 - P.def)));
-    addXp('defence', dmg * 1.5); // taking a hit is what trains Defence now
     P.hp -= dmg; P.hpLag = 0.6; if (S.nums) fx.number(P.x, 2.2, P.z, dmg, 'me'); sfx('hurt'); vibrate(60); G.shake = Math.max(G.shake, 0.45); fx.burst(P.x, 1.2, P.z, '#ff3030', 10, 4, 0.4);
     P.kx += -Math.sin(toSrc) * (o.kb || 6); P.kz += -Math.cos(toSrc) * (o.kb || 6);
     if (P.hp <= 0) return die();
@@ -184,7 +182,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (!spend(back ? 18 : 28)) return false; P.dashCd = back ? 0.6 : 0.65; // a breath before the next one
     if (back) { startAct('backstep', 0.36, { ang: P.ang + Math.PI }); P.iframe = Math.max(P.iframe, 0.3); }
     else { P.ang = ang; startAct('dash', 0.3, { ang }); P.iframe = Math.max(P.iframe, 0.42); fx.ring(P.x, P.z, 0.3, 1.2, 0.2, '#cfe0ff'); } // a quick, upright burst of speed that slips through attacks
-    sfx('dash'); addXp('agility', 5); return true;
+    sfx('dash'); return true;
   }
   function tryFlask() { if (P.flasks <= 0) { sfx('nostam');  return false; } P.flasks--; startAct('flask', 1.5, { move: 0.22, heal: Math.round(P.hpMax * 0.45 + 20) }); sfx('flask'); return true; }
   function swapWeapon() { if (P.act) return; const i = WEAPONS.indexOf(P.weapon); P.weapon = G.save.weapon = WEAPONS[(i + 1) % 3]; setWeapon(P.ch, P.weapon); P.combo = 0; P.cds = P.allCds[P.weapon]; sfx('ui'); refreshKit(); fx.ring(P.x, P.z, 0.4, 1.4, 0.25, '#ffe9a8'); }
@@ -192,7 +190,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function toggleLock() { if (G.lock) { G.lock = null; sfx('uiBack'); return; } const t = nearest(18, 2.6, P.ang) || nearest(18); if (t) { G.lock = t; sfx('ui'); } }
   function rest() {
     startAct('rest', 99, {}); P.hp = P.hpMax; P.mp = P.mpMax; P.st = P.stMax; P.flasks = G.save.flasks; sfx('rest'); fx.ring(LANTERN.x, LANTERN.z, 0.5, 5, 0.9, '#ffd27a'); fx.burst(LANTERN.x + 0.6, 2.3, LANTERN.z, '#ffd27a', 30, 3, 1.4, 1, 2);
-    resetEnemies(); ui.persist(); ui.toast('Rested');
+    resetEnemies(); questEvent('rest'); ui.persist(); ui.toast('Rested');
   }
 
   function updatePlayer(dt) {
@@ -200,7 +198,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = 0; i < 4; i++) for (const w of WEAPONS) if (P.allCds[w][i] > 0) P.allCds[w][i] -= dt;
     P.iframe -= dt; P.dashCd = (P.dashCd || 0) - dt; P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; P.hpLag -= dt;
     if (P.dead) { a.t += dt; animate(P.ch, { t: G.time, act: 'dead', p: Math.min(1, a.t / 1.2) }, dt); P.ch.root.position.set(P.x, 0, P.z); return; }
-    P.stDelay -= dt; if (P.stDelay <= 0) P.st = Math.min(P.stMax, P.st + (17 + L.agility * 0.3) * (1 + gs.str / 100) * dt);
+    P.stDelay -= dt; if (P.stDelay <= 0) P.st = Math.min(P.stMax, P.st + 17.3 * (1 + gs.str / 100) * dt);
     P.mp = Math.min(P.mpMax, P.mp + (2.4 + L.magic * 0.07) * (1 + gs.mpr / 100) * dt);
     // input → actions (with a short buffer so presses during recovery still come out)
     if (I.take('swap')) swapWeapon(); if (I.take('lock')) toggleLock();
@@ -230,7 +228,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       act.t += dt; const p = act.t / act.dur, fs = Math.sin(P.ang), fc = Math.cos(P.ang);
       switch (act.name) {
         case 'atk': if (act.t < act.hitAt) { dx += fs * act.lunge / act.hitAt * dt; dz += fc * act.lunge / act.hitAt * dt; }
-          if (once(act, 'hit', act.hitAt)) { const v = act.v; fx.slash(P.x, P.z, P.ang, '#fff2c8', 'slash', 1.1, v === 2 ? 1.15 : 1, v === 1 ? -1 : 1); const n = melee(v === 2 ? 3.0 : 2.7, v === 2 ? 0.8 : 1.15, v === 2 ? 1.6 : 1, v === 2 ? 22 : 11); if (!n) addXp('attack', 0); }
+          if (once(act, 'hit', act.hitAt)) { const v = act.v; fx.slash(P.x, P.z, P.ang, '#fff2c8', 'slash', 1.1, v === 2 ? 1.15 : 1, v === 1 ? -1 : 1); const n = melee(v === 2 ? 3.0 : 2.7, v === 2 ? 0.8 : 1.15, v === 2 ? 1.6 : 1, v === 2 ? 22 : 11); }
           break;
         case 'shoot': {
           const at = act.fireAt || 0.2;
@@ -276,10 +274,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
+    for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.82 + 0.06 * Math.sin(l.t * 1.3); }
     const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.embers += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
   function interact() {
     if (P.dead || P.act && P.act.name !== 'rest') return;
+    const loot = !P.act && lootNear(); if (loot) return takeLoot(loot);
     if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
   }
@@ -430,7 +430,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     for (let i = G.waves.length - 1; i >= 0; i--) {
       const w = G.waves[i]; w.r += w.sp * dt; const d = Math.hypot(P.x - w.x, P.z - w.z);
-      if (!w.hit && !w.dead && Math.abs(d - w.r) < 0.55) { if (P.y > 0.55 || P.iframe > 0) { if (!w.jumped) { w.jumped = true; addXp('agility', 28); } } else if (!w.jumped) { w.hit = true; hurtPlayer(w.dmg, w.x, w.z, w.src, { kb: 8 }); } }
+      if (!w.hit && !w.dead && Math.abs(d - w.r) < 0.55) { if (P.y > 0.55 || P.iframe > 0) { w.jumped = true; } else if (!w.jumped) { w.hit = true; hurtPlayer(w.dmg, w.x, w.z, w.src, { kb: 8 }); } }
       if (w.r >= w.max || w.dead) { if (w.dead && w.m) w.m.visible = false; G.waves.splice(i, 1); }
     }
     for (let i = G.delayed.length - 1; i >= 0; i--) {
@@ -459,7 +459,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
     I.show('dash', { off: P.st <= 0 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock }); I.show('swap', {});
     // prompt
-    let pr = ''; if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
+    let pr = ''; if (!P.dead && lootNear()) pr = 'Take'; else if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     if (pr !== lastPrompt) { lastPrompt = pr; hud.prompt.textContent = pr; hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
     // overhead bars
@@ -483,8 +483,52 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
 
   // ---------- lifecycle
+  // ---------- things on the ground, the bag, and wearing gear
+  // What is left on the ground is a small tied sack with a pale glint above it. Walk up and take it.
+  const sackGeo = (() => { const geo = new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.24, 0.06], [0.27, 0.16], [0.24, 0.28], [0.15, 0.37], [0.08, 0.41], [0.07, 0.44], [0.12, 0.5], [0.14, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)), 14), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + 0.07 * Math.sin(Math.atan2(z, x) * 5 + y * 9) * Math.min(1, y * 8); p.setXYZ(i, x * w + y * 0.08, y, z * w); } geo.computeVertexNormals(); return geo; })(); // folds in the cloth, and a slight slump to one side
+  const tieGeo = new THREE.TorusGeometry(0.085, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0.034, 0.425, 0);
+  const sackMat = new THREE.MeshLambertMaterial({ color: '#9a7c52', emissive: '#2a1e10' }), tieMat = new THREE.MeshLambertMaterial({ color: '#3a2a1c' });
+  const glintGeo = new THREE.SphereGeometry(0.16, 10, 8), glintMat = new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
+  function dropLoot(id, n, x, z) { const q = { x, z }; world.resolve(q, 0.3); const m = new THREE.Group(), gl = new THREE.Mesh(glintGeo, glintMat); m.add(new THREE.Mesh(sackGeo, sackMat), new THREE.Mesh(tieGeo, tieMat), gl); gl.position.y = 0.82; m.position.set(q.x, 0, q.z); m.rotation.y = Math.random() * 6.28; m.scale.setScalar(1.25); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, m, gl, t: Math.random() * 6 }); }
+  function clearLoot() { for (const l of G.loot) scene.remove(l.m); G.loot.length = 0; }
+  function lootNear() { let b = null, bd = 1.7; for (const l of G.loot) { const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < bd) { bd = d; b = l; } } return b; }
+  function takeLoot(l) {
+    const left = bagAdd(G.save.bag, l.id, l.n), got = l.n - left;
+    if (got) { ui.toast(ITEMS[l.id].n + (got > 1 ? ' ×' + got : '')); sfx('pickup'); questEvent('item', l.id); }
+    if (left) { l.n = left; ui.toast('Bag full'); return; }
+    scene.remove(l.m); G.loot.splice(G.loot.indexOf(l), 1);
+  }
+  function rollDrops(e) { for (const [ch, what, n] of DROPS[e.type] || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
+  // Gear is modelled on the body, so changing it rebuilds the hero where he stands.
+  function rebuildHero() { const old = P.ch, ch = buildHumanoid({ kind: 'human', app: G.save.app, gear: G.save.gear, weapon: P.weapon }); ch.root.scale.setScalar(0.94); ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); scene.add(ch.root); disposeHumanoid(old); P.ch = ch; }
+  function gearChanged() { recalc(); P.hp = Math.min(P.hp, P.hpMax); P.st = Math.min(P.st, P.stMax); P.mp = Math.min(P.mp, P.mpMax); rebuildHero(); sfx('ui'); }
+  G.bag = {
+    equip(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.slot) return false; const old = gearItem(it.slot, G.save.gear[it.slot]); G.save.gear[it.slot] = it.gi; G.save.bag[i] = old ? { id: old, n: 1 } : null; gearChanged(); return true; },
+    unequip(slot) { const id = gearItem(slot, G.save.gear[slot]); if (!id) return false; if (bagAdd(G.save.bag, id, 1)) { ui.toast('Bag full'); return false; } G.save.gear[slot] = 0; gearChanged(); return true; },
+    drop(i) { const b = G.save.bag[i]; if (!b) return false; G.save.bag[i] = null; dropLoot(b.id, b.n, P.x + Math.sin(P.ang) * 0.9, P.z + Math.cos(P.ang) * 0.9); sfx('uiBack'); return true; },
+    add(id, n = 1) { const left = bagAdd(G.save.bag, id, n); if (left) dropLoot(id, left, P.x, P.z); return left; }, // what does not fit lands at your feet
+  };
+
+  // ---------- quests
+  // The log works as old-school RuneScape's does: every quest is not started, in progress or complete; its journal gains
+  // a line as each stage is reached; finishing pays quest points and rewards.
+  const qdef = id => QUESTS.find(q => q.id === id), qrec = id => G.save.quests[id];
+  function questState(id) { const r = qrec(id); return !r ? QSTATE.NONE : r.done ? QSTATE.DONE : QSTATE.STARTED; }
+  function questCan(id) { const q = qdef(id); if (!q) return false; const r = q.req || {}; for (const k in r.skills || {}) if (L[k] < r.skills[k]) return false; for (const o of r.quests || []) if (questState(o) !== QSTATE.DONE) return false; return true; }
+  function questStart(id) { if (questState(id) !== QSTATE.NONE || !questCan(id)) return false; G.save.quests[id] = { s: 0, done: 0 }; ui.toast(qdef(id).n); sfx('ui'); return true; }
+  function questAdvance(id, to) { const q = qdef(id), r = qrec(id); if (!q || !r || r.done) return false; const s = to == null ? r.s + 1 : to; if (s <= r.s) return false; if (s >= q.steps.length) return questComplete(id); r.s = s; sfx('ui'); return true; }
+  function questComplete(id) {
+    const q = qdef(id), r = qrec(id); if (!q || !r || r.done) return false; r.done = 1; r.s = q.steps.length;
+    const w = q.reward || {}; for (const k in w.xp || {}) addXp(k, w.xp[k]); for (const [it, n] of w.items || []) G.bag.add(it, n); if (w.coin) G.save.embers += w.coin;
+    sfx('victory'); ui.banner('QUEST COMPLETE', q.n); ui.persist(); return true;
+  }
+  const questPoints = () => [QUESTS.reduce((a, q) => a + (questState(q.id) === QSTATE.DONE ? q.qp || 0 : 0), 0), QUESTS.reduce((a, q) => a + (q.qp || 0), 0)];
+  // What happens in the world is reported here ('kill', 'item', 'rest'); a quest that cares has an on(type, what, quests, record) function.
+  function questEvent(type, what) { for (const q of QUESTS) if (q.on && questState(q.id) === QSTATE.STARTED) q.on(type, what, G.quest, qrec(q.id)); }
+  G.quest = { state: questState, stage: id => qrec(id) ? qrec(id).s : -1, can: questCan, start: questStart, advance: questAdvance, complete: questComplete, points: questPoints, event: questEvent };
+
   G.start = save => {
-    G.stop(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
+    G.stop(); clearLoot(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
@@ -494,7 +538,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   G.stop = () => {
     if (!G.active) return; G.active = false;
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null;
-    for (const p of G.projs) scene.remove(p.m); G.projs.length = 0; G.waves.length = 0; G.delayed.length = 0; fx.clear();
+    for (const p of G.projs) scene.remove(p.m); G.projs.length = 0; G.waves.length = 0; G.delayed.length = 0; fx.clear(); clearLoot();
     if (P) { disposeHumanoid(P.ch); scene.remove(P.blob); } if (meBar) meBar.remove(); P = G.player = null; lockRing.visible = dropMesh.visible = false; aimRect.visible = aimCirc.visible = aimRange.visible = false; setTension(0); world.gateSolid = false;
     $('#bossbar').style.display = 'none'; hud.prompt.classList.remove('on'); lastPrompt = '';
   };
@@ -509,7 +553,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.debug = { damageEnemy, hurtPlayer };
+  G.debug = { damageEnemy, hurtPlayer, QUESTS };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }

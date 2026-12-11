@@ -1,25 +1,49 @@
 // Static game data: skills, gear, abilities, settings defaults
-export const SKILLS = ['attack', 'strength', 'defence', 'ranged', 'magic', 'constitution', 'agility'];
-export const SKILL_INFO = {
-  attack: { name: 'Attack', c: '#c9a35a', l: 'At', d: 'Crit chance with melee' },
-  strength: { name: 'Strength', c: '#5fb04f', l: 'St', d: 'Melee damage' },
-  defence: { name: 'Defence', c: '#6d9fd6', l: 'De', d: 'Damage reduction' },
-  ranged: { name: 'Ranged', c: '#7fb43a', l: 'Ra', d: 'Bow damage' },
-  magic: { name: 'Magic', c: '#7a7cf0', l: 'Ma', d: 'Spell damage, mana regen' },
-  constitution: { name: 'Constitution', c: '#e0565c', l: 'Co', d: 'Maximum health' },
-  agility: { name: 'Agility', c: '#4fb6b0', l: 'Ag', d: 'Stamina pool and regen' },
+// Skills. Four are for combat, one to a category; the rest are trades. There is no defence skill: defence comes
+// from health and from the armour worn.
+export const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const SI = {
+  melee: '<path d="M20 4L9 15M16 4h4v4M6 12l6 6M8.5 15.5L4 20"/>',
+  ranged: '<path d="M6 3c10 3 10 15 0 18"/><path d="M6 3v18M6 12h14M16 9l4 3-4 3"/>',
+  magic: '<path d="M5 21L14 9"/><path d="M17 2l1.2 2.8L21 6l-2.8 1.2L17 10l-1.2-2.8L13 6l2.8-1.2z"/>',
+  hp: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  woodcutting: '<path d="M5 20L15 6"/><path d="M12.5 9.5c1-3 3.5-5 6.5-5.5 0 3-1.5 6-4 7.5z"/>',
+  fishing: '<path d="M3 12c3-4.5 9-5.5 13-2l4-3v10l-4-3c-4 3.5-10 2.5-13-2z"/><path d="M8 11v.5"/>',
+  mining: '<path d="M5 20L15 8"/><path d="M7 6c5-3 10-1 12 5"/>',
+  cooking: '<path d="M5 10h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path d="M3 10h18M9 6c0-1.5 1.5-1.5 1.5-3M13.5 6c0-1.5 1.5-1.5 1.5-3"/>',
+  weaponcraft: '<path d="M4 8h13c0 2 1.5 3 4 3-1.5 2-4 3-7 3v3h3v3H6v-3h3v-3c-2.5 0-4-2-5-6z"/>',
+  armorcraft: '<path d="M8 3L4 6l2 4v10h12V10l2-4-4-3c-1 2-2 3-4 3s-3-1-4-3z"/><path d="M12 6v14"/>',
+  crafting: '<path d="M6 20L15 9"/><path d="M12 6l6 6 3-3-6-6z"/>',
+  farming: '<path d="M12 21v-9M7 21h10"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 14c0-3 2.5-5 6-5 0 3-2.5 5-6 5z"/>',
+  alchemy: '<path d="M10 3h4M10.5 3v5.5a6 6 0 1 0 3 0V3"/><path d="M7.5 14h9"/>',
 };
+export const COMBAT = ['melee', 'ranged', 'magic', 'hp'];
+export const TRADES = ['woodcutting', 'fishing', 'mining', 'cooking', 'weaponcraft', 'armorcraft', 'crafting', 'farming', 'alchemy'];
+export const SKILLS = [...COMBAT, ...TRADES];
+export const SKILL_INFO = {
+  melee: { name: 'Melee', c: '#c9a35a', d: 'Sword damage' },
+  ranged: { name: 'Ranged', c: '#7fb43a', d: 'Bow damage' },
+  magic: { name: 'Magic', c: '#7a7cf0', d: 'Spell damage, mana' },
+  hp: { name: 'HP', c: '#e0565c', d: 'Maximum health' },
+  woodcutting: { name: 'Woodcutting', c: '#8a6a3c' },
+  fishing: { name: 'Fishing', c: '#5aa7c9' },
+  mining: { name: 'Mining', c: '#9a938a' },
+  cooking: { name: 'Cooking', c: '#c96a3a' },
+  weaponcraft: { name: 'Weapon crafting', c: '#b9b2a6' },
+  armorcraft: { name: 'Armor crafting', c: '#8f9fb4' },
+  crafting: { name: 'Crafting', c: '#b98a5a' },
+  farming: { name: 'Farming', c: '#6fae4a' },
+  alchemy: { name: 'Alchemy', c: '#a86ad0' },
+};
+for (const k of SKILLS) SKILL_INFO[k].i = svg(SI[k]);
 // RuneScape experience curve
 const XP = [0, 0];
 { let p = 0; for (let l = 1; l < 99; l++) { p += Math.floor(l + 300 * Math.pow(2, l / 7)); XP[l + 1] = Math.floor(p / 4); } }
 export const xpFor = l => XP[Math.max(1, Math.min(99, l))];
 export function levelFor(xp) { let l = 1; while (l < 99 && xp >= XP[l + 1]) l++; return l; }
-export function combatLevel(lv) {
-  const base = 0.25 * (lv.defence + lv.constitution);
-  const melee = 0.325 * (lv.attack + lv.strength), rng = 0.325 * 1.5 * lv.ranged, mag = 0.325 * 1.5 * lv.magic;
-  return Math.floor(base + Math.max(melee, rng, mag));
-}
-export function freshXp() { const x = {}; for (const s of SKILLS) x[s] = 0; x.constitution = xpFor(10); return x; }
+// Combat level, after RuneScape's: a quarter of HP, plus the strongest of the three styles.
+export function combatLevel(lv) { return Math.floor(0.25 * lv.hp + 0.325 * Math.max(2 * lv.melee, 1.5 * lv.ranged, 1.5 * lv.magic)); }
+export function freshXp() { const x = {}; for (const s of SKILLS) x[s] = 0; x.hp = xpFor(10); return x; } // HP starts at 10, as it does there
 
 export const SKIN = ['#f1d0b5', '#e0b48f', '#c68e63', '#9c6a43', '#6e4529', '#4a2e1c'];
 export const HAIRC = ['#1c1410', '#4a2e1a', '#8a5a2b', '#c99a4b', '#e6d3a0', '#8c8c8c', '#a33a26', '#e8e8e8'];
@@ -51,6 +75,50 @@ export function gearStats(gear) {
   for (const s of SLOTS) { const it = GEAR[s][gear[s] || 0]; if (it && it.s) for (const k in it.s) t[k] += it.s[k]; }
   return t;
 }
+
+// ---------- items and the bag
+// Every piece of gear is an item, named "<slot>.<id>". Other things are added to ITEMS below. Descriptions stay short.
+const II = {
+  head: '<path d="M5 14a7 7 0 0 1 14 0v4H5z"/><path d="M12 7v7M5 14h14"/>',
+  body: SI.armorcraft,
+  legs: '<path d="M7 3h10l1 18h-4l-2-11-2 11H6z"/>',
+  hands: '<path d="M8 21v-5l-2.5-3.5a1.5 1.5 0 0 1 2.3-1.9L9 12V6.5a3 3 0 0 1 6 0V10a2 2 0 0 1 3 1.8V15l-1 6z"/>',
+  feet: '<path d="M8 3h6v10l5 3a2 2 0 0 1 1 1.7V20H8z"/><path d="M8 16h5"/>',
+  back: '<path d="M8 3h8l4 18c-3-1.5-5-1.5-8 0-3-1.5-5-1.5-8 0z"/>',
+  neck: '<path d="M5 4c0 7 3 11 7 11s7-4 7-11"/><path d="M12 15l2.5 3-2.5 3-2.5-3z"/>',
+  ring: '<circle cx="12" cy="14" r="6"/><path d="M9.5 8.5L12 4l2.5 4.5"/>',
+  bone: '<path d="M7.5 16.5l9-9"/><circle cx="5.6" cy="16.2" r="1.9"/><circle cx="7.8" cy="18.4" r="1.9"/><circle cx="16.2" cy="5.6" r="1.9"/><circle cx="18.4" cy="7.8" r="1.9"/>',
+};
+const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', dmg: '% damage', str: '% stamina regen', mpr: '% mana regen' };
+const statLine = s => Object.entries(s || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${STAT_WORD[k][0] === '%' ? '' : ' '}${STAT_WORD[k]}`).join(' · ');
+export const BAG_SIZE = 28;
+export const ITEMS = {};
+for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) }; });
+ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };
+export const gearItem = (slot, gi) => gi ? slot + '.' + GEAR[slot][gi].id : null;
+export const emptyBag = () => Array(BAG_SIZE).fill(null);
+// Put n of an item in the bag: on to an existing stack if it stacks, else into free slots. Returns how many did not fit.
+export function bagAdd(bag, id, n = 1) {
+  const it = ITEMS[id]; if (!it) return n;
+  if (it.stack) { const s = bag.find(b => b && b.id === id); if (s) { s.n += n; return 0; } const f = bag.indexOf(null); if (f < 0) return n; bag[f] = { id, n }; return 0; }
+  while (n > 0) { const f = bag.indexOf(null); if (f < 0) break; bag[f] = { id, n: 1 }; n--; }
+  return n;
+}
+export const bagCount = (bag, id) => bag.reduce((a, b) => a + (b && b.id === id ? b.n : 0), 0);
+// What foes leave behind: [chance, item or list to pick one from, how many]. Placeholder tables.
+export const DROPS = {
+  hollow: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
+  warden: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
+};
+
+// ---------- quests
+// Kept the way old-school RuneScape keeps them: one log listing every quest as not started, in progress or complete;
+// a journal that gains a line as each stage is reached; quest points and rewards at the end. None are written yet.
+// { id, n, qp, hint: where it begins, steps: [journal line per stage], req: { skills: { mining: 5 }, quests: [id] },
+//   reward: { xp: { melee: 100 }, items: [['bone', 2]], coin: 50 } }
+export const QUESTS = [];
+export const QSTATE = { NONE: 0, STARTED: 1, DONE: 2 };
+
 export const WEAPONS = ['sword', 'bow', 'magic'];
 
 const I = {
@@ -112,6 +180,6 @@ export const KIT = {
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.45, sfx: 0.85, quality: 'auto', fps: false,
-  joystick: 'float', ctrl: 1, lefty: false, aim: true, vibrate: true,
+  joystick: 'float', ctrl: 1, lefty: false, vibrate: true,
   zoom: 1, shake: true, nums: true, bars: true, backstep: 'neutral'
 };

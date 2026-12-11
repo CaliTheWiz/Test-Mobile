@@ -7,7 +7,7 @@ import { createGame } from './game.js';
 import { buildHumanoid, disposeHumanoid, animate, setWeapon } from './character.js';
 import { loadSettings, saveSettings, loadSlots, writeSlot, deleteSlot, lastSlot, newSave } from './save.js';
 import { initAudio, unlockAudio, applyVolume, sfx, suspendAudio } from './audio.js';
-import { defaultApp, emptyGear, SLOTS, SLOT_NAME, GEAR, SKILLS, SKILL_INFO, levelFor, xpFor, combatLevel } from './data.js';
+import { defaultApp, emptyGear, SLOTS, SLOT_NAME, GEAR, SKILLS, COMBAT, TRADES, SKILL_INFO, levelFor, xpFor, combatLevel, ITEMS, QUESTS, QSTATE, gearItem } from './data.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,7 +33,7 @@ const heroLight = new THREE.PointLight('#ffe9cf', 0, 9, 1.3); scene.add(heroLigh
 const ui = {
   toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; const box = $('#toast'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3000); },
   banner(t, p) { const b = $('#banner'); $('#banT').textContent = t; $('#banP').textContent = p || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); },
-  xpDrop(skill, n) { const i = SKILL_INFO[skill], d = document.createElement('div'); d.className = 'xp'; d.innerHTML = `<b style="background:${i.c}">${i.l}</b>+${n} ${i.name}`; const box = $('#xpd'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 1600); },
+  xpDrop(skill, n) { const i = SKILL_INFO[skill], d = document.createElement('div'); d.className = 'xp'; d.innerHTML = `<b style="background:${i.c}">${i.i}</b>+${n}`; const box = $('#xpd'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 1600); },
   persist() { if (game.save && slot >= 0) { game.save.saved = Date.now(); writeSlot(slot, game.save); } },
   died() { if (mode !== 'play') return; setMode('dead'); const d = $('#died'); d.classList.add('on'); requestAnimationFrame(() => d.classList.add('show')); },
 };
@@ -121,15 +121,48 @@ function renderPause() {
   if (ptab === 'settings') return bindSettings(b);
   const L = game.levels();
   if (ptab === 'skills') {
-    const tot = SKILLS.reduce((a, k) => a + L[k], 0);
-    b.innerHTML = `<p class="note" style="margin-top:0">Skills grow by doing. Total level ${tot} · Combat level ${combatLevel(L)}</p><div class="skills">` + SKILLS.map(k => { const i = SKILL_INFO[k], lv = L[k], x = s.xp[k], a = xpFor(lv), n = lv >= 99 ? x : xpFor(lv + 1), pc = lv >= 99 ? 100 : Math.round((x - a) / (n - a) * 100); return `<div class="sk"><div class="ic" style="background:${i.c}">${i.l}</div><div class="tx"><div class="nm">${i.name}</div><small>${i.d} · ${lv >= 99 ? 'Mastered' : `${Math.ceil(n - x).toLocaleString()} xp to go`}</small><div class="pb"><i style="width:${pc}%"></i></div></div><div class="lv">${lv}</div></div>`; }).join('') + '</div>';
+    const row = k => { const i = SKILL_INFO[k], lv = L[k], x = s.xp[k], a = xpFor(lv), n = lv >= 99 ? x : xpFor(lv + 1), pc = lv >= 99 ? 100 : Math.round((x - a) / (n - a) * 100); return `<div class="sk"><div class="ic" style="background:${i.c}">${i.i}</div><div class="tx"><div class="nm">${i.name}</div><small>${Math.floor(x).toLocaleString()} xp${lv >= 99 ? '' : ` · ${Math.ceil(n - x).toLocaleString()} to go`}</small><div class="pb"><i style="width:${pc}%"></i></div></div><div class="lv">${lv}</div></div>`; };
+    b.innerHTML = `<p class="note" style="margin-top:0">Total level ${SKILLS.reduce((a, k) => a + L[k], 0)} · Combat level ${combatLevel(L)}</p><div class="skills">${COMBAT.map(row).join('')}</div><div class="skills" style="margin-top:8px">${TRADES.map(row).join('')}</div>`;
     return;
   }
+  if (ptab === 'bag') return renderBag(b, s);
+  if (ptab === 'quests') return renderQuests(b);
   const st = game.stats();
-  b.innerHTML = `<div class="pmain"><div><h3 style="font-size:18px;color:#f3e3bd">${esc(s.name)}</h3><p class="note" style="margin:2px 0 8px">Combat level ${st.cl} · ${fmtTime(s.played)} played</p>
+  b.innerHTML = `<h3 style="font-size:18px;color:#f3e3bd">${esc(s.name)}</h3><p class="note" style="margin:2px 0 8px">Combat level ${st.cl} · ${fmtTime(s.played)} played</p>
     <div class="stats"><div><b>${st.hp}</b><small>Health</small></div><div><b>${st.st}</b><small>Stamina</small></div><div><b>${st.mp}</b><small>Mana</small></div><div><b>${st.def}%</b><small>Defence</small></div><div><b>+${st.dmg}%</b><small>Damage</small></div><div><b>${s.flasks}</b><small>Flasks</small></div></div>
-    <p class="note">${s.embers.toLocaleString()} currency held${s.drop ? ` · ${s.drop.n.toLocaleString()} lying where you fell` : ''}. ${s.bossDown ? 'Boss defeated. Respawn it at the altar.' : 'The boss is beyond the fog gate.'}</p></div>
-    <div><div class="eq">${SLOTS.map(k => { const it = GEAR[k][s.gear[k]] || GEAR[k][0]; return `<div><small>${SLOT_NAME[k]}</small>${esc(it.n)}</div>`; }).join('')}</div></div></div>`;
+    <p class="note">${s.embers.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>`;
+}
+// The bag: 28 slots on one side, what is worn on the other. Tap a thing to see it; its buttons do the rest.
+let bsel = null; // { bag: slot index } or { worn: gear slot }
+function renderBag(b, s) {
+  if (bsel && (bsel.bag != null ? !s.bag[bsel.bag] : !s.gear[bsel.worn])) bsel = null;
+  const cell = (it, on, attr, n, ghost) => `<button class="cell${on ? ' on' : ''}${it ? '' : ' empty'}" ${attr}>${it ? it.i : ghost || ''}${n > 1 ? `<u>${n > 9999 ? Math.floor(n / 1000) + 'k' : n}</u>` : ''}</button>`;
+  const selId = bsel ? bsel.bag != null ? s.bag[bsel.bag].id : gearItem(bsel.worn, s.gear[bsel.worn]) : null, it = selId && ITEMS[selId], cnt = bsel && bsel.bag != null ? s.bag[bsel.bag].n : 1;
+  b.innerHTML = `<div class="bagwrap"><div class="grid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], bsel && bsel.bag === i, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>
+    <div class="side"><div class="worn">${SLOTS.map(k => { const id = gearItem(k, s.gear[k]); return cell(id && ITEMS[id], bsel && bsel.worn === k, `data-worn="${k}" aria-label="${SLOT_NAME[k]}"`, 0, `<small>${SLOT_NAME[k]}</small>`); }).join('')}</div>
+    <div class="idet">${it ? `<div class="nm">${esc(it.n)}${cnt > 1 ? ` ×${cnt.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${bsel.worn ? `<button class="chip" data-bact="off">Take off</button>` : `${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}<button class="chip" data-bact="drop">Drop</button>`}</div>` : ''}</div></div></div>`;
+  b.onclick = e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.bag != null) { const i = +t.dataset.bag; bsel = s.bag[i] ? { bag: i } : null; sfx('ui'); }
+    else if (t.dataset.worn) { bsel = s.gear[t.dataset.worn] ? { worn: t.dataset.worn } : null; sfx('ui'); }
+    else if (t.dataset.bact === 'wear') { game.bag.equip(bsel.bag); bsel = null; }
+    else if (t.dataset.bact === 'off') { if (game.bag.unequip(bsel.worn)) bsel = null; }
+    else if (t.dataset.bact === 'drop') { game.bag.drop(bsel.bag); bsel = null; }
+    else return;
+    renderBag(b, s);
+  };
+}
+// The quest log: every quest, coloured by how far along it is, and the journal of the one picked.
+let qsel = null;
+function renderQuests(b) {
+  const Q = game.quest, [have, all] = Q.points(), cls = ['none', 'going', 'done'];
+  if (qsel && !QUESTS.some(q => q.id === qsel)) qsel = null;
+  const q = QUESTS.find(x => x.id === qsel), st = q ? Q.state(q.id) : 0, stage = q ? Q.stage(q.id) : -1;
+  const need = q && q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
+  const w = q && q.reward || {}, pay = q ? [q.qp ? `${q.qp} quest point${q.qp > 1 ? 's' : ''}` : '', ...Object.entries(w.xp || {}).map(([k, v]) => `${v.toLocaleString()} ${SKILL_INFO[k].name} xp`), ...(w.items || []).map(([id, n]) => ITEMS[id].n + (n > 1 ? ` ×${n}` : '')), w.coin ? `${w.coin.toLocaleString()} currency` : ''].filter(Boolean) : [];
+  b.innerHTML = `<p class="note" style="margin-top:0">Quest points ${have} / ${all}</p><div class="qwrap"><div class="qlist">${QUESTS.map(x => `<button class="q ${cls[Q.state(x.id)]}${x.id === qsel ? ' on' : ''}" data-q="${x.id}">${esc(x.n)}</button>`).join('')}</div>
+    <div class="qlog">${q ? `<h3>${esc(q.n)}</h3>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? `<p class="fin">Complete</p><p class="req">${pay.map(esc).join(' · ')}</p>` : ''}` : ''}</div></div>`;
+  b.onclick = e => { const t = e.target.closest('[data-q]'); if (!t) return; qsel = t.dataset.q; sfx('ui'); renderQuests(b); };
 }
 
 // ---------- global click routing
