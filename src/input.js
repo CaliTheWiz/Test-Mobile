@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 // them; lock sits on the outer edge between the attack button and the ultimate; swap is small, out along the bottom row.
 const LAYOUT = [
   ['atk', 92, 70, 66, 'atk'], ['dash', 72, 178, 52], ['a0', 58, 198, 123], ['a1', 58, 160, 173], ['a2', 58, 104, 202],
-  ['a3', 64, 41, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small'], ['swap', 44, 262, 46, 'small'],
+  ['a3', 64, 38, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small'], ['swap', 44, 262, 46, 'small'],
 ];
 export function createInput(S) {
   const I = { mx: 0, my: 0, atk: false, q: [], casts: [], aim: null, dashAim: null, enabled: false, btn: {}, now: 0, portrait: false };
@@ -34,7 +34,7 @@ export function createInput(S) {
   };
   I.layout = () => {
     I.portrait = innerHeight > innerWidth;
-    cs = S.ctrl * (I.portrait ? Math.min(1, innerWidth / 520) : Math.min(1, innerHeight / 330));
+    cs = 0.85 * S.ctrl * (I.portrait ? Math.min(1, innerWidth / 520) : Math.min(1, innerHeight / 330)); // 85% of the designed size; the Button size setting scales from there
     document.documentElement.style.setProperty('--cs', cs);
     const side = S.lefty ? 'left' : 'right', other = S.lefty ? 'right' : 'left', sv = S.lefty ? 'var(--sl)' : 'var(--sr)', ov = S.lefty ? 'var(--sr)' : 'var(--sl)';
     for (const [id, size, x, y] of LAYOUT) { const st = I.btn[id].el.style; st.width = st.height = size * cs + 'px'; st[other] = 'auto'; st[side] = `calc(${sv} + ${(x - size / 2) * cs}px)`; st.bottom = `calc(var(--sb) + ${(y - size / 2) * cs}px)`; }

@@ -158,6 +158,11 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 /* a phone on its side is short: the pause panel gives its title row up to the content */
 @media (max-height:480px){#pause .panel{height:calc(100% - 12px);max-height:calc(100% - 12px)}#pause header{display:none}#pause .panel>div:last-child{padding:8px 14px!important}#pause .panel>div:last-child .btn{min-height:40px;padding:6px 18px}.pbody{padding:10px 14px}}
 @media (max-height:420px){.slot{min-height:130px;padding:10px}.btn.big{min-height:46px;font-size:17px}.tbox{gap:7px}.logo{font-size:40px}#mini{width:80px;height:80px}#stat{left:calc(var(--sl) + 88px)}}
+/* Everything on screen is drawn at 85% of its designed size: the top HUD, the pause screens, and (in input.js) the buttons. */
+#mini,#stat,#topr{zoom:.85}
+#mini{left:calc(var(--sl) / .85);top:calc(var(--st0) / .85)}#stat{top:calc(var(--st0) / .85);left:calc(var(--sl) / .85 + 106px)}#topr{right:calc(var(--sr) / .85);top:calc(var(--st0) / .85)}
+@media (max-height:420px){#stat{left:calc(var(--sl) / .85 + 88px)}}
+#pause .panel{zoom:.85}
 /* bag */
 .bagwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
 .grid{display:grid;grid-template-columns:repeat(8,44px);gap:5px}.worn{display:grid;grid-template-columns:repeat(4,44px);gap:5px}
