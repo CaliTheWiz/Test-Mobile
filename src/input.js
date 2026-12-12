@@ -46,18 +46,27 @@ export function createInput(S) {
   };
   function restJoy() { joy.style.left = joy.style.right = 'auto'; joy.style[I.home.side] = `calc(${I.home.ov} + ${I.home.x - 65 * cs}px)`; joy.style.marginLeft = '0'; joy.style.top = 'auto'; joy.style.bottom = `calc(var(--sb) + ${I.home.y - 65 * cs}px)`; joy.style.marginTop = '0'; knob.style.transform = ''; joy.classList.remove('act'); }
   function ev(e) { e.preventDefault(); e.stopPropagation(); }
+  // ---- the camera: drag on any empty part of the screen to turn it round the hero (left and right) or tilt it (up and down)
+  const ELEV = Math.atan2(11.3, 7.9); I.yaw = 0; I.elev = ELEV; I.sx = I.sy = 0;
+  // A direction on the screen (right, down) as a direction on the ground, given which way the camera faces.
+  I.rot = (x, y) => { const c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [x * c + y * s, -x * s + y * c]; };
+  I.turn = () => { [I.mx, I.my] = I.rot(I.sx, I.sy); };
+  let cid = null, cx0 = 0, cy0 = 0; const canvas = $('#c');
+  canvas.addEventListener('pointerdown', e => { if (!I.enabled || cid != null) return; ev(e); cid = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; try { canvas.setPointerCapture(cid); } catch (x) { } });
+  addEventListener('pointermove', e => { if (e.pointerId !== cid) return; ev(e); I.yaw -= (e.clientX - cx0) * 0.0065; I.elev = Math.max(0.58, Math.min(1.3, I.elev + (e.clientY - cy0) * 0.0045)); cx0 = e.clientX; cy0 = e.clientY; I.turn(); }, true);
+  const cend = e => { if (e.pointerId === cid) cid = null; }; addEventListener('pointerup', cend, true); addEventListener('pointercancel', cend, true);
   // joystick
   zone.addEventListener('pointerdown', e => {
     ev(e); if (!I.enabled) return; if (jid != null) jdrop(); jid = e.pointerId; try { zone.setPointerCapture(jid); } catch (x) { } // a second press here means the first was lost: start again
     if (S.joystick === 'float') { jx = e.clientX; jy = e.clientY; } else { const r = joy.getBoundingClientRect(); jx = r.left + r.width / 2; jy = r.top + r.height / 2; }
     joy.style.right = joy.style.bottom = 'auto'; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; joy.style.marginLeft = joy.style.marginTop = -65 * cs + 'px'; joy.classList.add('act'); jmove(e);
   });
-  function jmove(e) { let dx = e.clientX - jx, dy = e.clientY - jy; const d = Math.hypot(dx, dy); if (d > jr) { dx *= jr / d; dy *= jr / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.min(1, d / jr); if (m < 0.14) { I.mx = I.my = 0; } else { I.mx = dx / jr; I.my = dy / jr; } }
-  const jdrop = () => { jid = null; I.mx = I.my = 0; restJoy(); }, jend = e => { if (e.pointerId === jid) jdrop(); };
+  function jmove(e) { let dx = e.clientX - jx, dy = e.clientY - jy; const d = Math.hypot(dx, dy); if (d > jr) { dx *= jr / d; dy *= jr / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.min(1, d / jr); if (m < 0.14) { I.sx = I.sy = 0; } else { I.sx = dx / jr; I.sy = dy / jr; } I.turn(); }
+  const jdrop = () => { jid = null; I.sx = I.sy = I.mx = I.my = 0; restJoy(); }, jend = e => { if (e.pointerId === jid) jdrop(); };
   addEventListener('pointermove', e => { if (e.pointerId === jid) { ev(e); jmove(e); } }, true);
   addEventListener('pointerup', jend, true); addEventListener('pointercancel', jend, true);
   // Every held control, so a press whose release never arrives (a system gesture took the finger, the page lost focus) can be let go.
-  held.push(jdrop);
+  held.push(jdrop, () => { cid = null; });
   // buttons
   function bind(id, el) {
     // Abilities and the dodge can be aimed by dragging off the button. The dodge is one button: aimed (by dragging it, or by
@@ -73,7 +82,7 @@ export function createInput(S) {
       if (e.pointerId !== pid || !aimable || fired) return; ev(e);
       const dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy);
       if (d > 20 * cs) aiming = true;
-      if (aiming) { const c = cancel.getBoundingClientRect(); hot = e.clientX > c.left - 8 && e.clientX < c.right + 8 && e.clientY > c.top - 8 && e.clientY < c.bottom + 8; cancel.classList.add('on'); cancel.classList.toggle('hot', hot); I.aim = d > 6 ? { slot, x: dx / d, z: dy / d, mag: Math.min(1, d / (80 * cs)), hot } : null; }
+      if (aiming) { const c = cancel.getBoundingClientRect(); hot = e.clientX > c.left - 8 && e.clientX < c.right + 8 && e.clientY > c.top - 8 && e.clientY < c.bottom + 8; cancel.classList.add('on'); cancel.classList.toggle('hot', hot); if (d > 6) { const [x, z] = I.rot(dx / d, dy / d); I.aim = { slot, x, z, mag: Math.min(1, d / (80 * cs)), hot }; } else I.aim = null; }
     }, true);
     const end = (e, cancelled) => { if (e.pointerId === pid) finish(cancelled); };
     const finish = cancelled => {
@@ -110,11 +119,12 @@ export function createInput(S) {
   I.poll = () => {
     if (jid == null) {
       const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), d = Math.hypot(x, y);
-      I.mx = d ? x / d : 0; I.my = d ? y / d : 0;
+      I.sx = d ? x / d : 0; I.sy = d ? y / d : 0;
     }
+    I.turn();
   };
   I.take = name => { const i = I.q.indexOf(name); if (i < 0) return false; I.q.splice(i, 1); return true; };
-  I.reset = () => { dropAll(true); I.q.length = 0; I.casts.length = 0; I.atk = false; I.aim = null; I.dashAim = null; I.mx = I.my = 0; };
+  I.reset = () => { dropAll(true); I.q.length = 0; I.casts.length = 0; I.atk = false; I.aim = null; I.dashAim = null; I.mx = I.my = I.sx = I.sy = 0; I.yaw = 0; I.elev = ELEV; };
   document.addEventListener('touchstart', e => { if (e.target.closest && (e.target.closest('#hud') || e.target.id === 'c')) e.preventDefault(); }, { passive: false });
   for (const t of ['touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('.scroll,.cscroll,.pbody,input')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());

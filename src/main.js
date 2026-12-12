@@ -233,8 +233,9 @@ function frame() {
   if (game.active) {
     const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
-    camPos.set(f.x + (Math.random() - .5) * shake * 0.5, 11.3 * z + (Math.random() - .5) * shake * 0.4, f.z + 7.9 * z + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);
-    heroLight.position.set(f.x, 3.4, f.z + 2.2); heroLight.intensity = world.day ? 0 : 9;
+    const D = Math.hypot(11.3, 7.9) * z, el = input.elev, sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
+    camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);
+    heroLight.position.set(f.x + 2.2 * sy, 3.4, f.z + 2.2 * cy); heroLight.intensity = world.day ? 0 : 9;
     camera.position.copy(camPos); camera.lookAt(look);
   } else if (mode === 'inspect') {
     camera.position.set(2.6, insp.y + 0.45 * insp.d / 4.5, 13.4 + insp.d); camera.lookAt(2.6, insp.y, 13.4); cx = 2; cz = 12;
@@ -256,6 +257,6 @@ renderer.compile(scene, camera);
 setTimeout(() => { show('loading', false); }, 150);
 frame();
 if ('serviceWorker' in navigator && ((location.protocol === 'https:' && /github\.io$/.test(location.hostname)) || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__game = game;
+window.__game = game; window.__input = input;
 // Debug hooks used by the automated screenshot tests.
 window.__dbg = { pst, preview: () => preview, turn: a => { prevAng = a; }, inspect, weapon: w => setWeapon(preview, w) };

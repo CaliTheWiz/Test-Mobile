@@ -484,7 +484,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     miniT -= dt; if (miniT <= 0) { miniT = 0.12; drawMini(); }
   }
   function drawMini() {
-    const c = hud.mini, s = 4.6, W = 192; c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(96, 96, 94, 0, TAU); c.clip(); c.translate(96 - P.x * s, 96 - P.z * s);
+    const c = hud.mini, s = 4.6, W = 192; c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.arc(96, 96, 94, 0, TAU); c.clip(); c.translate(96, 96); c.rotate(I.yaw); c.translate(-P.x * s, -P.z * s); // the map turns with the camera: up is the way the camera faces
     c.fillStyle = 'rgba(70,66,84,.75)'; c.fillRect(-16 * s, -22.5 * s, 32 * s, 40.5 * s); c.beginPath(); c.arc(ARENA.x * s, ARENA.z * s, ARENA.r * s, 0, TAU); c.fill(); c.fillRect(-2.5 * s, -24.5 * s, 5 * s, 3 * s);
     c.fillStyle = 'rgba(20,18,26,.9)'; for (const o of world.cols) { if (o.t === 'c') { if (o.r < 0.6) continue; c.beginPath(); c.arc(o.x * s, o.z * s, o.r * s, 0, TAU); c.fill(); } else if (o.x1 - o.x0 < 14 && o.z1 - o.z0 < 14) c.fillRect(o.x0 * s, o.z0 * s, (o.x1 - o.x0) * s, (o.z1 - o.z0) * s); }
     if (boss || !G.save.bossDown) { c.fillStyle = 'rgba(200,215,255,.85)'; c.fillRect(-2.5 * s, GATE_Z * s - 3, 5 * s, 5); }
