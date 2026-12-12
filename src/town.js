@@ -114,7 +114,11 @@ function carriage(root, x, z) {
 }
 
 // ---- crops: tilled ridges with plants along them (drawn as instances)
-function field(root, x0, z0, x1, z1, kind) {
+// The colour of the grass at any spot in the world. Every piece of ground is painted with this, so that pieces meet without a seam.
+const G1 = new THREE.Color('#6f9a4a'), G2 = new THREE.Color('#5d8a40'), G3 = new THREE.Color('#84a655');
+export function grassTint(x, z, cc) { const n = 0.5 + 0.5 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 + x * 0.11); return cc.copy(G1).lerp(n > 0.5 ? G3 : G2, Math.abs(n - 0.5) * 1.6); }
+const BARE = []; // patches where long grass does not grow: fields, pens, streets
+function field(root, x0, z0, x1, z1, kind) { BARE.push([x0, z0, x1, z1]);
   const rows = Math.round((x1 - x0) / 1.1), g = grp(root), soil = mat(C.soil);
   put(g, box(x1 - x0 + 0.6, 0.04, z1 - z0 + 0.6), mat('#6b5238'), (x0 + x1) / 2, 0.02, (z0 + z1) / 2);
   const per = Math.floor((z1 - z0) / (kind === 'wheat' ? 0.34 : 0.8)), n = rows * per, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -247,9 +251,9 @@ export function buildTown(scene, cols) {
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
   // ---- ground: grass, with the streets worn into it
   const gg = new THREE.PlaneGeometry(170, 150, 68, 60).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
-  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 + x * 0.11); cc.copy(c1).lerp(n > 0.5 ? c3 : c2, Math.abs(n - 0.5) * 1.6); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
+  BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + T.z, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, T.z); ground.receiveShadow = true; scene.add(ground);
-  const road = (x0, z0, x1, z1, w) => { const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
+  const RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
   road(0, T.z1, 0, 84, 3.4); road(-58, HIGH, 58, HIGH, 3.0); road(-54, NORTH, 54, NORTH, 2.6); road(-54, SOUTH, 54, SOUTH, 2.6); road(-52, NORTH, -52, SOUTH, 2.4); road(52, NORTH, 52, SOUTH, 2.4); // and a lane down each side, so that houses face every way
@@ -340,7 +344,7 @@ export function buildTown(scene, cols) {
   carriage(root, 1.9, 152.4); rect(0.9, 2.9, 148.1, 154.0);
   signpost(root, 2.3, 87.6, 0.3); circle(2.3, 87.6, 0.3);
   // ---- fields and pens, south of the south lane: each opens on the lane, with a path to its gate
-  const plot = (x0, z0, x1, z1, gx, gate) => { fence(root, cols, x0, z1, x1, z1); fence(root, cols, x0, z0, x0, z1); fence(root, cols, x1, z0, x1, z1); fence(root, cols, x0, z0, gx - 0.9, z0); fence(root, cols, gx + 0.9, z0, x1, z0); road(gx, SOUTH + 1.2, gx, z0 + 0.6, 1.5); if (gate) { const lf = grp(root, gx - 0.88, 0, z0, -1.25); put(lf, box(1.7, 0.9, 0.08), mat(C.wood), 0.85, 0.6, 0); for (const s of [-0.5, 0, 0.5]) put(lf, box(0.08, 0.9, 0.1), mat(C.wood2), 0.85 + s, 0.6, 0); for (const s of [-0.9, 0.9]) put(root, box(0.14, 1.2, 0.14), mat(C.timber), gx + s, 0.6, z0); } }; // the gate stands open: the stock keeps to its pen
+  const plot = (x0, z0, x1, z1, gx, gate) => { BARE.push([x0, z0, x1, z1]); fence(root, cols, x0, z1, x1, z1); fence(root, cols, x0, z0, x0, z1); fence(root, cols, x1, z0, x1, z1); fence(root, cols, x0, z0, gx - 0.9, z0); fence(root, cols, gx + 0.9, z0, x1, z0); road(gx, SOUTH + 1.2, gx, z0 + 0.6, 1.5); if (gate) { const lf = grp(root, gx - 0.88, 0, z0, -1.25); put(lf, box(1.7, 0.9, 0.08), mat(C.wood), 0.85, 0.6, 0); for (const s of [-0.5, 0, 0.5]) put(lf, box(0.08, 0.9, 0.1), mat(C.wood2), 0.85 + s, 0.6, 0); for (const s of [-0.9, 0.9]) put(root, box(0.14, 1.2, 0.14), mat(C.timber), gx + s, 0.6, z0); } }; // the gate stands open: the stock keeps to its pen
   field(root, -40, 142, -24, 153, 'wheat'); plot(-40.6, 141.4, -23.4, 153.6, -32); scarecrow(root, -30, 147.5);
   field(root, -19, 142, -7, 152, 'greens'); plot(-19.6, 141.4, -6.4, 152.6, -13);
   const pens = [{ x0: 7, x1: 19, z0: 141.4, z1: 151.5 }, { x0: 23, x1: 35, z0: 141.4, z1: 151.5 }];
@@ -360,6 +364,13 @@ export function buildTown(scene, cols) {
   for (const [tx, tz, i] of [[-11, 126, 4], [43, 146, 5], [43, 118, 8], [-44, 146, 2], [12, 126, 6]]) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); }
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
+  // long grass over all the open ground, as there is outside the fence: the village is part of the same country
+  { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
+    const clear = (x, z) => { if (BARE.some(b => x > b[0] - 0.5 && x < b[2] + 0.5 && z > b[1] - 0.5 && z < b[3] + 0.5)) return false; if (buildings.some(b => Math.abs(x - b.x) < b.hw + 1.1 && Math.abs(z - b.z) < b.hd + 1.1)) return false;
+      for (const [x0, z0, x1, z1, w] of RD) { const dx = x1 - x0, dz = z1 - z0, u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - x0 - dx * u, z - z0 - dz * u) < w / 2 + 0.7) return false; }
+      for (const c of cols) { if (c.lv) continue; if (c.t === 'c' ? Math.hypot(x - c.x, z - c.z) < c.r + 0.5 : x > c.x0 - 0.4 && x < c.x1 + 0.4 && z > c.z0 - 0.4 && z < c.z1 + 0.4) return false; } return Math.hypot(x - T.x, z - T.z) > 9; };
+    for (let i = 0; i < N; i++) { const x = T.x0 + (T.x1 - T.x0) * rnd(i, 21), z = T.z0 + (T.z1 - T.z0) * rnd(i, 22); if (!clear(x, z)) continue; const s = 0.6 + 0.8 * rnd(i, 23); e.set(0.2 * rnd(i, 24), i, 0.2 * rnd(i, 25)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); }
+    grass.count = gk; grass.instanceMatrix.needsUpdate = true; scene.add(grass); }
   return {
     ground, baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go
@@ -458,7 +469,7 @@ export function buildRoad(scene) {
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r });
   const rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
   const gg = new THREE.PlaneGeometry(130, 70, 40, 24).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6a9446'), c2 = new THREE.Color('#57823c'), c3 = new THREE.Color('#8aa85a'), cc = new THREE.Color();
-  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 0.27 + Math.sin(z * 0.31) * 2) * Math.cos(z * 0.22 + x * 0.13); cc.copy(c1).lerp(n > 0.5 ? c3 : c2, Math.abs(n - 0.5) * 1.7); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
+  for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i), gp.getZ(i) + 55, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.03, 55); ground.receiveShadow = true; scene.add(ground);
   // the road, winding; a stream across it with a plank bridge
   const P = [[0, 85], [2.6, 76], [-3, 67], [-1.5, 57], [2, 47], [0, 36]];

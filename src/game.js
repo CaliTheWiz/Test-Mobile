@@ -772,12 +772,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function spawnFox() { if (G.enemies.some(e => e.type === 'fox') || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
   // ---------- regions: country that is built as the hero nears it and let go when he is far away again
   let region = null;
+  // The world is cut into square chunks on a grid. Each stretch of country says which chunks it lies in; it is built
+  // when the hero is in one of them or the next one over, which is always further off than he can see, and put away
+  // when he is more than two away. So nothing is ever seen to arrive, and the ground is painted the same on both sides.
+  const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
+  const AREAS = [{ x0: -65, x1: 65, z0: 15, z1: 85, on: () => !!region, build: loadRoad, drop: dropRegion }];
   function updateRegions() {
-    if (!region && P.z < 102) {
+    const px = cell(P.x), pz = cell(P.z);
+    for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 1) a.build(); else if (a.on() && d > 2) a.drop(); }
+  }
+  function loadRoad() {
       const n0 = nodes.length; region = buildRoad(scene); for (const c of region.cols) world.cols.push(c);
       region.chop.forEach(([x, z], i) => addNode('chop', x, z, 0.36, () => treeModel(i * 1.9 + 7))); region.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); addNode('fish', region.fish[0], region.fish[1], 2.0, () => pondModel(2.1), 3.1);
       region.nodes = nodes.slice(n0); region.dens.forEach(d => spawnBeast('wolf', d));
-    } else if (region && P.z > 122) dropRegion();
   }
   function dropRegion() {
     if (!region) return; const gone = new Set(region.cols); for (const n of region.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
