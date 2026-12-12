@@ -6,7 +6,7 @@ import { treeModel, tableModel, shelfModel } from './stations.js';
 
 export const TOWN = { x: 0, z: 120, x0: -46, x1: 46, z0: 84, z1: 156 };
 export const TOWN_SPAWN = { x: -1.6, z: 149.5 };
-export const inTown = z => z > 60;
+export const inTown = z => z > 25; // everything north of the old test yard
 
 const mats = {};
 const mat = (c, e) => mats[c + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
@@ -21,33 +21,41 @@ const C = { plaster: '#d9cdb4', plaster2: '#cfc0a2', timber: '#4f3826', stone: '
 
 // ---- a house: stone footing, plastered walls in a timber frame, a pitched roof with a gable, door, shuttered windows, chimney.
 // The door is in the south wall (towards the camera). Returns the group; o.x/o.z is its centre.
-function house(root, o) {
+// The house is made in parts, so that each can be seen through on its own: the four walls, the frame (footing and
+// corner posts, always solid), and the top (roof, gables, any upper storey, chimney). The walls are real walls round a real room.
+function house(o) {
   const { x, z, w, d, h = 2.6, roof = C.thatch, rise = 1.7, wall = C.plaster, door = 0, wins = [], chimney = 1, upper = 0 } = o;
-  const g = grp(root, x, 0, z), T = mat(C.timber), W = mat(wall), top = 0.45 + h + upper;
-  put(g, lump(box(w + 0.16, 0.5, d + 0.16), 0.012, 3), mat(C.stone), 0, 0.25, 0);
-  put(g, box(w, h, d), W, 0, 0.45 + h / 2, 0);
+  const P = {}; for (const k of ['n', 's', 'e', 'w', 'frame', 'top']) { P[k] = new THREE.Group(); P[k].position.set(x, 0, z); }
+  const T = mat(C.timber), W = mat(wall), top = 0.45 + h + upper, S = mat(C.stone), wy = 0.5 + (h - 0.05) / 2, wh = h - 0.05;
+  // footing: a ring of stone, open at the doorway
+  put(P.frame, lump(box(w + 0.16, 0.5, 0.4), 0.012, 3), S, 0, 0.25, -d / 2 + 0.12); for (const s of [1, -1]) put(P.frame, lump(box(0.4, 0.5, d + 0.16), 0.012, 3), S, s * (w / 2 - 0.12), 0.25, 0);
+  for (const [x0, x1] of [[-w / 2 - 0.08, door - 0.5], [door + 0.5, w / 2 + 0.08]]) put(P.frame, lump(box(x1 - x0, 0.5, 0.4), 0.012, 3), S, (x0 + x1) / 2, 0.25, d / 2 - 0.12);
+  for (const sx of [1, -1]) for (const sz of [1, -1]) put(P.frame, box(0.2, h, 0.2), T, sx * (w / 2 - 0.02), 0.45 + h / 2, sz * (d / 2 - 0.02)); // corner posts
+  // walls
+  put(P.n, box(w, wh, 0.3), W, 0, wy, -d / 2 + 0.15); put(P.e, box(0.3, wh, d - 0.6), W, w / 2 - 0.15, wy, 0); put(P.w, box(0.3, wh, d - 0.6), W, -w / 2 + 0.15, wy, 0);
+  for (const [x0, x1] of [[-w / 2, door - 0.5], [door + 0.5, w / 2]]) put(P.s, box(x1 - x0, wh, 0.3), W, (x0 + x1) / 2, wy, d / 2 - 0.15); put(P.s, box(1.0, 0.45 + h - 2.0, 0.3), W, door, (0.45 + h + 2.0) / 2, d / 2 - 0.15); // the doorway is open
+  for (const [k, sz] of [['s', 1], ['n', -1]]) { put(P[k], box(w + 0.1, 0.18, 0.12), T, 0, 0.45 + h - 0.09, sz * (d / 2 + 0.02)); if (sz < 0) put(P[k], box(w + 0.1, 0.14, 0.1), T, 0, 0.45 + h * 0.5, sz * (d / 2 + 0.02)); else for (const [x0, x1] of [[-w / 2 - 0.05, door - 0.53], [door + 0.53, w / 2 + 0.05]]) put(P[k], box(x1 - x0, 0.14, 0.1), T, (x0 + x1) / 2, 0.45 + h * 0.5, d / 2 + 0.02); }
+  for (const [k, sx] of [['e', 1], ['w', -1]]) { put(P[k], box(0.12, 0.18, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h - 0.09, 0); put(P[k], box(0.1, 0.14, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h * 0.5, 0); }
+  for (const sx of [1, -1]) if (Math.abs(sx * (w / 2 - 0.55) - door) > 1.1) put(P.s, box(0.12, h * 0.72, 0.1), T, sx * (w / 2 - 0.55), 0.45 + h * 0.26, d / 2 + 0.02, 0, 0, sx * 0.62); // braces on the front
+  // door frame, the door standing open, and a step
+  const dz = d / 2 + 0.03; for (const s of [1, -1]) put(P.s, box(0.1, 2.05, 0.34), T, door + s * 0.55, 1.02, d / 2 - 0.13); put(P.s, box(1.2, 0.12, 0.34), T, door, 2.06, d / 2 - 0.13); put(P.s, box(0.06, 1.9, 0.9), mat(C.door), door - 0.5, 0.97, dz + 0.5, 0, 0.25, 0);
+  put(P.frame, lump(box(1.3, 0.1, 0.6), 0.02, 4), mat(C.stone2), door, 0.05, dz + 0.3);
+  // the top
+  const g = P.top;
   if (upper) { put(g, box(w + 0.5, upper, d + 0.5), mat(C.plaster2), 0, 0.45 + h + upper / 2, 0); put(g, box(w + 0.56, 0.16, d + 0.56), T, 0, 0.45 + h, 0); for (let i = 0; i <= 5; i++) put(g, box(0.14, upper, 0.1), T, -w / 2 - 0.2 + i * (w + 0.4) / 5, 0.45 + h + upper / 2, d / 2 + 0.26); } // a jettied upper floor
-  for (const sx of [1, -1]) for (const sz of [1, -1]) put(g, box(0.2, h, 0.2), T, sx * (w / 2 - 0.02), 0.45 + h / 2, sz * (d / 2 - 0.02)); // corner posts
-  for (const sz of [1, -1]) { put(g, box(w + 0.1, 0.18, 0.12), T, 0, 0.45 + h - 0.09, sz * (d / 2 + 0.02)); put(g, box(w + 0.1, 0.14, 0.1), T, 0, 0.45 + h * 0.5, sz * (d / 2 + 0.02)); }
-  for (const sx of [1, -1]) { put(g, box(0.12, 0.18, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h - 0.09, 0); put(g, box(0.1, 0.14, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h * 0.5, 0); }
-  for (const sx of [1, -1]) put(g, box(0.12, h * 0.72, 0.1), T, sx * (w / 2 - 0.55), 0.45 + h * 0.26, d / 2 + 0.02, 0, 0, sx * 0.62); // braces on the front
-  // roof: two slabs meeting at a ridge, with eaves; gables filled with plaster and a king post
   const hw = w / 2 + 0.45, len = Math.hypot(hw, rise) + 0.25, ang = Math.atan2(rise, hw), R = mat(roof), R2 = mat(roof === C.thatch ? '#a58947' : roof === C.tile ? '#7a3f2e' : '#525863');
   for (const s of [1, -1]) { const sl = put(g, box(len, 0.16, d + 0.9), R, s * (hw / 2 - 0.06), top + rise / 2 + 0.02, 0, 0, 0, -s * ang); for (let i = 1; i < 4; i++) put(sl, box(len * 0.98, 0.03, 0.05), R2, 0, 0.09, -(d + 0.9) / 2 + i * (d + 0.9) / 4); for (let i = 0; i < 5; i++) put(sl, box(0.05, 0.035, d + 0.86), R2, -len / 2 + 0.2 + i * (len - 0.3) / 4, 0.09, 0); } // courses and battens
   put(g, box(0.22, 0.2, d + 1.0), R2, 0, top + rise + 0.06, 0);
   const gable = new THREE.Shape(); gable.moveTo(-w / 2 - (upper ? 0.25 : 0), 0); gable.lineTo(w / 2 + (upper ? 0.25 : 0), 0); gable.lineTo(0, rise * (w / 2 + (upper ? 0.25 : 0)) / hw); gable.closePath();
   for (const sz of [1, -1]) { put(g, new THREE.ShapeGeometry(gable), mat(C.plaster2), 0, top, sz * (d / 2 + (upper ? 0.25 : 0))); put(g, box(0.14, rise * 0.8, 0.08), T, 0, top + rise * 0.4, sz * (d / 2 + (upper ? 0.27 : 0.02))); put(g, box(w * 0.5, 0.12, 0.08), T, 0, top + rise * 0.38, sz * (d / 2 + (upper ? 0.27 : 0.02))); }
-  // door, with a frame, strap hinges, a handle and a step
-  const dz = d / 2 + 0.03; put(g, box(1.06, 1.96, 0.1), T, door, 0.45 + 0.98, dz); put(g, box(0.86, 1.8, 0.08), mat('#1a1410'), door, 0.45 + 0.9, dz + 0.04); put(g, box(0.06, 1.8, 0.84), mat(C.door), door - 0.46, 0.45 + 0.9, dz + 0.48, 0, 0.25, 0); // the door stands open
-  put(g, lump(box(1.3, 0.16, 0.6), 0.02, 4), mat(C.stone2), door, 0.08, dz + 0.3);
   // windows: [x offset, side] where side is 's' south, 'e' east, 'w' west, 'u' upper south
   for (const [wx, side = 's'] of wins) {
-    const wg = side === 's' || side === 'u' ? grp(g, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(g, side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
+    const wg = side === 's' || side === 'u' ? grp(side === 'u' ? g : P.s, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(P[side], side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
     put(wg, box(0.8, 0.9, 0.08), T); put(wg, box(0.64, 0.74, 0.06), mat(C.glass, '#3a2f1a'), 0, 0, 0.03); put(wg, box(0.04, 0.74, 0.04), T, 0, 0, 0.06); put(wg, box(0.64, 0.04, 0.04), T, 0, 0, 0.06);
     put(wg, box(0.92, 0.07, 0.16), T, 0, -0.48, 0.05); for (const s of [1, -1]) put(wg, box(0.34, 0.86, 0.04), mat(o.shutter || '#4d6b52'), s * 0.6, 0, 0.04, 0, s * 0.25, 0);
   }
-  if (chimney) { const cx = chimney * (w / 2 - 0.9); put(g, lump(box(0.7, top + rise * 0.75, 0.7), 0.015, 3), mat(C.stone2), cx, (top + rise * 0.75) / 2, -d / 4); put(g, box(0.86, 0.14, 0.86), mat(C.stone), cx, top + rise * 0.75, -d / 4); for (const s of [1, -1]) put(g, cyl(0.1, 0.12, 0.3, 6), mat(C.tile), cx + s * 0.16, top + rise * 0.75 + 0.2, -d / 4); }
-  return g;
+  if (chimney) { const cx = chimney * (w / 2 - 0.9), ch = rise * 0.75 + 0.6; put(g, lump(box(0.7, ch, 0.7), 0.015, 3), mat(C.stone2), cx, top - 0.6 + ch / 2, -d / 4); put(g, box(0.86, 0.14, 0.86), mat(C.stone), cx, top + rise * 0.75, -d / 4); for (const s of [1, -1]) put(g, cyl(0.1, 0.12, 0.3, 6), mat(C.tile), cx + s * 0.16, top + rise * 0.75 + 0.2, -d / 4); }
+  return P;
 }
 // a sign hanging from a bracket: `icon` builds the picture on the board
 function sign(g, x, y, z, icon) { const s = grp(g, x, y, z); put(s, box(0.08, 0.08, 1.0), mat(C.iron), 0, 0.35, 0.5); put(s, box(0.05, 0.4, 0.05), mat(C.iron), 0, 0.15, 0.9); put(s, box(0.72, 0.6, 0.06), mat(C.wood2), 0, -0.3, 0.9, 0, Math.PI / 2, 0); const b = grp(s, 0.045, -0.3, 0.9, Math.PI / 2); icon(b); const c = grp(s, -0.045, -0.3, 0.9, -Math.PI / 2); icon(c); }
@@ -184,14 +192,14 @@ const FURNISH = {
 };
 // One floor of a building, seen with the walls cut low. R: { cx, cz, w, d, kind, door, up, well, down, stairsNW, stone }
 function interior(root, cols, R) {
-  const { cx, cz, w, d } = R, hw = R.hw = w / 2, hd = R.hd = d / 2, H = 1.25, wallM = mat(R.stone ? C.stone2 : C.plaster2), floorM = mat(R.stone ? '#6e6a66' : '#8a6a48'), line = mat(R.stone ? '#5a5653' : '#6f5338'), dark = mat('#17120e');
+  const { cx, cz, w, d } = R, hw = R.hw = w / 2, hd = R.hd = d / 2, H = 1.25, lv = R.lv || 0, wallM = mat(R.stone ? C.stone2 : C.plaster2), floorM = mat(R.stone ? '#6e6a66' : '#8a6a48'), line = mat(R.stone ? '#5a5653' : '#6f5338'), dark = mat('#17120e');
   put(root, box(w, 0.1, d), floorM, cx, -0.05, cz); for (let x = -hw + 0.5; x < hw; x += 0.5) put(root, box(0.03, 0.012, d), line, cx + x, 0.004, cz); if (R.stone) for (let z = -hd + 0.6; z < hd; z += 0.6) put(root, box(w, 0.012, 0.03), line, cx, 0.004, cz + z);
   const south = R.door != null ? [[(-hw - 0.2 + R.door - 0.55) / 2, hd + 0.1, R.door - 0.55 + hw + 0.2, 0.2], [(R.door + 0.55 + hw + 0.2) / 2, hd + 0.1, hw + 0.2 - R.door - 0.55, 0.2]] : [[0, hd + 0.1, w + 0.4, 0.2]]; // the south wall parts at the doorway
-  for (const [x, z, ww, dd] of [[0, -hd - 0.1, w + 0.4, 0.2], ...south, [-hw - 0.1, 0, 0.2, d], [hw + 0.1, 0, 0.2, d]]) { put(root, R.stone ? lump(box(ww, H, dd), 0.01, 3) : box(ww, H, dd), wallM, cx + x, H / 2, cz + z); put(root, box(ww + 0.04, 0.1, dd + 0.04), mat(C.timber), cx + x, H, cz + z); }
-  const lv = R.lv || 0, col = c => cols.push({ t: 'b', lv, ...c }), th = lv ? 3 : 0.4; // the ground floor's walls are the building's own, with the doorway left open; other floors are shut in
+  if (lv) for (const [x, z, ww, dd] of [[0, -hd - 0.1, w + 0.4, 0.2], ...south, [-hw - 0.1, 0, 0.2, d], [hw + 0.1, 0, 0.2, d]]) { put(root, R.stone ? lump(box(ww, H, dd), 0.01, 3) : box(ww, H, dd), wallM, cx + x, H / 2, cz + z); put(root, box(ww + 0.04, 0.1, dd + 0.04), mat(C.timber), cx + x, H, cz + z); }
+  const col = c => cols.push({ t: 'b', lv, ...c }), th = lv ? 3 : 0.4; // the ground floor's walls are the building's own, with the doorway left open; other floors are shut in
   col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz - hd - th, z1: cz - hd }); col({ x0: cx - hw - th, x1: cx - hw, z0: cz - hd, z1: cz + hd }); col({ x0: cx + hw, x1: cx + hw + th, z0: cz - hd, z1: cz + hd });
   if (R.door != null) { col({ x0: cx - hw - th, x1: cx + R.door - 0.55, z0: cz + hd, z1: cz + hd + th }); col({ x0: cx + R.door + 0.55, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th }); } else col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th });
-  if (R.door != null) { const dx = cx + R.door, dz = cz + hd; for (const s of [1, -1]) put(root, box(0.12, 2.0, 0.26), mat(C.timber), dx + s * 0.51, 1.0, dz + 0.1); put(root, box(1.14, 0.12, 0.26), mat(C.timber), dx, 2.0, dz + 0.1); put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), dx, 0.011, dz - 0.35); R.doorSpot = [dx, dz - 0.9]; }
+  if (R.door != null) { const dx = cx + R.door, dz = cz + hd; put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), dx, 0.011, dz - 0.35); R.doorSpot = [dx, dz - 0.9]; }
   if (R.up || R.well) { // the stairs, in the north-east corner: going up from here, or coming up into this floor
     const sx = cx + hw - 2.2, sz = cz - hd + 0.5;
     if (R.up) { for (let i = 0; i < 7; i++) put(root, box(0.32, 0.17 * (i + 1), 0.9), mat(i % 2 ? C.wood : C.wood2), sx + 0.16 + i * 0.31, 0.085 * (i + 1), sz); put(root, box(2.2, 0.06, 0.06), mat(C.timber), sx + 1.1, 1.0, sz + 0.47, 0, 0, 0.5); }
@@ -223,14 +231,15 @@ export function buildTown(scene, cols) {
   put(root, lump(new THREE.CircleGeometry(4.6, 22), 0.04, 2), mat(C.dirt), T.x, 0.014, T.z, -Math.PI / 2);
   for (let i = 0; i < 70; i++) { const x = -44 + (i * 37.7) % 88, z = 86 + (i * 53.3) % 68; put(root, lump(new THREE.DodecahedronGeometry(0.1 + 0.07 * Math.abs(Math.sin(i * 3)), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), x, 0.03, z).scale.y = 0.5; }
   // ---- buildings. Each is put up with its door path, and its floors are made at the same time.
-  // A building is its outside (a shell that is hidden while you are in it) and its floors, which stand inside the shell
-  // exactly where they belong: the ground floor at the door, an upper floor above it, a cellar below. Stairs and
+  // A building is real walls round real rooms. Its floors stand inside it where they belong: the ground floor at the
+  // door, an upper floor above, a cellar below. Only the roof, and whichever wall is between you and the camera, are seen through while you are inside. Stairs and
   // hatches are places you walk on to. The cellar is drawn at ground height while you are in it.
   const rooms = {}, buildings = []; let ri = 0;
   const build = (id, o, lane, kind, upKind, cellar, extra) => {
-    const sh = new THREE.Group(); house(sh, o); if (extra) extra(sh); const B = { id, x: o.x, z: o.z, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, shell: bake(sh, scene), floors: {}, links: [] }; buildings.push(B);
+    const P = house(o); if (extra) extra(P.s); const B = { id, x: o.x, z: o.z, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, parts: {}, floors: {}, links: [] }; buildings.push(B);
+    for (const k in P) { const m = B.parts[k] = bake(P[k], scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); } // each part has its own materials, so it can be seen through on its own
     const dx = o.x + (o.door || 0), dz = o.z + o.d / 2; road(dx, dz + 0.1, dx, lane - 1.2, 1.5);
-    const floor = (lv, name, opts) => { const g = new THREE.Group(); g.position.y = lv > 0 ? FLOOR : 0; const R = rooms[name] = interior(g, cols, { cx: o.x, cz: o.z, w: o.w - 0.6, d: o.d - 0.6, n: ri++, lv, ...opts }); B.floors[lv] = bake(g, scene); B.floors[lv].visible = false; return R; };
+    const floor = (lv, name, opts) => { const g = new THREE.Group(); g.position.y = lv > 0 ? FLOOR : 0; const R = rooms[name] = interior(g, cols, { cx: o.x, cz: o.z, w: o.w - 0.6, d: o.d - 0.6, n: ri++, lv, ...opts }); B.floors[lv] = bake(g, scene); B.floors[lv].visible = !lv; return R; };
     const g0 = floor(0, id, { door: o.door || 0, kind, up: !!upKind, down: !!cellar });
     if (upKind) { const u = floor(1, id + 'Up', { well: true, kind: upKind }); B.links.push({ a: [...g0.stairSpot, 0], b: [...u.stairSpot, 1] }); }
     if (cellar) { const c = floor(-1, id + 'Cellar', { stone: true, stairsNW: true, kind: 'cellar' }); B.links.push({ a: [...g0.hatchSpot, 0], b: [...c.nwSpot, -1] }); }
@@ -281,7 +290,7 @@ export function buildTown(scene, cols) {
   road(34.6, HIGH - 1.4, 34.6, 112.2, 1.5);
   // ---- the edge of town: a fence and a line of trees, with gaps where the main road runs out
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
-  rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); rect(-2.6, 2.6, T.z0 - 0.4, T.z0 + 0.1); // the road goes on, but not yet
+  rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); // the south road goes on, but not yet; the north road leads out
   for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; const tr = treeModel(i * 1.3).g; tr.position.set(x, 0, z); tr.scale.setScalar(1.1 + 0.3 * Math.sin(i * 2.1)); root.add(tr); }
   for (const [tx, tz, i] of [[-33, 125.5, 0], [37, 126, 1], [-36, 108, 2], [27, 106.5, 3], [-11, 126, 4], [43, 146, 5], [-44, 128, 6], [-9, 106.5, 7], [43, 118, 8]]) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); }
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
@@ -348,8 +357,8 @@ export function chestModel() {
   return { g, lid };
 }
 // The fox: a lean body, a long brush of a tail, legs that bend at the knee. Every part is a joint the game can pose.
-export function foxModel() {
-  const coat = new THREE.MeshLambertMaterial({ color: '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), mats = [coat, white, dark];
+export function foxModel(o = {}) {
+  const coat = new THREE.MeshLambertMaterial({ color: o.coat || '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: o.belly || '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), mats = [coat, white, dark];
   const root = new THREE.Group(), body = grp(root, 0, 0.5, 0), J = { body };
   put(body, lump(new THREE.SphereGeometry(0.2, 14, 10), 0.03, 6), coat, 0, 0, 0).scale.set(1, 0.95, 2.1);
   put(body, new THREE.SphereGeometry(0.17, 12, 8), white, 0, -0.05, -0.28).scale.set(0.95, 1, 1.05); // chest
@@ -362,7 +371,7 @@ export function foxModel() {
   for (const s of [1, -1]) { const ear = J['ear' + (s > 0 ? 'R' : 'L')] = grp(head, s * 0.075, 0.08, 0.02); put(ear, new THREE.ConeGeometry(0.055, 0.17, 4), coat, 0, 0.08, 0).scale.z = 0.45; put(ear, new THREE.ConeGeometry(0.03, 0.08, 4), dark, 0, 0.14, 0.004).scale.z = 0.45; put(head, new THREE.SphereGeometry(0.018, 6, 5), dark, s * 0.06, 0.035, -0.1); }
   J.legs = [[0.1, -0.3, 1], [-0.1, -0.3, 1], [0.1, 0.3, 0], [-0.1, 0.3, 0]].map(([x, z, front]) => { const hip = grp(body, x, front ? -0.08 : 0, z); put(hip, cyl(0.055, 0.04, 0.24, 6), coat, 0, -0.12, 0); const knee = grp(hip, 0, -0.24, 0); put(knee, cyl(0.032, 0.026, 0.22, 6), dark, 0, -0.11, 0); put(knee, new THREE.SphereGeometry(0.035, 6, 4), dark, 0, -0.22, -0.02).scale.set(1, 0.6, 1.4); return { hip, knee, front }; });
   J.tail = []; let parent = grp(body, 0, 0.06, 0.4); for (let i = 0; i < 4; i++) { const seg = grp(parent, 0, 0, i ? 0.15 : 0); put(seg, new THREE.SphereGeometry(0.1 - (i === 3 ? 0.03 : 0) + (i === 1 || i === 2 ? 0.02 : 0), 8, 6), i === 3 ? white : coat, 0, 0, 0.08).scale.set(0.95, 0.95, 1.5); J.tail.push(seg); parent = seg; }
-  root.scale.setScalar(1.3);
+  root.scale.setScalar(o.scale || 1.3);
   return { root, mats, J };
 }
 // Pose the fox. s: { move: 0..1, ph: stride, crouch, lunge, jaw, ears, lash, hurt, dead, t }
@@ -374,4 +383,44 @@ export function poseFox(f, s) {
   J.jaw.rotation.x = (s.jaw || 0) * 0.65; J.earL.rotation.x = J.earR.rotation.x = (s.ears || 0) * 1.0; J.earL.rotation.z = (s.ears || 0) * 0.4; J.earR.rotation.z = -(s.ears || 0) * 0.4;
   for (const g of J.legs) { const sw = Math.sin(ph + (g.front ? 0 : Math.PI) + (g.hip.position.x > 0 ? 0.6 : 0)) * 0.7 * mv; g.hip.rotation.x = sw + (g.front ? -0.9 * l + 0.25 * c : 0.9 * l - 0.55 * c) + d * 0.4; g.knee.rotation.x = Math.max(0, -sw) * 0.9 * mv + (g.front ? 0.9 * c : 1.1 * c) + 0.3 * l; }
   J.tail.forEach((g, i) => { g.rotation.x = (i ? 0.12 : -0.35 - 0.5 * c + 0.3 * l + 0.3 * d) + 0.04 * Math.sin(s.t * 3 + i); g.rotation.y = (s.lash || 0) * 0.35 * Math.sin(s.t * 13 - i * 0.9) + 0.05 * Math.sin(s.t * 1.4 + i); });
+}
+
+
+// ---------- the north road: open country between the town and the city wall.
+// This is a region: it is built when the hero comes near and thrown away when he is far off again (see game.js).
+export function buildRoad(scene) {
+  const root = new THREE.Group(), stage = new THREE.Group(), cols = []; stage.add(root);
+  const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r });
+  const rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const gg = new THREE.PlaneGeometry(130, 70, 40, 24).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6a9446'), c2 = new THREE.Color('#57823c'), c3 = new THREE.Color('#8aa85a'), cc = new THREE.Color();
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 0.27 + Math.sin(z * 0.31) * 2) * Math.cos(z * 0.22 + x * 0.13); cc.copy(c1).lerp(n > 0.5 ? c3 : c2, Math.abs(n - 0.5) * 1.7); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.03, 55); ground.receiveShadow = true; scene.add(ground);
+  // the road, winding; a stream across it with a plank bridge
+  const P = [[0, 85], [2.6, 76], [-3, 67], [-1.5, 57], [2, 47], [0, 36]];
+  for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], len = Math.hypot(x1 - x0, z1 - z0) + 1.2, g = new THREE.PlaneGeometry(3.2, len, 3, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) * (1 + 0.1 * Math.sin(p.getZ(k) * 1.4 + i))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); put(root, lump(new THREE.CircleGeometry(1.7, 10), 0.05, 3), mat(C.dirt), x1, 0.013, z1, -Math.PI / 2); }
+  const SZ = 57, water = new THREE.PlaneGeometry(96, 3.2, 48, 2).rotateX(-Math.PI / 2), wp = water.attributes.position; for (let i = 0; i < wp.count; i++) wp.setZ(i, wp.getZ(i) + 0.5 * Math.sin(wp.getX(i) * 0.3)); put(root, water, mat('#2f5f7c', '#0c1c26'), 0, 0.02, SZ);
+  for (let i = 0; i < 90; i++) { const x = -46 + i * 1.03 + 0.4 * rnd(i), s = 0.16 + 0.14 * rnd(i, 2), side = i % 2 ? 1 : -1; if (Math.abs(x + 1.5) < 2.2) continue; put(root, lump(new THREE.DodecahedronGeometry(s, 1), 0.2, 8), mat(i % 3 ? C.stone : C.stone2), x, s * 0.4, SZ + 0.5 * Math.sin(x * 0.3) + side * 1.75, i, i, 0).scale.y = 0.6; if (i % 4 === 0) for (let k = 0; k < 3; k++) put(root, new THREE.ConeGeometry(0.02, 0.6 + 0.3 * rnd(i, k), 4), mat('#5d7a44'), x + 0.15 * k, 0.35, SZ + 0.5 * Math.sin(x * 0.3) + side * 1.5); }
+  rect(-47, -3.4, SZ - 1.7, SZ + 1.7); rect(0.4, 47, SZ - 1.7, SZ + 1.7);
+  { const b = grp(root, -1.5, 0, SZ); for (let i = 0; i < 9; i++) put(b, box(3.4, 0.1, 0.46), mat(i % 2 ? C.wood : C.wood2), 0, 0.28, -2 + i * 0.5, 0.02 * Math.sin(i * 2), 0, 0); for (const s of [1, -1]) { put(b, box(0.1, 0.1, 4.6), mat(C.timber), s * 1.75, 1.0, 0); for (let i = 0; i < 4; i++) put(b, box(0.12, 1.0, 0.12), mat(C.timber), s * 1.75, 0.55, -2.1 + i * 1.4); put(b, box(0.3, 0.5, 4.4), mat(C.timber), s * 1.3, 0.02, 0); } }
+  // trees, boulders, and long grass
+  const blocked = (x, z) => P.some(([px, pz], i) => i < P.length - 1 && Math.abs(z - (pz + P[i + 1][1]) / 2) < Math.abs(pz - P[i + 1][1]) / 2 + 1 && Math.abs(x - (px + P[i + 1][0]) / 2) < 4.5) || Math.abs(z - SZ) < 3;
+  for (let i = 0; i < 46; i++) { const x = -44 + 88 * rnd(i, 3), z = 37 + 45 * rnd(i, 4); if (blocked(x, z)) continue; const tr = treeModel(i * 1.7).g; tr.position.set(x, 0, z); tr.scale.setScalar(1 + 0.5 * rnd(i, 5)); root.add(tr); circle(x, z, 0.4); }
+  for (let i = 0; i < 22; i++) { const x = -44 + 88 * rnd(i, 6), z = 37 + 45 * rnd(i, 7), s = 0.4 + 0.7 * rnd(i, 8); if (blocked(x, z)) continue; put(root, lump(new THREE.DodecahedronGeometry(s, 1), 0.22, 5), mat(i % 2 ? C.stone : C.stone2), x, s * 0.45, z, i, i * 2, 0).scale.y = 0.75; circle(x, z, s * 0.8); }
+  const tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat('#7fa64e'), 900), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
+  for (let i = 0; i < 900; i++) { const x = -45 + 90 * rnd(i, 9), z = 36 + 47 * rnd(i, 10); if (blocked(x, z)) continue; const s = 0.7 + rnd(i, 11); e.set(0.2 * rnd(i, 12), i, 0.2 * rnd(i, 13)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); } grass.count = gk; scene.add(grass);
+  // by the roadside: a milestone, a cart that lost a wheel, a cold camp, a hay field behind a fence
+  put(root, lump(box(0.4, 0.9, 0.25), 0.03, 5), mat(C.stone), 2.6, 0.45, 62); put(root, new THREE.CylinderGeometry(0.2, 0.2, 0.25, 8, 1, false, 0, Math.PI), mat(C.stone), 2.6, 0.9, 62, 0, 0, Math.PI / 2).rotation.set(Math.PI / 2, 0, 0); circle(2.6, 62, 0.3);
+  { const c = grp(root, 6.4, 0, 71, 0.7); c.rotation.z = 0.22; cart(c, 0, 0, 0); } circle(6.4, 71, 1.0); put(root, new THREE.TorusGeometry(0.42, 0.04, 5, 14), mat(C.wood2), 8.3, 0.06, 72.2, Math.PI / 2);
+  { const c = grp(root, -13, 0, 44.5); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; put(c, lump(new THREE.DodecahedronGeometry(0.12, 0), 0.15, 9), mat(C.stone2), Math.cos(a) * 0.4, 0.06, Math.sin(a) * 0.4); } for (let i = 0; i < 3; i++) put(c, cyl(0.05, 0.05, 0.5, 6), mat('#2a2522'), 0, 0.08, 0, 0.2, i * 1.05, Math.PI / 2); for (const [x, z, r] of [[1.4, 0.3, 0.2], [-0.4, 1.5, 1.4]]) put(c, cyl(0.18, 0.2, 1.4, 8), mat('#5a4230'), x, 0.18, z, 0, r, Math.PI / 2); const tent = new THREE.Shape(); tent.moveTo(-1.1, 0); tent.lineTo(0, 1.3); tent.lineTo(1.1, 0); tent.closePath(); put(c, new THREE.ExtrudeGeometry(tent, { depth: 2.2, bevelEnabled: false }), mat('#b9a37a'), -2.2, 0, -1.4, 0, 0.6, 0); } circle(-13, 44.5, 0.5); circle(-14.6, 43.6, 1.3);
+  fence(root, cols, -40, 70, -24, 70); fence(root, cols, -40, 81, -24, 81); fence(root, cols, -40, 70, -40, 81); fence(root, cols, -24, 70, -24, 74.5); fence(root, cols, -24, 76.5, -24, 81); for (let i = 0; i < 7; i++) { hay(root, -37 + (i % 4) * 3.4, 72.5 + Math.floor(i / 4) * 5 + rnd(i), i); circle(-37 + (i % 4) * 3.4, 72.5 + Math.floor(i / 4) * 5 + rnd(i), 0.6); }
+  // the city wall, with its gate shut; towers of the city and the castle stand beyond it
+  const WZ = 33.5; put(root, lump(box(96, 6.5, 2.4), 0.004, 0.6), mat(C.stone), 0, 3.25, WZ); for (let i = 0; i < 40; i++) put(root, box(1.3, 0.9, 2.6), mat(C.stone2), -46.8 + i * 2.4, 6.9, WZ);
+  for (const s of [1, -1]) { put(root, lump(cyl(2.9, 3.2, 10, 12), 0.01, 1), mat(C.stone2), s * 6.2, 5, WZ + 0.4); put(root, new THREE.ConeGeometry(3.5, 3.6, 12), mat(C.slate), s * 6.2, 11.8, WZ + 0.4); put(root, box(0.5, 1.2, 0.2), mat('#17120e'), s * 6.2, 6.5, WZ + 3.3); circle(s * 6.2, WZ + 0.4, 3.2); for (const x of [22, 40]) { put(root, lump(cyl(2.2, 2.5, 8.5, 10), 0.01, 1), mat(C.stone2), s * x, 4.25, WZ + 0.3); put(root, new THREE.ConeGeometry(2.8, 2.8, 10), mat(C.slate), s * x, 9.9, WZ + 0.3); circle(s * x, WZ + 0.3, 2.5); } }
+  put(root, box(6.4, 7.6, 2.8), mat(C.stone2), 0, 3.8, WZ); put(root, box(4.2, 5.2, 0.3), mat('#4a3422'), 0, 2.6, WZ + 1.45); put(root, new THREE.CylinderGeometry(2.1, 2.1, 0.3, 14, 1, false, 0, Math.PI), mat('#4a3422'), 0, 5.2, WZ + 1.45, Math.PI / 2, 0, Math.PI / 2); put(root, box(0.08, 6.6, 0.34), mat(C.iron), 0, 3.3, WZ + 1.47); for (const y of [1.2, 2.8, 4.4]) put(root, box(4.2, 0.16, 0.34), mat(C.iron), 0, y, WZ + 1.47);
+  for (const [x, z, h, r] of [[-14, 14, 20, 3], [9, 8, 26, 3.6], [20, 16, 16, 2.6], [2, -2, 34, 4.4], [-30, 12, 14, 2.8]]) { put(root, cyl(r * 0.9, r, h, 8), mat('#8f96a3'), x, h / 2, z); put(root, new THREE.ConeGeometry(r * 1.25, h * 0.22, 8), mat('#4f5a72'), x, h * 1.11, z); }
+  rect(-47, 47, WZ - 2, WZ + 1.3);
+  // the country is shut in at the sides by thick wood
+  for (const s of [1, -1]) { rect(s > 0 ? 46 : -47, s > 0 ? 47 : -46, 33, 85); for (let i = 0; i < 24; i++) { const tr = treeModel(i * 2.3 + s).g; tr.position.set(s * (47.5 + 2.5 * rnd(i, 14)), 0, 36 + i * 2.05); tr.scale.setScalar(1.3 + 0.5 * rnd(i, 15)); root.add(tr); } }
+  const baked = bake(stage, scene);
+  return { cols, objs: [ground, baked, grass], chop: [[-9, 79], [-12.5, 75.5], [12, 64], [15.5, 61.5]], rocks: [[-26, 50], [-29, 47.5], [30, 66]], fish: [16, SZ + 3.4], dens: [[-24, 62], [26, 46], [-30, 40]] };
 }

@@ -153,6 +153,7 @@ export const bagCount = (bag, id) => bag.reduce((a, b) => a + (b && b.id === id 
 export const DROPS = {
   grunt: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
   fox: [[1, 'pelt', 1]],
+  wolf: [[0.7, 'bone', 1]],
   brute: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
 };
 

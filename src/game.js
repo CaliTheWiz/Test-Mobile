@@ -6,7 +6,7 @@ import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel } from './stations.js';
-import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
+import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
 
 const $ = s => document.querySelector(s);
 const TAU = Math.PI * 2;
@@ -67,10 +67,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     boss = { type: 'brute', ch, x: ARENA.x, z: ARENA.z - 2, y: 0, ang: 0, hp: 720, hpMax: 720, r: 1.25, h: 4, state: 'dormant', t: 0, home: { x: ARENA.x, z: ARENA.z - 2 }, poise: 110, poiseMax: 110, slow: 0, stun: 0, cool: 1, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(1.5, true), bar: null, coin: 1500, phase: 1, st: { t: 0 }, shown: 1 };
     G.enemies.push(boss); return boss;
   }
-  function removeEnemy(e) { if (e.type === 'brute') bossLight.intensity = 0; if (e.type === 'fox') scene.remove(e.ch.root); else disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
+  function removeEnemy(e) { if (e.type === 'brute') bossLight.intensity = 0; if (e.beast) scene.remove(e.ch.root); else disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
   function resetEnemies() {
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null; G.lock = null;
     // the old test yard and its foes are shut away for now
+    if (region) region.dens.forEach(d => spawnBeast('wolf', d));
     G.inBoss = false; world.gateSolid = false; world.setFog(!G.save.bossDown); $('#bossbar').style.display = 'none'; setTension(0);
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
   }
@@ -284,7 +285,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
-    updateNodes(dt); updateTown(dt); updateBuildings(dt);
+    updateNodes(dt); updateTown(dt); updateBuildings(dt); updateRegions();
     for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.62 + 0.05 * Math.sin(l.t * 1.3); }
     const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.coin += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
@@ -420,7 +421,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i], st = e.st; st.t = G.time;
       if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) tint(e, e.slow > 0 ? '#12305a' : '#000000'); } else if (e.slow > 0 && e.alive) tint(e, '#12305a'); else if (e.slow > -0.1 && e.slow <= 0) tint(e, '#000000');
-      if (e.type === 'fox') {
+      if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
         updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, 0.06, e.z); continue;
       }
@@ -641,8 +642,16 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     let B = null; for (const b of town.buildings) if (Math.abs(P.x - b.x) < b.hw && Math.abs(P.z - b.z) < b.hd) { B = b; break; }
     if (!B && P.lv) P.lv = 0; // (never outdoors on another floor)
     if (B) { let near = false; for (const l of B.links) for (const [from, to] of [[l.a, l.b], [l.b, l.a]]) if (from[2] === P.lv) { const d = Math.hypot(P.x - from[0], P.z - from[1]); if (d < 1.1) near = true; if (armed && d < 0.6 && !P.act) { P.x = to[0]; P.z = to[1]; P.lv = to[2]; armed = false; sfx('ui'); near = true; break; } } if (!near) armed = true; }
-    for (const b of town.buildings) { const on = b === B; b.shell.visible = !on; for (const k in b.floors) b.floors[k].visible = on && +k === P.lv; }
-    for (const n of npcs) { if (n.B === undefined) n.B = town.buildings.find(b => Math.abs(n.x - b.x) < b.hw && Math.abs(n.z - b.z) < b.hd) || null; if (n.B) n.ch.root.visible = n.B === B && P.lv === 0; } // those indoors are seen only from their own floor
+    // The building you are in keeps standing. Its roof (and any storey above you) is seen through, and so is whichever
+    // wall stands between you and the camera; all of it eases in and out.
+    const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), FACE = { s: cc, n: -cc, e: cs, w: -cs }, k = Math.min(1, dt * 7);
+    for (const b of town.buildings) {
+      const on = b === B; b.fade = b.fade || { top: 1, n: 1, s: 1, e: 1, w: 1 };
+      for (const p in b.fade) { const want = !on ? 1 : p === 'top' ? 0 : FACE[p] > 0.25 ? 0.16 : 1, was = b.fade[p], a = Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a !== was || b.fade.init !== 1) { b.fade[p] = a; const grp = b.parts[p]; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; } } }
+      b.fade.init = 1;
+      b.floors[0].visible = !(on && P.lv < 0); if (b.floors[1]) b.floors[1].visible = on && P.lv === 1; if (b.floors[-1]) b.floors[-1].visible = on && P.lv === -1;
+    }
+    for (const n of npcs) { if (n.B === undefined) n.B = town.buildings.find(b => Math.abs(n.x - b.x) < b.hw && Math.abs(n.z - b.z) < b.hd) || null; if (n.B) n.ch.root.visible = !(n.B === B && P.lv !== 0); } // those indoors are not seen from another floor
     inside = B; G.indoor = !!B; const want = P.lv > 0 ? town.FLOOR : 0; G.baseY += (want - G.baseY) * Math.min(1, dt * 9);
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
@@ -723,20 +732,37 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // It never attacks out of nowhere: it circles, then crouches with its tail lashing before it springs, and stands
   // shaking its head after a miss, which is the time to hit it.
   const DEN = { x: town.pond[0] + 2.6, z: town.pond[1] - 2.2 };
-  function spawnFox() {
-    if (G.enemies.some(e => e.type === 'fox') || G.save.flags.fox) return;
-    const ch = foxModel(); scene.add(ch.root); ch.root.visible = false;
-    G.enemies.push({ type: 'fox', ch, x: DEN.x, z: DEN.z, y: 0, ang: -2.4, hp: 48, hpMax: 48, r: 0.42, h: 1.55, state: 'dormant', t: 0, home: { ...DEN }, poise: 14, poiseMax: 14, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.5, true), bar: mkBar(''), coin: 5, ph: 0, dir: 1, st: { t: 0 }, pose: {} });
+  // Beasts share one way of fighting (see updateFox). A wolf is the fox's bigger, harder cousin, out in the country.
+  const BEAST = { fox: { hp: 48, dmg: 1, coin: 5, r: 0.42, h: 1.55, look: {} }, wolf: { hp: 85, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } } };
+  function spawnBeast(type, den) {
+    const b = BEAST[type], ch = foxModel(b.look); scene.add(ch.root); ch.root.visible = false;
+    G.enemies.push({ type, beast: true, dmg: b.dmg, den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp: b.hp, hpMax: b.hp, r: b.r, h: b.h, state: 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: 14, poiseMax: 14, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r + 0.1, true), bar: mkBar(''), coin: b.coin, ph: 0, dir: 1, st: { t: 0 }, pose: {} });
+  }
+  function spawnFox() { if (G.enemies.some(e => e.type === 'fox') || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
+  // ---------- regions: country that is built as the hero nears it and let go when he is far away again
+  let region = null;
+  function updateRegions() {
+    if (!region && P.z < 102) {
+      const n0 = nodes.length; region = buildRoad(scene); for (const c of region.cols) world.cols.push(c);
+      region.chop.forEach(([x, z], i) => addNode('chop', x, z, 0.36, () => treeModel(i * 1.9 + 7))); region.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); addNode('fish', region.fish[0], region.fish[1], 2.0, () => pondModel(2.1), 3.1);
+      region.nodes = nodes.slice(n0); region.dens.forEach(d => spawnBeast('wolf', d));
+    } else if (region && P.z > 122) dropRegion();
+  }
+  function dropRegion() {
+    if (!region) return; const gone = new Set(region.cols); for (const n of region.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
+    for (let i = world.cols.length - 1; i >= 0; i--) if (gone.has(world.cols[i])) world.cols.splice(i, 1);
+    for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].type === 'wolf') { removeEnemy(G.enemies[i]); G.enemies.splice(i, 1); }
+    for (const o of region.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } region = null;
   }
   function updateFox(e, dt) {
     const dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), slow = e.slow > 0 ? 0.5 : 1, ps = e.pose; e.slow -= dt;
     let mv = 0; ps.crouch = ps.lunge = ps.jaw = ps.ears = ps.shake = ps.hurt = 0; ps.lash = 0.15;
     const go = (a, sp) => { e.x += Math.sin(a) * sp * dt; e.z += Math.cos(a) * sp * dt; mv = Math.min(1, sp / 3); };
     const face = (a, k) => { let d = a - e.ang; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; e.ang += d * Math.min(1, k * dt); };
-    if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - DEN.x, P.z - DEN.z) > 24)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its reeds
+    if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 24)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its reeds
     switch (e.state) {
-      case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && Math.hypot(P.x - DEN.x, P.z - DEN.z) < 10) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
-      case 'home': { const hx = DEN.x - e.x, hz = DEN.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
+      case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 10) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
+      case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
       case 'emerge': face(toP, 5); if (dist > 4.6) go(e.ang, 3.0 * slow); else { e.state = 'circle'; e.t = 0; e.dur = 1.4 + Math.random() * 1.6; e.dir = Math.random() < 0.5 ? 1 : -1; } break;
       case 'circle': { e.t += dt; face(toP, 6); const want = dist - 4.2, a = toP + e.dir * Math.PI / 2 + Math.sign(want) * 0.5 * Math.min(1, Math.abs(want)); go(a, 1.9 * slow); ps.lash = 0.4;
         if (e.t > e.dur) { e.t = 0; if (dist < 2.0) { e.state = 'windup'; e.atk = { k: 'snap', wind: 0.55 }; } else if (dist < 6.5) { e.state = 'windup'; e.atk = { k: 'spring', wind: 0.85 }; } else e.state = 'emerge'; } break; }
@@ -744,9 +770,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (e.atk.k === 'spring') { ps.crouch = u; ps.lash = 1; ps.ears = 0.6 * u; } else { ps.crouch = 0.35 * u; ps.ears = u; ps.jaw = 0.4 * u; ps.hurt = -0.6 * u; } // a spring: down low, tail thrashing. A snap: ears back, lips drawn
         if (e.t >= e.atk.wind) { e.state = e.atk.k === 'spring' ? 'spring' : 'snap'; e.t = 0; e.hitDone = false; sfx('grunt'); } break; }
       case 'spring': e.t += dt; go(e.ang, e.t < 0.32 ? 12 : 3); ps.lunge = 1; ps.jaw = 1; mv = 0.4;
-        if (!e.hitDone && dist < 1.0) { e.hitDone = true; hurtPlayer(16, e.x, e.z, e, { kb: 5 }); }
+        if (!e.hitDone && dist < 1.0) { e.hitDone = true; hurtPlayer(Math.round(16 * e.dmg), e.x, e.z, e, { kb: 5 }); }
         if (e.t > 0.4) { e.state = 'recover'; e.t = 0; e.dur = 1.1; } break;
-      case 'snap': e.t += dt; ps.lunge = 0.5; ps.jaw = 1; if (e.t > 0.06 && !e.hitDone) { e.hitDone = true; hitPlayerShape(e, { t: 'cone', r: 1.6, a: 1.4 }, 11); } if (e.t > 0.25) { e.state = 'recover'; e.t = 0; e.dur = 0.8; } break;
+      case 'snap': e.t += dt; ps.lunge = 0.5; ps.jaw = 1; if (e.t > 0.06 && !e.hitDone) { e.hitDone = true; hitPlayerShape(e, { t: 'cone', r: 1.6 * (e.dmg > 1 ? 1.3 : 1), a: 1.4 }, Math.round(11 * e.dmg)); } if (e.t > 0.25) { e.state = 'recover'; e.t = 0; e.dur = 0.8; } break;
       case 'recover': e.t += dt; ps.shake = e.t < 0.6 ? 1 : 0; ps.lash = 0.1; if (e.t > e.dur) { e.state = 'circle'; e.t = 0; e.dur = 0.8 + Math.random() * 1.4; e.dir *= -1; } break;
       case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); if (e.t > 0.4) { e.state = 'circle'; e.t = 0; e.dur = 0.6 + Math.random(); e.dir *= -1; } break;
     }
@@ -757,7 +783,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
 
 
   G.start = save => {
-    G.stop(); clearLoot(); resetNodes(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
+    G.stop(); dropRegion(); clearLoot(); resetNodes(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
@@ -783,7 +809,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.town = town; G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox };
+  G.town = town; G.region = () => region; G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }
