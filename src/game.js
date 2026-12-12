@@ -632,27 +632,42 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   };
 
   // ---------- the town's people and animals
-  const homeSpot = () => G.save.home === 'town' ? { x: town.bed[0], z: town.bed[1] + 0.5, lv: 1 } : { ...TOWN_SPAWN, lv: 0 }; // a new arrival steps down from the carriage; after that, the bed last slept in
+  const homeSpot = () => G.save.home === 'town' ? { x: town.bed[0], z: town.bed[1] - 0.6, lv: 1 } : { ...TOWN_SPAWN, lv: 0 }; // a new arrival steps down from the carriage; after that, the bed last slept in
   const bedNear = () => P.lv === 1 && Math.hypot(P.x - town.bed[0], P.z - town.bed[1]) < 1.7;
-  // Buildings: step through a doorway and the outside of that building is put away so the room can be seen. Stairs and
-  // cellar hatches are walked on to; each floor has its own walls (see world.resolve).
-  let inside = null, armed = true; G.baseY = 0; G.indoor = false;
-  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = lv > 0 ? town.FLOOR : 0; G.focus.x = x; G.focus.z = z; armed = false; }
-  function updateBuildings(dt) {
-    let B = null; for (const b of town.buildings) if (Math.abs(P.x - b.x) < b.hw && Math.abs(P.z - b.z) < b.hd) { B = b; break; }
-    if (!B && P.lv) P.lv = 0; // (never outdoors on another floor)
-    if (B) { let near = false; for (const l of B.links) for (const [from, to] of [[l.a, l.b], [l.b, l.a]]) if (from[2] === P.lv) { const d = Math.hypot(P.x - from[0], P.z - from[1]); if (d < 1.1) near = true; if (armed && d < 0.6 && !P.act) { P.x = to[0]; P.z = to[1]; P.lv = to[2]; armed = false; sfx('ui'); near = true; break; } } if (!near) armed = true; }
-    // The building you are in keeps standing. Its roof (and any storey above you) is seen through, and so is whichever
-    // wall stands between you and the camera; all of it eases in and out.
-    const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), FACE = { s: cc, n: -cc, e: cs, w: -cs }, k = Math.min(1, dt * 7);
-    for (const b of town.buildings) {
-      const on = b === B; b.fade = b.fade || { top: 1, n: 1, s: 1, e: 1, w: 1 };
-      for (const p in b.fade) { const want = !on ? 1 : p === 'top' ? 0 : FACE[p] > 0.25 ? 0.16 : 1, was = b.fade[p], a = Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a !== was || b.fade.init !== 1) { b.fade[p] = a; const grp = b.parts[p]; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; } } }
-      b.fade.init = 1;
-      b.floors[0].visible = !(on && P.lv < 0); if (b.floors[1]) b.floors[1].visible = on && P.lv === 1; if (b.floors[-1]) b.floors[-1].visible = on && P.lv === -1;
+  // Buildings are part of the world: walk in at the door, up and down the stairs, and out again. Nothing is swapped.
+  // All that changes is what is seen through: whatever is above the hero's head in the building he is in, and the wall
+  // between him and the camera. The ground has a pit cut in it under a building with a cellar.
+  G.baseY = 0; G.indoor = false;
+  const at = (x, z) => town.buildings.find(b => Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd) || null;
+  const lvY = (b, lv) => !b ? 0 : lv === 1 ? b.up : lv === -1 ? -b.dn : 0;
+  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = lvY(at(x, z), lv); G.focus.x = x; G.focus.z = z; }
+  // The height of the floor under the hero. On a flight of stairs he is between two floors (P.lv is the half), and comes off at whichever end he leaves by.
+  function floorY(B) {
+    if (!B) { P.lv = 0; return 0; }
+    for (const r of B.ramps) {
+      const inR = P.x >= r.x0 && P.x <= r.x1 && P.z >= r.z0 && P.z <= r.z1, t = Math.max(0, Math.min(1, ((r.ax === 'x' ? P.x : P.z) - r.from) / (r.to - r.from)));
+      if (P.lv === r.mid) { if (inR) return r.y0 + t * (r.y1 - r.y0); P.lv = t < 0.5 ? r.a : r.b; }
+      else if (inR && (P.lv === r.a || P.lv === r.b)) { P.lv = r.mid; return r.y0 + t * (r.y1 - r.y0); }
     }
-    for (const n of npcs) { if (n.B === undefined) n.B = town.buildings.find(b => Math.abs(n.x - b.x) < b.hw && Math.abs(n.z - b.z) < b.hd) || null; if (n.B) n.ch.root.visible = !(n.B === B && P.lv !== 0); } // those indoors are not seen from another floor
-    inside = B; G.indoor = !!B; const want = P.lv > 0 ? town.FLOOR : 0; G.baseY += (want - G.baseY) * Math.min(1, dt * 9);
+    return lvY(B, P.lv);
+  }
+  const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; town.ground.material.clippingPlanes = pit; town.ground.material.clipIntersection = true;
+  const FADES = ['top', 'n', 's', 'e', 'w', 'un', 'us', 'ue', 'uw', 'f0', 'f1'];
+  function updateBuildings(dt) {
+    const B = at(P.x, P.z), y = floorY(B); G.baseY += (y - G.baseY) * Math.min(1, dt * 18); G.indoor = !!B;
+    { let nb = null, nd = 1e9; for (const b of town.buildings) if (b.dn) { const q = Math.hypot(P.x - b.x, P.z - b.z); if (q < nd) { nd = q; nb = b; } } if (nb && nb !== pitB) { pitB = nb; pit[0].constant = nb.x - nb.rw; pit[1].constant = -(nb.x + nb.rw); pit[2].constant = nb.z - nb.rd; pit[3].constant = -(nb.z + nb.rd); } } // the pit is under the nearest cellar
+    const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), FACE = { s: cc, n: -cc, e: cs, w: -cs }, k = Math.min(1, dt * 8);
+    for (const b of town.buildings) {
+      const on = b === B, hi = on && b.up && G.baseY > b.up - 1.5, low = on && G.baseY < -1.0; b.fade = b.fade || {};
+      for (const p of FADES) {
+        const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
+        const near = FACE[p[p.length - 1]] > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
+        const want = !on ? 1 : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
+        const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a === was) continue;
+        b.fade[p] = a; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
+      }
+    }
+    for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.5; } // those indoors go with their floor
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
   const PLACES = [{ id: 'town', n: 'The farm town', x: 0, z: 123.4, mp: 30 }];
@@ -809,7 +824,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.town = town; G.region = () => region; G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox };
+  G.town = town; G.region = () => region; G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox, place };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }

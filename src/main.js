@@ -19,7 +19,7 @@ const canvas = $('#c');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch || devicePixelRatio < 2.5, powerPreference: 'high-performance' }); }
 catch (e) { $('#loadtxt').textContent = 'This device could not start 3D graphics (WebGL). Try another browser.'; throw e; }
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.localClippingEnabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.5, 140);
 $('#loadbar').style.width = '35%';
 const world = buildWorld(scene);

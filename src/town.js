@@ -25,7 +25,7 @@ const C = { plaster: '#d9cdb4', plaster2: '#cfc0a2', timber: '#4f3826', stone: '
 // corner posts, always solid), and the top (roof, gables, any upper storey, chimney). The walls are real walls round a real room.
 function house(o) {
   const { x, z, w, d, h = 2.6, roof = C.thatch, rise = 1.7, wall = C.plaster, door = 0, wins = [], chimney = 1, upper = 0 } = o;
-  const P = {}; for (const k of ['n', 's', 'e', 'w', 'frame', 'top']) { P[k] = new THREE.Group(); P[k].position.set(x, 0, z); }
+  const P = {}; for (const k of ['n', 's', 'e', 'w', 'frame', 'top', ...(upper ? ['un', 'us', 'ue', 'uw'] : [])]) { P[k] = new THREE.Group(); P[k].position.set(x, 0, z); }
   const T = mat(C.timber), W = mat(wall), top = 0.45 + h + upper, S = mat(C.stone), wy = 0.5 + (h - 0.05) / 2, wh = h - 0.05;
   // footing: a ring of stone, open at the doorway
   put(P.frame, lump(box(w + 0.16, 0.5, 0.4), 0.012, 3), S, 0, 0.25, -d / 2 + 0.12); for (const s of [1, -1]) put(P.frame, lump(box(0.4, 0.5, d + 0.16), 0.012, 3), S, s * (w / 2 - 0.12), 0.25, 0);
@@ -42,7 +42,12 @@ function house(o) {
   put(P.frame, lump(box(1.3, 0.1, 0.6), 0.02, 4), mat(C.stone2), door, 0.05, dz + 0.3);
   // the top
   const g = P.top;
-  if (upper) { put(g, box(w + 0.5, upper, d + 0.5), mat(C.plaster2), 0, 0.45 + h + upper / 2, 0); put(g, box(w + 0.56, 0.16, d + 0.56), T, 0, 0.45 + h, 0); for (let i = 0; i <= 5; i++) put(g, box(0.14, upper, 0.1), T, -w / 2 - 0.2 + i * (w + 0.4) / 5, 0.45 + h + upper / 2, d / 2 + 0.26); } // a jettied upper floor
+  if (upper) { // a jettied upper storey: four more walls, standing on a ring of beams
+    const U = mat(C.plaster2), uy = 0.45 + h + upper / 2, W2 = w + 0.5, D2 = d + 0.5;
+    put(P.un, box(W2, upper, 0.3), U, 0, uy, -D2 / 2 + 0.15); put(P.us, box(W2, upper, 0.3), U, 0, uy, D2 / 2 - 0.15); put(P.ue, box(0.3, upper, D2 - 0.6), U, W2 / 2 - 0.15, uy, 0); put(P.uw, box(0.3, upper, D2 - 0.6), U, -W2 / 2 + 0.15, uy, 0);
+    for (const [k, sz] of [['us', 1], ['un', -1]]) { put(P[k], box(W2 + 0.06, 0.16, 0.34), T, 0, 0.45 + h, sz * (D2 / 2 - 0.14)); for (let i = 0; i <= 5; i++) put(P[k], box(0.14, upper, 0.1), T, -w / 2 - 0.2 + i * (w + 0.4) / 5, uy, sz * (D2 / 2 + 0.01)); }
+    for (const [k, sx] of [['ue', 1], ['uw', -1]]) { put(P[k], box(0.34, 0.16, D2 + 0.06), T, sx * (W2 / 2 - 0.14), 0.45 + h, 0); for (let i = 0; i <= 3; i++) put(P[k], box(0.1, upper, 0.14), T, sx * (W2 / 2 + 0.01), uy, -d / 2 - 0.2 + i * (d + 0.4) / 3); }
+  }
   const hw = w / 2 + 0.45, len = Math.hypot(hw, rise) + 0.25, ang = Math.atan2(rise, hw), R = mat(roof), R2 = mat(roof === C.thatch ? '#a58947' : roof === C.tile ? '#7a3f2e' : '#525863');
   for (const s of [1, -1]) { const sl = put(g, box(len, 0.16, d + 0.9), R, s * (hw / 2 - 0.06), top + rise / 2 + 0.02, 0, 0, 0, -s * ang); for (let i = 1; i < 4; i++) put(sl, box(len * 0.98, 0.03, 0.05), R2, 0, 0.09, -(d + 0.9) / 2 + i * (d + 0.9) / 4); for (let i = 0; i < 5; i++) put(sl, box(0.05, 0.035, d + 0.86), R2, -len / 2 + 0.2 + i * (len - 0.3) / 4, 0.09, 0); } // courses and battens
   put(g, box(0.22, 0.2, d + 1.0), R2, 0, top + rise + 0.06, 0);
@@ -50,7 +55,7 @@ function house(o) {
   for (const sz of [1, -1]) { put(g, new THREE.ShapeGeometry(gable), mat(C.plaster2), 0, top, sz * (d / 2 + (upper ? 0.25 : 0))); put(g, box(0.14, rise * 0.8, 0.08), T, 0, top + rise * 0.4, sz * (d / 2 + (upper ? 0.27 : 0.02))); put(g, box(w * 0.5, 0.12, 0.08), T, 0, top + rise * 0.38, sz * (d / 2 + (upper ? 0.27 : 0.02))); }
   // windows: [x offset, side] where side is 's' south, 'e' east, 'w' west, 'u' upper south
   for (const [wx, side = 's'] of wins) {
-    const wg = side === 's' || side === 'u' ? grp(side === 'u' ? g : P.s, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(P[side], side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
+    const wg = side === 's' || side === 'u' ? grp(side === 'u' ? P.us : P.s, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(P[side], side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
     put(wg, box(0.8, 0.9, 0.08), T); put(wg, box(0.64, 0.74, 0.06), mat(C.glass, '#3a2f1a'), 0, 0, 0.03); put(wg, box(0.04, 0.74, 0.04), T, 0, 0, 0.06); put(wg, box(0.64, 0.04, 0.04), T, 0, 0, 0.06);
     put(wg, box(0.92, 0.07, 0.16), T, 0, -0.48, 0.05); for (const s of [1, -1]) put(wg, box(0.34, 0.86, 0.04), mat(o.shutter || '#4d6b52'), s * 0.6, 0, 0.04, 0, s * 0.25, 0);
   }
@@ -177,37 +182,46 @@ function tableSet(g, x, z, ry = 0, n = 3) { const t = tableModel().g; t.position
 function shelves(g, x, z, ry = 0) { const s = shelfModel().g; s.position.set(x, 0, z); s.rotation.y = ry; g.add(s); for (let i = 0; i < 7; i++) put(s, i % 3 ? cyl(0.07, 0.08, 0.2, 7) : box(0.2, 0.16, 0.16), mat(['#9a6a3a', '#5f7f8f', '#c9b27a', '#7a4a3a'][i % 4]), -0.45 + (i % 4) * 0.3, [0.45, 0.95, 1.45][i % 3] + 0.1, 0); }
 function chestBox(g, x, z, ry = 0) { const c = chestModel().g; c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.8); g.add(c); }
 const FURNISH = {
-  inn(g, R, X, Z) { counter(g, X(-R.hw + 1.7), Z(-0.2), 3.0, Math.PI / 2); kegs(g, X(-R.hw + 0.5), Z(1.9), Math.PI / 2); shelves(g, X(-R.hw + 0.25), Z(-1.9), Math.PI / 2); hearth(g, X(0.2), Z(-R.hd + 0.35)); tableSet(g, X(0.6), Z(0.4), 0, 4); tableSet(g, X(2.9), Z(1.3), 0.4, 3); rug(g, X(0.2), Z(-1.3), 2.2, 1.2); for (let i = 0; i < 3; i++) put(g, cyl(0.06, 0.05, 0.14, 8), mat(C.cream), X(-R.hw + 1.7), 1.08, Z(-1 + i * 0.7)); },
-  innup(g, R, X, Z) { for (let i = 0; i < 4; i++) { bed(g, X(-R.hw + 0.8 + i * 1.5), Z(-R.hd + 1.2), 0, ['#8c3b2c', '#3f5f8a', '#4d6b52', '#8a6a3c'][i]); chestBox(g, X(-R.hw + 0.8 + i * 1.5), Z(-R.hd + 2.7), Math.PI); } rug(g, X(-0.5), Z(1.4), 3.4, 1.4, '#3f5f8a'); tableSet(g, X(2.6), Z(1.6), 0, 2); },
+  inn(g, R, X, Z) { counter(g, X(-R.hw + 2.3), Z(-0.2), 3.0, Math.PI / 2); kegs(g, X(-1.4), Z(R.hd - 0.35), Math.PI); shelves(g, X(-1.9), Z(-R.hd + 0.25)); hearth(g, X(R.hw - 0.35), Z(0.9), -Math.PI / 2); tableSet(g, X(0.4), Z(0.3), 0, 4); tableSet(g, X(2.3), Z(-0.6), 0, 2); rug(g, X(2.3), Z(1.2), 1.2, 1.6); for (let i = 0; i < 3; i++) put(g, cyl(0.06, 0.05, 0.14, 8), mat(C.cream), X(-R.hw + 2.3), 1.08, Z(-1 + i * 0.7)); },
+  innup(g, R, X, Z) { for (let i = 0; i < 4; i++) { bed(g, X(-R.hw + 0.8 + i * 1.5), Z(R.hd - 1.2), Math.PI, ['#8c3b2c', '#3f5f8a', '#4d6b52', '#8a6a3c'][i]); chestBox(g, X(-R.hw + 0.8 + i * 1.5), Z(R.hd - 2.7), 0); } rug(g, X(-2.2), Z(-1.5), 3.0, 1.2, '#3f5f8a'); tableSet(g, X(3.0), Z(1.5), 0, 2); },
   cellar(g, R, X, Z) { for (let i = 0; i < Math.floor(R.w / 0.9) - 1; i++) barrel(g, X(-R.hw + 0.6 + i * 0.9), Z(R.hd - 0.5), 0.95 + 0.1 * Math.sin(i * 3)); kegs(g, X(R.hw - 0.5), Z(0.2), -Math.PI / 2); crate(g, X(0.3), Z(-R.hd + 0.5), 0.7, 0.2); crate(g, X(1.1), Z(-R.hd + 0.45), 0.55, -0.3); crate(g, X(0.5), Z(0.3), 0.6, 0.7); sack(g, X(-0.8), Z(0.6)); sack(g, X(-1.2), Z(0.9), 0.85); },
-  store(g, R, X, Z) { counter(g, X(-0.2), Z(-0.5), R.w - 3.2); shelves(g, X(0.3), Z(-R.hd + 0.25)); shelves(g, X(1.8), Z(-R.hd + 0.25)); sack(g, X(R.hw - 0.5), Z(R.hd - 0.5)); sack(g, X(R.hw - 1.1), Z(R.hd - 0.45), 0.85); crate(g, X(-R.hw + 0.5), Z(R.hd - 0.5), 0.7, 0.2); crate(g, X(-R.hw + 0.55), Z(R.hd - 1.3), 0.55, 0.5); barrel(g, X(R.hw - 0.5), Z(0.8)); for (let i = 0; i < 4; i++) put(g, i % 2 ? cyl(0.08, 0.09, 0.2, 7) : box(0.22, 0.14, 0.18), mat(['#9a6a3a', '#5f7f8f', '#c9b27a', '#7a4a3a'][i]), X(-1.4 + i * 0.7), 1.1, Z(-0.5)); },
+  store(g, R, X, Z) { counter(g, X(0.2), Z(-0.5), R.w - 4.0); shelves(g, X(0.3), Z(-R.hd + 0.25)); shelves(g, X(1.8), Z(-R.hd + 0.25)); sack(g, X(R.hw - 0.5), Z(R.hd - 0.5)); sack(g, X(R.hw - 1.1), Z(R.hd - 0.45), 0.85); crate(g, X(0.6), Z(R.hd - 0.5), 0.7, 0.2); crate(g, X(1.4), Z(R.hd - 0.55), 0.55, 0.5); barrel(g, X(R.hw - 0.5), Z(0.8)); for (let i = 0; i < 4; i++) put(g, i % 2 ? cyl(0.08, 0.09, 0.2, 7) : box(0.22, 0.14, 0.18), mat(['#9a6a3a', '#5f7f8f', '#c9b27a', '#7a4a3a'][i]), X(-0.6 + i * 0.5), 1.1, Z(-0.5)); },
   home(g, R, X, Z) { bed(g, X(-R.hw + 0.7), Z(-R.hd + 1.2), 0, ['#8c3b2c', '#3f5f8a', '#4d6b52'][R.n % 3]); hearth(g, X(R.hw - 1.3), Z(-R.hd + 0.35)); tableSet(g, X(0.2), Z(0.7), 0.2 * R.n, 2); rug(g, X(0.6), Z(-0.8), 1.8, 1.1, ['#8c3b2c', '#4d6b52'][R.n % 2]); shelves(g, X(-R.hw + 0.22), Z(1.0), Math.PI / 2); chestBox(g, X(-R.hw + 0.6), Z(-R.hd + 2.6), Math.PI); sack(g, X(R.hw - 0.5), Z(R.hd - 0.5), 0.8); },
-  homeup(g, R, X, Z) { hearth(g, X(-R.hw + 0.35), Z(-0.6), Math.PI / 2); tableSet(g, X(0.3), Z(0.6), 0, 4); rug(g, X(0.3), Z(0.6), 2.4, 1.6); shelves(g, X(-0.8), Z(-R.hd + 0.25)); barrel(g, X(R.hw - 0.5), Z(R.hd - 0.5), 0.85); sack(g, X(-R.hw + 0.5), Z(R.hd - 0.5), 0.9); },
-  bedroom(g, R, X, Z) { bed(g, X(-R.hw + 0.8), Z(-R.hd + 1.2), 0, '#3f5f8a'); bed(g, X(-R.hw + 2.3), Z(-R.hd + 1.2), 0, '#8c3b2c'); chestBox(g, X(-R.hw + 0.6), Z(R.hd - 0.5), Math.PI); rug(g, X(0), Z(0.9), 2.2, 1.3, '#4d6b52'); shelves(g, X(-R.hw + 0.22), Z(0.6), Math.PI / 2); stool(g, X(1.2), Z(1.4)); },
-  hall(g, R, X, Z) { for (const s of [-0.75, 0.75]) { const t = tableModel().g; t.position.set(X(s - 0.3), 0, Z(0.3)); g.add(t); } for (let i = 0; i < 5; i++) { stool(g, X(-1.5 + i * 0.75), Z(1.05)); stool(g, X(-1.5 + i * 0.75), Z(-0.45)); } hearth(g, X(-R.hw + 0.35), Z(-0.8), Math.PI / 2); shelves(g, X(-0.6), Z(-R.hd + 0.25)); rug(g, X(-0.3), Z(0.3), 4, 2.2, '#4d6b52'); },
+  homeup(g, R, X, Z) { hearth(g, X(-R.hw + 0.35), Z(-0.6), Math.PI / 2); tableSet(g, X(0.3), Z(0.6), 0, 4); rug(g, X(0.3), Z(0.6), 2.4, 1.6); shelves(g, X(-R.hw + 0.8), Z(-R.hd + 0.25)); barrel(g, X(R.hw - 0.5), Z(R.hd - 0.5), 0.85); sack(g, X(-R.hw + 0.5), Z(R.hd - 0.5), 0.9); },
+  bedroom(g, R, X, Z) { bed(g, X(-R.hw + 0.8), Z(-R.hd + 1.2), 0, '#3f5f8a'); bed(g, X(-R.hw + 2.3), Z(R.hd - 1.2), Math.PI, '#8c3b2c'); chestBox(g, X(-R.hw + 0.6), Z(R.hd - 0.5), Math.PI); rug(g, X(0), Z(0.9), 2.2, 1.3, '#4d6b52'); shelves(g, X(-R.hw + 0.22), Z(0.6), Math.PI / 2); stool(g, X(1.2), Z(1.4)); },
+  hall(g, R, X, Z) { for (const s of [-0.75, 0.75]) { const t = tableModel().g; t.position.set(X(s - 0.3), 0, Z(0.3)); g.add(t); } for (let i = 0; i < 5; i++) { stool(g, X(-1.5 + i * 0.75), Z(1.05)); stool(g, X(-1.5 + i * 0.75), Z(-0.45)); } hearth(g, X(-R.hw + 0.35), Z(-0.8), Math.PI / 2); shelves(g, X(-R.hw + 0.9), Z(-R.hd + 0.25)); rug(g, X(-0.3), Z(0.3), 4, 2.2, '#4d6b52'); },
   study(g, R, X, Z) { const t = tableModel().g; t.position.set(X(-0.6), 0, Z(-0.2)); g.add(t); stool(g, X(-0.6), Z(-0.95)); for (let i = 0; i < 3; i++) put(g, box(0.3, 0.02, 0.4), mat(C.cream), X(-1.0 + i * 0.4), 0.8, Z(-0.2), 0, 0.3 * i, 0); shelves(g, X(-R.hw + 0.22), Z(-0.6), Math.PI / 2); shelves(g, X(-R.hw + 0.22), Z(1.0), Math.PI / 2); chestBox(g, X(0.8), Z(R.hd - 0.5), Math.PI); rug(g, X(-0.4), Z(0.9), 2.4, 1.2); },
   barn(g, R, X, Z) { for (let i = 0; i < 3; i++) { hay(g, X(-R.hw + 0.7), Z(-R.hd + 0.7 + i * 1.0), Math.PI / 2); if (i < 2) { const h = grp(g, X(-R.hw + 0.7), 0.9, Z(-R.hd + 1.2 + i)); hay(h, 0, 0, Math.PI / 2); } } for (let i = 0; i < 3; i++) { put(g, box(0.08, 1.0, 1.8), mat(C.wood2), X(R.hw - 1.9), 0.5, Z(-R.hd + 2.2 + i * 0.01) + 0); } for (let i = 0; i < 2; i++) { put(g, box(1.8, 0.9, 0.08), mat(C.wood), X(R.hw - 1.0), 0.45, Z(-0.2 + i * 1.9)); } put(g, box(0.08, 0.9, 1.9), mat(C.wood), X(R.hw - 1.9), 0.45, Z(0.75)); cart(g, X(0.2), Z(0.8), 0.4); sack(g, X(-R.hw + 0.6), Z(R.hd - 0.5)); sack(g, X(-R.hw + 1.2), Z(R.hd - 0.45), 0.85); put(g, cyl(0.02, 0.02, 1.5, 4), mat(C.wood), X(-1.4), 0.75, Z(R.hd - 0.2), 0.12); put(g, box(0.4, 0.03, 0.03), mat(C.iron), X(-1.4), 0.03, Z(R.hd - 0.28)); },
   loft(g, R, X, Z) { for (let i = 0; i < 6; i++) { const h = grp(g, 0, 0, 0); hay(h, X(-R.hw + 0.7 + (i % 3) * 1.0), Z(-R.hd + 0.7 + Math.floor(i / 3) * 1.1), i); } for (let i = 0; i < 5; i++) put(g, lump(new THREE.SphereGeometry(0.6 + 0.2 * Math.sin(i * 2), 8, 6), 0.2, 4), mat(C.hay), X(-1 + i * 0.9), 0.15, Z(R.hd - 0.8 - (i % 2) * 0.5)).scale.y = 0.5; crate(g, X(R.hw - 0.6), Z(R.hd - 0.6), 0.7, 0.3); },
   smithy(g, R, X, Z) { const t = tableModel().g; t.position.set(X(-0.6), 0, Z(-R.hd + 0.5)); g.add(t); for (let i = 0; i < 4; i++) put(g, box(0.05, 0.03, 0.5 + 0.1 * i), mat(i % 2 ? C.iron : '#b87a4a'), X(-1.2 + i * 0.35), 0.8, Z(-R.hd + 0.5), 0, 0.2 * i, 0); put(g, box(1.6, 0.06, 0.04), mat(C.wood2), X(R.hw - 0.05), 1.0, Z(0), 0, Math.PI / 2, 0); for (let i = 0; i < 5; i++) put(g, box(0.04, 0.5, 0.04), mat(C.iron), X(R.hw - 0.08), 0.75, Z(-0.6 + i * 0.3)); bed(g, X(-R.hw + 0.7), Z(R.hd - 1.2), Math.PI, '#5f6672'); barrel(g, X(R.hw - 0.5), Z(R.hd - 0.5)); crate(g, X(R.hw - 0.6), Z(-R.hd + 0.6), 0.7, 0.1); for (let i = 0; i < 3; i++) put(g, box(0.5, 0.1, 0.16), mat('#b87a4a'), X(R.hw - 0.6), 0.76 + i * 0.1, Z(-R.hd + 0.6), 0, i * 0.5, 0); rug(g, X(-0.2), Z(0.6), 1.8, 1.1, '#5f6672'); },
 };
-// One floor of a building, seen with the walls cut low. R: { cx, cz, w, d, kind, door, up, well, down, stairsNW, stone }
-function interior(root, cols, R) {
-  const { cx, cz, w, d } = R, hw = R.hw = w / 2, hd = R.hd = d / 2, H = 1.25, lv = R.lv || 0, wallM = mat(R.stone ? C.stone2 : C.plaster2), floorM = mat(R.stone ? '#6e6a66' : '#8a6a48'), line = mat(R.stone ? '#5a5653' : '#6f5338'), dark = mat('#17120e');
-  put(root, box(w, 0.1, d), floorM, cx, -0.05, cz); for (let x = -hw + 0.5; x < hw; x += 0.5) put(root, box(0.03, 0.012, d), line, cx + x, 0.004, cz); if (R.stone) for (let z = -hd + 0.6; z < hd; z += 0.6) put(root, box(w, 0.012, 0.03), line, cx, 0.004, cz + z);
-  const south = R.door != null ? [[(-hw - 0.2 + R.door - 0.55) / 2, hd + 0.1, R.door - 0.55 + hw + 0.2, 0.2], [(R.door + 0.55 + hw + 0.2) / 2, hd + 0.1, hw + 0.2 - R.door - 0.55, 0.2]] : [[0, hd + 0.1, w + 0.4, 0.2]]; // the south wall parts at the doorway
-  if (lv) for (const [x, z, ww, dd] of [[0, -hd - 0.1, w + 0.4, 0.2], ...south, [-hw - 0.1, 0, 0.2, d], [hw + 0.1, 0, 0.2, d]]) { put(root, R.stone ? lump(box(ww, H, dd), 0.01, 3) : box(ww, H, dd), wallM, cx + x, H / 2, cz + z); put(root, box(ww + 0.04, 0.1, dd + 0.04), mat(C.timber), cx + x, H, cz + z); }
-  const col = c => cols.push({ t: 'b', lv, ...c }), th = lv ? 3 : 0.4; // the ground floor's walls are the building's own, with the doorway left open; other floors are shut in
-  col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz - hd - th, z1: cz - hd }); col({ x0: cx - hw - th, x1: cx - hw, z0: cz - hd, z1: cz + hd }); col({ x0: cx + hw, x1: cx + hw + th, z0: cz - hd, z1: cz + hd });
-  if (R.door != null) { col({ x0: cx - hw - th, x1: cx + R.door - 0.55, z0: cz + hd, z1: cz + hd + th }); col({ x0: cx + R.door + 0.55, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th }); } else col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th });
-  if (R.door != null) { const dx = cx + R.door, dz = cz + hd; put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), dx, 0.011, dz - 0.35); R.doorSpot = [dx, dz - 0.9]; }
-  if (R.up || R.well) { // the stairs, in the north-east corner: going up from here, or coming up into this floor
-    const sx = cx + hw - 2.2, sz = cz - hd + 0.5;
-    if (R.up) { for (let i = 0; i < 7; i++) put(root, box(0.32, 0.17 * (i + 1), 0.9), mat(i % 2 ? C.wood : C.wood2), sx + 0.16 + i * 0.31, 0.085 * (i + 1), sz); put(root, box(2.2, 0.06, 0.06), mat(C.timber), sx + 1.1, 1.0, sz + 0.47, 0, 0, 0.5); }
-    else { put(root, box(2.2, 0.02, 0.9), dark, sx + 1.1, 0.011, sz); for (let i = 0; i < 3; i++) put(root, box(0.3, 0.02, 0.9), mat(C.wood2), sx + 0.15 + i * 0.3, 0.013 + 0, sz).material = mat(['#6a4e36', '#4a3626', '#2e2219'][i]); put(root, box(2.2, 0.06, 0.06), mat(C.timber), sx + 1.1, 0.9, sz + 0.5); for (let i = 0; i < 4; i++) put(root, box(0.06, 0.9, 0.06), mat(C.timber), sx + 0.7 + i * 0.5, 0.45, sz + 0.5); }
-    col({ x0: sx + (R.up ? 0.5 : 0.6), x1: cx + hw, z0: cz - hd, z1: sz + 0.55 }); R.stairSpot = [sx + 0.1, sz + 0.1];
+// A floor of boards (or flags), in pieces, so that it can have a stairwell cut in it. holes: [x0, x1, z0, z1] from the middle.
+function slab(root, m, line, cx, cz, hw, hd, holes, th, flags) {
+  const cut = (a, lim) => [...new Set(a.map(v => Math.max(-lim, Math.min(lim, v))))].sort((p, q) => p - q), xs = cut([-hw, hw, ...holes.flatMap(h => [h[0], h[1]])], hw), zs = cut([-hd, hd, ...holes.flatMap(h => [h[2], h[3]])], hd);
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (holes.some(h => mx > h[0] && mx < h[1] && mz > h[2] && mz < h[3])) continue;
+    put(root, box(x1 - x0, th, z1 - z0), m, cx + mx, -th / 2, cz + mz);
+    for (let x = Math.ceil((x0 + 0.01) * 2) / 2; x < x1; x += 0.5) put(root, box(0.03, 0.012, z1 - z0), line, cx + x, 0.004, cz + mz);
+    if (flags) for (let z = Math.ceil((z0 + 0.01) / 0.6) * 0.6; z < z1; z += 0.6) put(root, box(x1 - x0, 0.012, 0.03), line, cx + mx, 0.004, cz + z);
   }
-  if (R.down) { const hx = cx - hw + 0.9, hz = cz - hd + 0.9; put(root, box(1.1, 0.02, 1.1), dark, hx, 0.011, hz); for (const [a, b, c, e] of [[0, -0.58, 1.26, 0.08], [0, 0.58, 1.26, 0.08], [-0.58, 0, 0.08, 1.1], [0.58, 0, 0.08, 1.1]]) put(root, box(c, 0.05, e), mat(C.timber), hx + a, 0.025, hz + b); put(root, box(1.1, 1.1, 0.06), mat(C.wood), hx, 0.6, cz - hd + 0.1, -0.12); for (const s of [-0.25, 0.25]) put(root, box(0.05, 0.5, 0.05), mat(C.wood2), hx + s, 0.2, hz + 0.3, 0.3); R.hatchSpot = [hx, hz]; }
-  if (R.stairsNW) { const sx = cx - hw + 2.2, sz = cz - hd + 0.5; for (let i = 0; i < 7; i++) put(root, lump(box(0.32, 0.17 * (i + 1), 0.9), 0.01, 5), mat(i % 2 ? C.stone : C.stone2), sx - 0.16 - i * 0.31, 0.085 * (i + 1), sz); col({ x0: cx - hw, x1: sx - 0.5, z0: cz - hd, z1: sz + 0.55 }); R.nwSpot = [sx - 0.1, sz + 0.1]; }
+}
+// A flight of stairs. It starts at (x, y, z) and climbs along the way it is turned; side: which side the handrail is on.
+function flight(root, x, y, z, ry, run, rise, side, stone) {
+  const g = grp(root, x, y, z, ry), n = Math.round(rise / 0.19), len = Math.hypot(run, rise), ang = Math.atan2(rise, run), T = mat(C.timber);
+  for (let i = 0; i < n; i++) { const sx = (i + 0.5) * run / n, sy = (i + 1) * rise / n; if (stone) put(g, lump(box(run / n + 0.01, sy, 1.16), 0.006, 5), mat(i % 2 ? C.stone : C.stone2), sx, sy / 2, 0); else put(g, box(run / n + 0.03, 0.06, 1.12), mat(i % 2 ? C.wood : C.wood2), sx, sy - 0.03, 0); if (i % 3 === 1) put(g, box(0.06, 0.95, 0.06), T, sx, sy + 0.47, side * 0.55); }
+  if (!stone) for (const s of [1, -1]) put(g, box(len, 0.24, 0.07), T, run / 2, rise / 2 - 0.1, s * 0.55, 0, 0, ang);
+  put(g, box(len, 0.07, 0.08), T, run / 2, rise / 2 + 0.98, side * 0.55, 0, 0, ang);
+}
+// A handrail on posts, from one point to another.
+function rail(root, x0, z0, x1, z1) { const len = Math.hypot(x1 - x0, z1 - z0), g = grp(root, (x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)), T = mat(C.timber); put(g, box(len, 0.07, 0.08), T, 0, 0.95, 0); for (let i = 0; i <= Math.round(len / 0.9); i++) put(g, box(0.06, 0.95, 0.06), T, -len / 2 + i * len / Math.round(len / 0.9), 0.47, 0); }
+// One floor of a building: its boards, its furniture and what stops you. R: { cx, cz, w, d, lv, kind, door, holes, pad, stone, wallH }
+function interior(root, cols, R) {
+  const { cx, cz, w, d } = R, hw = R.hw = w / 2, hd = R.hd = d / 2, lv = R.lv || 0, pad = R.pad || 0;
+  slab(root, mat(R.stone ? '#6e6a66' : '#8a6a48'), mat(R.stone ? '#5a5653' : '#6f5338'), cx, cz, hw + pad, hd + pad, R.holes || [], lv > 0 ? 0.14 : 0.1, R.stone);
+  if (R.stone) for (const [x, z, ww, dd] of [[0, -hd - 0.15, w + 0.6, 0.3], [0, hd + 0.15, w + 0.6, 0.3], [-hw - 0.15, 0, 0.3, d], [hw + 0.15, 0, 0.3, d]]) put(root, lump(box(ww, R.wallH, dd), 0.008, 3), mat(C.stone2), cx + x, R.wallH / 2, cz + z); // a cellar's walls
+  const col = c => cols.push({ t: 'b', lv, ...c }), th = lv ? 3 : 0.4; // each floor has its own walls to stop you; the ground floor's leave the doorway open
+  col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz - hd - th, z1: cz - hd }); col({ x0: cx - hw - th, x1: cx - hw, z0: cz - hd, z1: cz + hd }); col({ x0: cx + hw, x1: cx + hw + th, z0: cz - hd, z1: cz + hd });
+  if (R.door != null) { col({ x0: cx - hw - th, x1: cx + R.door - 0.55, z0: cz + hd, z1: cz + hd + th }); col({ x0: cx + R.door + 0.55, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th }); put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), cx + R.door, 0.011, cz + hd - 0.35); } else col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th });
   if (FURNISH[R.kind]) FURNISH[R.kind](root, R, x => cx + x, z => cz + z);
   return R;
 }
@@ -231,22 +245,39 @@ export function buildTown(scene, cols) {
   put(root, lump(new THREE.CircleGeometry(4.6, 22), 0.04, 2), mat(C.dirt), T.x, 0.014, T.z, -Math.PI / 2);
   for (let i = 0; i < 70; i++) { const x = -44 + (i * 37.7) % 88, z = 86 + (i * 53.3) % 68; put(root, lump(new THREE.DodecahedronGeometry(0.1 + 0.07 * Math.abs(Math.sin(i * 3)), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), x, 0.03, z).scale.y = 0.5; }
   // ---- buildings. Each is put up with its door path, and its floors are made at the same time.
-  // A building is real walls round real rooms. Its floors stand inside it where they belong: the ground floor at the
-  // door, an upper floor above, a cellar below. Only the roof, and whichever wall is between you and the camera, are seen through while you are inside. Stairs and
-  // hatches are places you walk on to. The cellar is drawn at ground height while you are in it.
-  const rooms = {}, buildings = []; let ri = 0;
+  // A building is real walls round real rooms, all of it standing where it is seen from outside: the ground floor at
+  // the door, an upper storey on top of the ground walls, a cellar dug under the floor. Stairs are real flights that
+  // you walk up and down (B.ramps); nothing is put anywhere else and nothing is swapped.
+  const rooms = {}, buildings = []; let ri = 0; const SW = 1.2, DN = 2.6;
   const build = (id, o, lane, kind, upKind, cellar, extra) => {
-    const P = house(o); if (extra) extra(P.s); const B = { id, x: o.x, z: o.z, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, parts: {}, floors: {}, links: [] }; buildings.push(B);
-    for (const k in P) { const m = B.parts[k] = bake(P[k], scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); } // each part has its own materials, so it can be seen through on its own
-    const dx = o.x + (o.door || 0), dz = o.z + o.d / 2; road(dx, dz + 0.1, dx, lane - 1.2, 1.5);
-    const floor = (lv, name, opts) => { const g = new THREE.Group(); g.position.y = lv > 0 ? FLOOR : 0; const R = rooms[name] = interior(g, cols, { cx: o.x, cz: o.z, w: o.w - 0.6, d: o.d - 0.6, n: ri++, lv, ...opts }); B.floors[lv] = bake(g, scene); B.floors[lv].visible = !lv; return R; };
-    const g0 = floor(0, id, { door: o.door || 0, kind, up: !!upKind, down: !!cellar });
-    if (upKind) { const u = floor(1, id + 'Up', { well: true, kind: upKind }); B.links.push({ a: [...g0.stairSpot, 0], b: [...u.stairSpot, 1] }); }
-    if (cellar) { const c = floor(-1, id + 'Cellar', { stone: true, stairsNW: true, kind: 'cellar' }); B.links.push({ a: [...g0.hatchSpot, 0], b: [...c.nwSpot, -1] }); }
+    const up = upKind ? 0.45 + (o.h || 2.6) : 0, w = o.w - 0.6, d = o.d - 0.6, hw = w / 2, hd = d / 2, cx = o.x, cz = o.z;
+    const P = house(o); if (extra) extra(P.s); const B = { id, x: cx, z: cz, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, rw: hw, rd: hd, up, dn: cellar ? DN : 0, parts: {}, floors: {}, ramps: [] }; buildings.push(B);
+    const own = g => { const m = bake(g, scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); return m; }; // its own materials, so that it can be seen through on its own
+    for (const k in P) B.parts[k] = own(P[k]);
+    const dx = cx + (o.door || 0), dz = cz + o.d / 2; road(dx, dz + 0.1, dx, lane - 1.2, 1.5);
+    const floor = (lv, name, y, opts) => { const g = new THREE.Group(); g.position.y = y; rooms[name] = interior(g, cols, { cx, cz, w, d, n: ri++, lv, ...opts }); return g; };
+    const colL = (lvs, c) => { for (const lv of lvs) cols.push({ t: 'b', lv, ...c }); };
+    const zn = cz - hd, xw = cx - hw, run = Math.min(4, up * 1.15), xt = cx + hw - 1.0, xb = xt - run, zb = zn + 1.0, zt = zb + 3.0; // the stairs up run east along the north wall; the cellar stairs run north down the west wall
+    const g0 = floor(0, id, 0, { door: o.door || 0, kind, holes: cellar ? [[-hw, -hw + SW, zb - cz, zt - cz]] : [] });
+    if (up) {
+      flight(g0, xb, 0, zn + SW / 2, 0, run, up, 1);
+      colL([0, 0.5, 1], { x0: xb, x1: xt, z0: zn + SW, z1: zn + SW + 0.3 }); colL([0], { x0: xt, x1: xt + 0.3, z0: zn, z1: zn + SW }); colL([1], { x0: xb - 0.3, x1: xb, z0: zn, z1: zn + SW }); colL([0.5], { x0: xb - 1, x1: xt + 1, z0: zn - 3, z1: zn });
+      B.ramps.push({ x0: xb, x1: xt, z0: zn, z1: zn + SW, ax: 'x', from: xb, to: xt, y0: 0, y1: up, a: 0, b: 1, mid: 0.5 });
+      const g1 = floor(1, id + 'Up', up, { kind: upKind, pad: 0.25, holes: [[xb - cx, xt - cx, -hd - 0.3, -hd + SW]] }); rail(g1, xb, zn + SW + 0.06, xt, zn + SW + 0.06); rail(g1, xb - 0.04, zn, xb - 0.04, zn + SW + 0.06);
+      B.floors[1] = own(g1);
+    }
+    if (cellar) {
+      const gc = floor(-1, id + 'Cellar', -DN, { stone: true, kind: 'cellar', wallH: DN }); flight(gc, xw + SW / 2, 0, zb, -Math.PI / 2, 3.0, DN, -1, true);
+      colL([0, -0.5, -1], { x0: xw + SW, x1: xw + SW + 0.3, z0: zb, z1: zt }); colL([0], { x0: xw, x1: xw + SW, z0: zb - 0.3, z1: zb }); colL([-1], { x0: xw, x1: xw + SW, z0: zt, z1: zt + 0.3 }); colL([-0.5], { x0: xw - 3, x1: xw, z0: zb - 1, z1: zt + 1 });
+      B.ramps.push({ x0: xw, x1: xw + SW, z0: zb, z1: zt, ax: 'z', from: zt, to: zb, y0: 0, y1: -DN, a: 0, b: -1, mid: -0.5 });
+      rail(g0, xw + SW + 0.06, zb, xw + SW + 0.06, zt); rail(g0, xw, zb - 0.04, xw + SW + 0.06, zb - 0.04);
+      B.floors[-1] = bake(gc, scene);
+    }
+    B.floors[0] = own(g0);
   };
   // the high street, north side
-  build('hall', { x: -24, z: 113, w: 7, d: 5.6, h: 2.8, upper: 1.7, roof: C.slate, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1, shutter: '#5a5f7a' }, HIGH, 'hall', 'study');
-  build('inn', { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 1.9, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u'], [0, 'e']], chimney: -1 }, HIGH, 'inn', 'innup', true, sh => { sign(sh, -6.0, 3.4, 115.75, mugIcon); put(sh, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); });
+  build('hall', { x: -24, z: 113, w: 7, d: 5.6, h: 2.8, upper: 2.3, roof: C.slate, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1, shutter: '#5a5f7a' }, HIGH, 'hall', 'study');
+  build('inn', { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 2.4, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u']], chimney: -1 }, HIGH, 'inn', 'innup', true, sh => { sign(sh, -6.0, 3.4, 115.75, mugIcon); put(sh, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); });
   put(root, box(4.4, 0.14, 1.5), mat(C.wood2), -11.6, 0.3, 116.6); for (const s of [-2.05, 2.05]) put(root, box(0.14, 2.3, 0.14), mat(C.timber), -11.6 + s, 1.45, 117.2); rect(-13.8, -9.4, 115.9, 117.3); // its porch
   build('store', { x: 9.5, z: 113, w: 7, d: 5.6, roof: C.slate, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1, shutter: '#7a4a3a' }, HIGH, 'store', null, true, sh => sign(sh, 6.2, 3.0, 115.85, sackIcon));
   const aw = put(root, box(3.2, 0.06, 1.5), mat(C.cloth), 10.9, 2.35, 116.5, 0.32); for (let i = 0; i < 4; i++) put(aw, box(0.4, 0.01, 1.5), mat(C.cream), -1.2 + i * 0.8, 0.035, 0); for (const s of [-1.5, 1.5]) put(root, cyl(0.04, 0.04, 2.1, 5), mat(C.timber), 10.9 + s, 1.05, 117.15);
@@ -255,14 +286,14 @@ export function buildTown(scene, cols) {
   for (const [px, pz] of [[25.7, 110.8], [29.7, 110.8], [25.7, 115.6], [29.7, 115.6]]) put(root, box(0.16, 2.5, 0.16), mat(C.timber), px, 1.25, pz); for (const pz of [110.8, 115.6]) put(root, box(4.2, 0.14, 0.14), mat(C.timber), 27.7, 2.5, pz); for (const px of [25.7, 29.7]) put(root, box(0.14, 0.14, 5.0), mat(C.timber), px, 2.5, 113.2); // an open frame: the work can be seen put(root, lump(box(4.2, 0.03, 5), 0.02, 3), mat('#6e665c'), 27.7, 0.015, 113.2); barrel(root, 29.2, 111.4, 0.9); circle(29.2, 111.4, 0.4); road(27.6, 115.8, 27.6, HIGH - 1.2, 1.5); // the forge, open at the side of the smithy
   // the south lane, north side
   build('cottage1', { x: -34, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.thatch, rise: 1.6, door: -1.0, wins: [[1.1]], chimney: 1, shutter: '#5a5f7a' }, SOUTH, 'home');
-  build('farmhouse', { x: -20, z: 131.9, w: 6.6, d: 5.2, roof: C.thatch, rise: 1.9, door: 1.4, wins: [[-1.4], [0, 'w']], chimney: -1 }, SOUTH, 'homeup', 'bedroom');
+  build('farmhouse', { x: -20, z: 131.9, w: 6.6, d: 5.2, upper: 2.2, roof: C.thatch, rise: 1.9, door: 1.4, wins: [[-1.4], [0, 'w'], [-1.6, 'u'], [1.6, 'u']], chimney: -1 }, SOUTH, 'homeup', 'bedroom');
   build('cottage2', { x: -6.5, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.tile, rise: 1.6, door: 1.0, wins: [[-1.1]], chimney: -1, shutter: '#7a4a3a' }, SOUTH, 'home');
-  build('barn', { x: 14, z: 131.4, w: 8.4, d: 6.2, h: 3.4, roof: C.tile, rise: 2.4, wall: '#8c4a3a', door: 0, wins: [], chimney: 0 }, SOUTH, 'barn', 'loft', false, sh => { for (const s of [-1.15, 1.15]) { put(sh, box(0.9, 2.7, 0.1), mat(C.wood2), 14 + s, 1.8, 134.54); put(sh, box(0.1, 2.75, 0.04), mat(C.cream), 14 + s, 1.8, 134.6, 0, 0, s > 0 ? 0.3 : -0.3); for (const y of [0.6, 3.0]) put(sh, box(0.9, 0.1, 0.04), mat(C.cream), 14 + s, y, 134.6); } put(sh, box(1.0, 0.8, 0.1), mat('#2a1f18'), 14, 4.6, 134.54); }); // great doors, standing apart, and a loft hatch
+  build('barn', { x: 14, z: 131.4, w: 8.4, d: 6.2, h: 3.4, roof: C.tile, rise: 2.4, wall: '#8c4a3a', door: 0, wins: [], chimney: 0 }, SOUTH, 'barn', null, false, sh => { for (const s of [-1.15, 1.15]) { put(sh, box(0.9, 2.7, 0.1), mat(C.wood2), 14 + s, 1.8, 134.54); put(sh, box(0.1, 2.75, 0.04), mat(C.cream), 14 + s, 1.8, 134.6, 0, 0, s > 0 ? 0.3 : -0.3); for (const y of [0.6, 3.0]) put(sh, box(0.9, 0.1, 0.04), mat(C.cream), 14 + s, y, 134.6); } put(sh, box(1.0, 0.8, 0.1), mat('#2a1f18'), 14, 4.6, 134.54); }); // great doors, standing apart, and a loft hatch
   hay(root, 19.4, 134.9, 0.3); hay(root, 19.6, 136.0, 1.2); hay(root, 8.6, 135.0, 1.6); circle(19.5, 135.4, 0.9); circle(8.6, 135.0, 0.6);
   build('cottage3', { x: 30, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.thatch, rise: 1.6, door: -1.0, wins: [[1.1]], chimney: 1, shutter: '#4d6b52' }, SOUTH, 'home');
   // the north lane, north side
   [[-30, C.thatch, 1.0, '#4d6b52'], [-17, C.tile, -1.0, '#5a5f7a'], [-6.5, C.thatch, 1.0, '#7a4a3a'], [8, C.slate, -1.0, '#4d6b52']].forEach(([x, roof, door, shutter], i) => build('cottage' + (4 + i), { x, z: 95.6, w: 5.6, d: 4.6, h: 2.4, roof, rise: 1.6, door, wins: [[-door * 1.1]], chimney: door > 0 ? -1 : 1, shutter }, NORTH, 'home'));
-  build('house', { x: 21, z: 95.3, w: 6.4, d: 5.2, h: 2.6, upper: 1.7, roof: C.tile, rise: 1.9, door: 1.2, wins: [[-1.4], [-1.6, 'u'], [1.6, 'u']], chimney: -1, shutter: '#7a4a3a' }, NORTH, 'homeup', 'bedroom');
+  build('house', { x: 21, z: 95.3, w: 6.4, d: 5.2, h: 2.6, upper: 2.3, roof: C.tile, rise: 1.9, door: 1.2, wins: [[-1.4], [-1.6, 'u'], [1.6, 'u']], chimney: -1, shutter: '#7a4a3a' }, NORTH, 'homeup', 'bedroom');
   // ---- the square and the streets
   well(root); circle(T.x, T.z, 1.15); noticeBoard(root, -3.6, 116.9, 0.5); circle(-3.6, 116.9, 0.7);
   stall(root, -5.2, 124.6, C.cloth, ['#d8483c', '#e8a040', '#7fae3a']); rect(-6.5, -3.9, 124.0, 125.2); stall(root, 5.2, 124.6, '#3f6f8a', ['#e8d9a8', '#b98a5a', '#ece4d2']); rect(3.9, 6.5, 124.0, 125.2);
@@ -300,8 +331,8 @@ export function buildTown(scene, cols) {
     // where the working things, the townspeople and the animals go
     trees: [[-43, 105], [-41, 109], [-43.5, 112.5], [-41.2, 116]], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
     table: [10.9, 116.7], shelf: [-12.8, 116.55], chest: [14, 127.4], pool: [-43, 153.2], key: [-36.6, 149.2], hens: { x0: HX + 1.4, x1: HX + 3.7, z0: 131.5, z1: 133.9 }, hen: [HX + 4.2, 132.65], basket: [35.6, 113.3],
-    people: { greeter: [1.9, 122.2, -2.4], farmer: [-11.2, 135.4, 1.0], fisher: [34.2, 112.0, 0.9], innkeeper: [inn.cx - inn.hw + 0.8, inn.cz - 0.2, Math.PI / 2], miner: [42.2, 100.0, -0.7], shopkeeper: [store.cx - 0.2, store.cz - 1.3, 0], smith: [25.0, 117.0, 0.3] },
-    bed: [innUp.cx - innUp.hw + 1.55, innUp.cz - innUp.hd + 1.4], // upstairs at the inn
+    people: { greeter: [1.9, 122.2, -2.4], farmer: [-11.2, 135.4, 1.0], fisher: [34.2, 112.0, 0.9], innkeeper: [inn.cx - inn.hw + 1.75, inn.cz - 0.2, Math.PI / 2], miner: [42.2, 100.0, -0.7], shopkeeper: [store.cx - 0.2, store.cz - 1.3, 0], smith: [25.0, 117.0, 0.3] },
+    bed: [innUp.cx - innUp.hw + 1.55, innUp.cz + innUp.hd - 1.4], // upstairs at the inn
   };
 }
 
