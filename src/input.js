@@ -6,8 +6,8 @@ const $ = s => document.querySelector(s);
 // just above the dodge up and over to the edge of the screen, ending in the ultimate. The flask is up in the corner above
 // them; lock sits on the outer edge between the attack button and the ultimate; swap is small, out along the bottom row.
 const LAYOUT = [
-  ['atk', 92, 70, 66, 'atk'], ['dash', 72, 178, 52], ['a0', 58, 198, 123], ['a1', 58, 160, 173], ['a2', 58, 104, 202],
-  ['a3', 64, 38, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small'], ['swap', 44, 262, 46, 'small'],
+  ['atk', 92, 70, 66, 'atk'], ['dash', 62, 148, 36], ['jump', 56, 214, 40], ['a0', 58, 198, 123], ['a1', 58, 160, 173], ['a2', 58, 104, 202],
+  ['a3', 64, 38, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small'], ['swap', 44, 274, 40, 'small'],
 ];
 export function createInput(S) {
   const I = { mx: 0, my: 0, atk: false, q: [], casts: [], aim: null, dashAim: null, enabled: false, btn: {}, now: 0, portrait: false };
@@ -21,7 +21,7 @@ export function createInput(S) {
     bind(id, el);
   }
   I.icon = (id, svg) => { const b = I.btn[id]; if (b.last.icon !== svg) { b.svg.innerHTML = svg; b.last.icon = svg; } };
-  I.icon('dash', ICON.dash); I.icon('flask', ICON.flask); I.icon('lock', ICON.lock); I.icon('swap', ICON.swap);
+  I.icon('dash', ICON.dash); I.icon('jump', ICON.jump); I.icon('flask', ICON.flask); I.icon('lock', ICON.lock); I.icon('swap', ICON.swap);
   // state: {cd:0..1, text, off:boolean, count, on:boolean}
   I.show = (id, st) => {
     const b = I.btn[id], l = b.last;
@@ -41,7 +41,7 @@ export function createInput(S) {
     cancel.style[other] = 'auto'; cancel.style[side] = `calc(${sv} + ${292 * cs}px)`; cancel.style.bottom = `calc(var(--sb) + ${262 * cs}px)`;
     zone.style[other] = '0'; zone.style[side] = 'auto';
     const pr = $('#prompt').style; pr.left = pr.right = 'auto'; pr.transform = ''; if (I.portrait) { pr.left = '50%'; pr.transform = 'translateX(-50%)'; pr.bottom = `calc(var(--sb) + ${300 * cs}px)`; } else { pr[side] = `calc(${sv} + ${300 * cs}px)`; pr.bottom = `calc(var(--sb) + ${120 * cs}px)`; }
-    const bb = $('#bossbar').style; if (I.portrait) { bb.top = 'calc(var(--st0) + 62px)'; bb.bottom = 'auto'; bb.left = bb.right = '14%'; } else { bb.top = 'auto'; bb.bottom = 'calc(var(--sb) + 6px)'; bb[side] = `calc(${sv} + ${292 * cs}px)`; bb[other] = `calc(${ov} + ${188 * cs}px)`; }
+    const bb = $('#bossbar').style; if (I.portrait) { bb.top = 'calc(var(--st0) + 62px)'; bb.bottom = 'auto'; bb.left = bb.right = '14%'; } else { bb.top = 'auto'; bb.bottom = 'calc(var(--sb) + 6px)'; bb[side] = `calc(${sv} + ${310 * cs}px)`; bb[other] = `calc(${ov} + ${188 * cs}px)`; }
     I.home = { side: other, x: 105 * cs, y: 100 * cs, ov }; jr = 55 * cs; restJoy();
   };
   function restJoy() { joy.style.left = joy.style.right = 'auto'; joy.style[I.home.side] = `calc(${I.home.ov} + ${I.home.x - 65 * cs}px)`; joy.style.marginLeft = '0'; joy.style.top = 'auto'; joy.style.bottom = `calc(var(--sb) + ${I.home.y - 65 * cs}px)`; joy.style.marginTop = '0'; knob.style.transform = ''; joy.classList.remove('act'); }
@@ -103,7 +103,7 @@ export function createInput(S) {
   $('#prompt').addEventListener('pointerdown', e => { ev(e); I.q.push('interact'); });
   $('#pauseBtn').addEventListener('pointerdown', e => { ev(e); I.q.push('pause'); });
   // keyboard
-  const KM = { ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'dash', KeyQ: 'flask', Tab: 'lock', KeyF: 'swap', KeyE: 'interact', Escape: 'pause', KeyP: 'pause' };
+  const KM = { ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'jump', KeyQ: 'flask', Tab: 'lock', KeyF: 'swap', KeyE: 'interact', Escape: 'pause', KeyP: 'pause' };
   addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) I.q.push('pause'); e.preventDefault(); return; }

@@ -125,6 +125,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
 
   const HERO_BAR = false; // foes carry a health bar over their heads; the hero does not (his are in the corner), and there are no damage numbers
   // ---------- player actions
+  // A jump: only from standing or running, never out of another action, and paid for in stamina. It clears a shockwave.
+  const JUMP_ST = 14;
+  function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8; P.y = 0.02; sfx('jump'); return true; }
   const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
@@ -205,7 +208,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     P.mp = Math.min(P.mpMax, P.mp + (2.4 + L.magic * 0.07) * (1 + gs.mpr / 100) * dt);
     // input → actions (with a short buffer so presses during recovery still come out)
     if (I.take('swap')) swapWeapon(); if (I.take('lock')) toggleLock();
-    if (I.take('dash')) { P.buf = 'dash'; P.bufT = 0.3; P.bufAim = I.dashAim; I.dashAim = null; } if (I.take('flask')) { P.buf = 'flask'; P.bufT = 0.3; } if (I.take('atk')) { P.buf = 'atk'; P.bufT = 0.3; }
+    if (I.take('dash')) { P.buf = 'dash'; P.bufT = 0.3; P.bufAim = I.dashAim; I.dashAim = null; } if (I.take('jump')) { P.buf = 'jump'; P.bufT = 0.2; } if (I.take('flask')) { P.buf = 'flask'; P.bufT = 0.3; } if (I.take('atk')) { P.buf = 'atk'; P.bufT = 0.3; }
     if (I.casts.length) { P.buf = I.casts.shift(); P.bufT = 0.35; I.casts.length = 0; }
     if (I.atk && !P.buf) { P.buf = 'atk'; P.bufT = 0.05; }
     P.bufT -= dt; if (P.bufT <= 0) P.buf = null;
@@ -214,7 +217,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       const b = P.buf; let done = false;
       if (b === 'dash') { if (canDash) { done = tryDash(P.bufAim); if (!done) P.buf = null; } }
       else if (a && a.name === 'rest') { P.act = null; }
-      else if (free) { if (b === 'flask') done = tryFlask(); else if (b === 'atk') done = tryAttack(); else done = tryAbility(b); if (!done) P.buf = null; }
+      else if (free) { if (b === 'jump') done = tryJump(); else if (b === 'flask') done = tryFlask(); else if (b === 'atk') done = tryAttack(); else done = tryAbility(b); if (!done) P.buf = null; }
       if (done) P.buf = null;
     }
     if (P.act && P.act.name === 'rest' && moving()) P.act = null;
@@ -469,7 +472,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = KIT[P.weapon];
     I.show('atk', { off: P.st <= 0 });
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
-    I.show('dash', { off: P.st <= 0 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock }); I.show('swap', {});
+    I.show('dash', { off: P.st <= 0 }); I.show('jump', { off: P.st < JUMP_ST || P.y > 0.01 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock }); I.show('swap', {});
     // prompt
     let pr = ''; const free = !P.dead && !P.act && !lootNear(), job = free && !npcNear() && jobNear(); if (G.say) pr = 'Next'; else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && portalNear()) pr = 'Travel'; else if (free && Math.hypot(P.x - town.inn[0], P.z - town.inn[1]) < 1.8) pr = 'Rest'; else if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     if (pr !== lastPrompt) { lastPrompt = pr; hud.prompt.textContent = pr; hud.prompt.classList.toggle('on', !!pr); }

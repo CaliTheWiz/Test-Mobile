@@ -21,7 +21,7 @@ The game's source is in `src/`. After editing it, run `npm install` once, then `
 
 Left thumb moves. The gold button attacks. Drag an ability to aim it and release; tapped, it goes the way you face. Nothing aims for you except lock on. There are no attack markers: read the wind-up.
 Dodge is one button: hold the stick or drag the button to aim and it dashes that way; press it with no aim and it backsteps. Dash through the boss's shockwaves as they reach you.
-Keyboard: WASD, J attack, Shift or Space dodge, 1/2/3/4 abilities (4 is the ultimate), Q flask, Tab lock on, F swap weapon, E interact, Esc pause.
+Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the ultimate), Q flask, Tab lock on, F swap weapon, E interact, Esc pause.
 
 ## Systems
 

@@ -182,6 +182,7 @@ const I = {
   blink: '<path d="M3 12h4M5 7h5M5 17h5"/><circle cx="16" cy="12" r="5"/>',
   meteor: '<circle cx="15" cy="15" r="5"/><path d="M3 3l8 8M7 3l6 6M3 7l6 6"/>',
   dash: '<path d="M3 17h7M5 12h6M3 7h7"/><path d="M14 5l6 7-6 7"/>',
+  jump: '<path d="M12 21V7M6 12l6-6 6 6"/><path d="M5 3h14"/>',
   cleave: '<path d="M4 20L16 8M13 5l6 6M16 8l4-4"/><path d="M3 9c4-5 11-6 17-2"/>',
   storm: '<path d="M6 3v8M12 2v10M18 3v8M4 9l2 2 2-2M10 10l2 2 2-2M16 9l2 2 2-2"/><path d="M4 19h16M7 16l-1 3M17 16l1 3"/>',
   starfall: '<path d="M12 2l2.2 5.2 5.6.5-4.3 3.7 1.3 5.5L12 14l-4.8 2.9 1.3-5.5L4.2 7.7l5.6-.5z"/><path d="M4 21l3-3M12 22v-3M20 21l-3-3"/>',
