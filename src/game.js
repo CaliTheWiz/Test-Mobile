@@ -632,7 +632,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   };
 
   // ---------- the town's people and animals
-  const homeSpot = () => G.save.home === 'town' ? { x: town.bed[0], z: town.bed[1] - 0.6, lv: 1 } : { ...TOWN_SPAWN, lv: 0 }; // a new arrival steps down from the carriage; after that, the bed last slept in
+  const homeSpot = () => G.save.home === 'town' ? { x: town.bed[0], z: town.bed[1] - 1.0, lv: 1 } : { ...TOWN_SPAWN, lv: 0 }; // a new arrival steps down from the carriage; after that, the bed last slept in
   const bedNear = () => P.lv === 1 && Math.hypot(P.x - town.bed[0], P.z - town.bed[1]) < 1.7;
   // Buildings are part of the world: walk in at the door, up and down the stairs, and out again. Nothing is swapped.
   // All that changes is what is seen through: whatever is above the hero's head in the building he is in, and the wall
@@ -824,7 +824,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.town = town; G.region = () => region; G.debug = { damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox, place };
+  G.town = town; G.region = () => region; G.debug = { world, damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox, place };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }
