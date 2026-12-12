@@ -253,7 +253,7 @@ export function buildTown(scene, cols) {
   const gg = new THREE.PlaneGeometry(170, 150, 68, 60).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
   BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + T.z, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, T.z); ground.receiveShadow = true; scene.add(ground);
-  const RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
+  const trees = [], RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
   road(0, T.z1, 0, 84, 3.4); road(-58, HIGH, 58, HIGH, 3.0); road(-54, NORTH, 54, NORTH, 2.6); road(-54, SOUTH, 54, SOUTH, 2.6); road(-52, NORTH, -52, SOUTH, 2.4); road(52, NORTH, 52, SOUTH, 2.4); // and a lane down each side, so that houses face every way
@@ -330,7 +330,7 @@ export function buildTown(scene, cols) {
   build('mill', { x: -14, z: 163, rot: 1, w: 6.6, d: 6.0, h: 3.6, roof: C.thatch, rise: 2.2, wall: '#d6cdb6', door: 0, wins: [[-2.0], [2.0]], chimney: 0, path: 9.2, local: true }, 0, 'mill', null, false, P => { const hub = grp(P.top, 0, 0.45 + 3.6 + 1.1, 3.6); put(hub, cyl(0.12, 0.12, 1.2, 8), mat(C.timber), 0, 0, -0.5, Math.PI / 2); for (let i = 0; i < 4; i++) { const bl = grp(hub); bl.rotation.z = i * Math.PI / 2 + 0.5; put(bl, box(0.1, 3.4, 0.08), mat(C.timber), 0, 1.7, 0); put(bl, box(0.7, 2.6, 0.03), mat(C.cream), 0.38, 2.0, 0); for (let k = 0; k < 5; k++) put(bl, box(0.7, 0.04, 0.05), mat(C.timber), 0.38, 0.8 + k * 0.6, 0.01); } });
   build('stable', { x: 15, z: 163, rot: 3, w: 8.4, d: 6.2, h: 3.0, roof: C.tile, rise: 2.2, wall: '#9a6a4a', door: 0, wins: [], chimney: 0, path: 9.4 }, 0, 'barn');
   fence(root, cols, -44, 158, -22, 158); fence(root, cols, -44, 169, -22, 169); fence(root, cols, -44, 158, -44, 169); fence(root, cols, -22, 158, -22, 162.4); fence(root, cols, -22, 164.6, -22, 169); field(root, -43.4, 158.6, -22.6, 168.4, 'greens');
-  for (let i = 0; i < 8; i++) { const tx = 27 + (i % 4) * 5.5, tz = 160 + Math.floor(i / 4) * 6, tr = treeModel(i * 1.7 + 3).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); } // an orchard
+  for (let i = 0; i < 8; i++) { const tx = 27 + (i % 4) * 5.5, tz = 160 + Math.floor(i / 4) * 6, tr = 0; trees.push([tx, tz, 'tree', 0.9]); } // an orchard
   for (const [lx, lz] of [[-50.4, 121.9], [50.4, 118.1], [-50.4, 104], [50.4, 104], [-50.4, 136.2], [50.4, 136.2], [2.6, 160], [-2.6, 168]]) { lamp(root, lx, lz); circle(lx, lz, 0.15); }
   // ---- the square and the streets
   well(root); circle(T.x, T.z, 1.15); noticeBoard(root, -3.6, 116.9, 0.5); circle(-3.6, 116.9, 0.7);
@@ -360,8 +360,8 @@ export function buildTown(scene, cols) {
   // ---- the edge of town: a fence and a line of trees, with gaps where the main road runs out
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
   rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); // the south road goes on, but not yet; the north road leads out
-  for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; const tr = treeModel(i * 1.3).g; tr.position.set(x, 0, z); tr.scale.setScalar(1.1 + 0.3 * Math.sin(i * 2.1)); root.add(tr); }
-  for (const [tx, tz, i] of [[-11, 126, 4], [43, 146, 5], [43, 118, 8], [-44, 146, 2], [12, 126, 6]]) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); }
+  for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; trees.push([x, z, i % 5 === 2 ? 'oak' : 'tree', 1.1 + 0.3 * Math.sin(i * 2.1)]); }
+  for (const [tx, tz, i] of [[-11, 126, 4], [43, 146, 5], [43, 118, 8], [-44, 146, 2], [12, 126, 6]]) trees.push([tx, tz, i % 2 ? 'oak' : 'tree', 1.1]);
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
@@ -374,7 +374,8 @@ export function buildTown(scene, cols) {
   return {
     ground, baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go
-    trees: [[-43, 105], [-41, 109], [-43.5, 112.5], [-41.2, 116]], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
+    trees: trees.concat([[-43, 105, 'tree'], [-41, 109, 'tree'], [-43.5, 112.5, 'oak'], [-41.2, 116, 'oak']]),
+    plants: [[-17, 143.2, 'cabbage'], [-15, 143.3, 'cabbage'], [-13, 143.1, 'cabbage'], [-11, 143.3, 'cabbage'], [-9, 143.2, 'cabbage'], [-38, 143, 'wheat'], [-35, 143.1, 'wheat'], [-32, 142.9, 'wheat'], [-29, 143.1, 'wheat'], [-26, 143, 'wheat'], [-30, 87, 'berries'], [20, 87.2, 'berries'], [-58.5, 141, 'berries'], [58.5, 141, 'berries'], [10, 87, 'herb'], [-12, 87.3, 'herb'], [-58.5, 100, 'herb']], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
     table: [10.9, 116.7], shelf: [-12.8, 116.55], chest: [14, 127.4], pool: [-43, 153.2], key: [-36.6, 149.2], hens: { x0: HX + 1.4, x1: HX + 3.7, z0: 131.5, z1: 133.9 }, hen: [HX + 4.2, 132.65], basket: [35.6, 113.3],
     people: { greeter: [1.9, 122.2, -2.4], farmer: [-11.2, 135.4, 1.0], fisher: [34.2, 112.0, 0.9], innkeeper: [inn.cx - inn.hw + 1.75, inn.cz - 0.6, Math.PI / 2], miner: [42.2, 100.0, -0.7], shopkeeper: [store.cx - 0.2, store.cz - 1.3, 0], smith: [25.0, 117.0, 0.3] },
     bed: [innUp.cx - innUp.hw + 1.55, innUp.cz + innUp.hd - 2.0], // upstairs at the inn
@@ -480,7 +481,7 @@ export function buildRoad(scene) {
   { const b = grp(root, -1.5, 0, SZ); for (let i = 0; i < 9; i++) put(b, box(3.4, 0.1, 0.46), mat(i % 2 ? C.wood : C.wood2), 0, 0.28, -2 + i * 0.5, 0.02 * Math.sin(i * 2), 0, 0); for (const s of [1, -1]) { put(b, box(0.1, 0.1, 4.6), mat(C.timber), s * 1.75, 1.0, 0); for (let i = 0; i < 4; i++) put(b, box(0.12, 1.0, 0.12), mat(C.timber), s * 1.75, 0.55, -2.1 + i * 1.4); put(b, box(0.3, 0.5, 4.4), mat(C.timber), s * 1.3, 0.02, 0); } }
   // trees, boulders, and long grass
   const blocked = (x, z) => P.some(([px, pz], i) => i < P.length - 1 && Math.abs(z - (pz + P[i + 1][1]) / 2) < Math.abs(pz - P[i + 1][1]) / 2 + 1 && Math.abs(x - (px + P[i + 1][0]) / 2) < 4.5) || Math.abs(z - SZ) < 3;
-  for (let i = 0; i < 46; i++) { const x = -44 + 88 * rnd(i, 3), z = 37 + 45 * rnd(i, 4); if (blocked(x, z)) continue; const tr = treeModel(i * 1.7).g; tr.position.set(x, 0, z); tr.scale.setScalar(1 + 0.5 * rnd(i, 5)); root.add(tr); circle(x, z, 0.4); }
+  const wood = []; for (let i = 0; i < 46; i++) { const x = -44 + 88 * rnd(i, 3), z = 37 + 45 * rnd(i, 4); if (blocked(x, z)) continue; wood.push([x, z, Math.abs(z - 57) < 6 ? 'willow' : z < 46 ? (i % 2 ? 'yew' : 'maple') : i % 3 === 0 ? 'oak' : i % 7 === 3 ? 'maple' : 'tree', 1 + 0.4 * rnd(i, 5)]); } // what kind grows where: willows by the water, yews under the wall
   for (let i = 0; i < 22; i++) { const x = -44 + 88 * rnd(i, 6), z = 37 + 45 * rnd(i, 7), s = 0.4 + 0.7 * rnd(i, 8); if (blocked(x, z)) continue; put(root, lump(new THREE.DodecahedronGeometry(s, 1), 0.22, 5), mat(i % 2 ? C.stone : C.stone2), x, s * 0.45, z, i, i * 2, 0).scale.y = 0.75; circle(x, z, s * 0.8); }
   const tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat('#7fa64e'), 900), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
   for (let i = 0; i < 900; i++) { const x = -45 + 90 * rnd(i, 9), z = 36 + 47 * rnd(i, 10); if (blocked(x, z)) continue; const s = 0.7 + rnd(i, 11); e.set(0.2 * rnd(i, 12), i, 0.2 * rnd(i, 13)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); } grass.count = gk; scene.add(grass);
@@ -498,5 +499,5 @@ export function buildRoad(scene) {
   // the country is shut in at the sides by thick wood
   for (const s of [1, -1]) { rect(s > 0 ? 46 : -47, s > 0 ? 47 : -46, 33, 85); for (let i = 0; i < 24; i++) { const tr = treeModel(i * 2.3 + s).g; tr.position.set(s * (47.5 + 2.5 * rnd(i, 14)), 0, 36 + i * 2.05); tr.scale.setScalar(1.3 + 0.5 * rnd(i, 15)); root.add(tr); } }
   const baked = bake(stage, scene);
-  return { cols, objs: [ground, baked, grass], chop: [[-9, 79], [-12.5, 75.5], [12, 64], [15.5, 61.5]], rocks: [[-26, 50], [-29, 47.5], [30, 66]], fish: [16, SZ + 3.4], dens: [[-24, 62], [26, 46], [-30, 40]] };
+  return { cols, objs: [ground, baked, grass], chop: wood.concat([[-9, 79, 'tree'], [-12.5, 75.5, 'oak'], [12, 64, 'oak'], [15.5, 61.5, 'tree']]), pick: [[-8, 70, 'berries'], [9, 52, 'berries'], [6, 74, 'herb'], [-10, 44, 'herb'], [14, 60, 'herb']], rocks: [[-26, 50], [-29, 47.5], [30, 66]], fish: [16, SZ + 3.4], dens: [[-24, 62], [26, 46], [-30, 40]] };
 }

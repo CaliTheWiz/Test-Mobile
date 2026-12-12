@@ -101,6 +101,19 @@ const IT = {
   pickaxe: '<path d="M5 20L15 8"/><path d="M7 6c5-3 10-1 12 5"/>',
   rod: '<path d="M4 20L19 4"/><path d="M19 4v9"/><path d="M19 13c0 2-2 2-2 0"/>',
   tinderbox: '<path d="M4 9h16v10H4z"/><path d="M4 9l2-4h12l2 4M10 13h4"/>',
+  spade: '<path d="M12 3v11"/><path d="M9 3h6"/><path d="M8 14h8v3c0 3-2 4-4 4s-4-1-4-4z"/>',
+  hammer: '<path d="M7 21L14 9"/><path d="M9 4l9 5-2 4-9-5z"/><path d="M18 9l2 2"/>',
+  saw: '<path d="M3 15l14-9 2 3-13 9z"/><path d="M6 18l1-2 1 2 1-2 1 2 1-2 1 2"/><path d="M17 6l3-2 1 3-2 2"/>',
+  bowl: '<path d="M3 10h18c0 5-4 9-9 9s-9-4-9-9z"/><path d="M9 19h6"/>',
+  bucket: '<path d="M5 8l2 12h10l2-12z"/><path d="M5 8c0-5 14-5 14 0"/><path d="M6 13h12"/>',
+  mug: '<path d="M6 6h10v13H6z"/><path d="M16 9h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/>',
+  candle: '<path d="M9 10h6v10H9z"/><path d="M12 10V7"/><path d="M12 7c-2-2 0-3 0-5 2 2 2 3 0 5z"/><path d="M6 20h12"/>',
+  rope: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M17 17l3 4"/>',
+  sickle: '<path d="M6 21l4-6"/><path d="M10 15c-4-7 3-13 10-10-6 0-9 5-7 9z"/>',
+  wheat: '<path d="M12 21V8"/><path d="M12 8c-2-1-2-3 0-5 2 2 2 4 0 5z"/><path d="M12 12c-3 0-4-2-4-4 3 0 4 2 4 4zM12 12c3 0 4-2 4-4-3 0-4 2-4 4zM12 16c-3 0-4-2-4-4 3 0 4 2 4 4zM12 16c3 0 4-2 4-4-3 0-4 2-4 4z"/>',
+  cabbage: '<circle cx="12" cy="12" r="8"/><path d="M12 4c-3 4-3 12 0 16M12 4c3 4 3 12 0 16M5 9c4 2 10 2 14 0"/>',
+  berries: '<circle cx="8" cy="15" r="3"/><circle cx="15" cy="16" r="3"/><circle cx="12" cy="10" r="3"/><path d="M12 7c0-2 1-3 3-4"/>',
+  herb: '<path d="M12 21v-9"/><path d="M12 12c-5 0-6-4-6-7 5 0 6 4 6 7zM12 14c5 0 6-4 6-7-5 0-6 4-6 7z"/>',
   bread: '<path d="M4 14c0-5 3-8 8-8s8 3 8 8c0 2-1 4-3 4H7c-2 0-3-2-3-4z"/><path d="M9 9l1 3M13 8l1 3"/>',
   logs: '<path d="M3 15h14a3 3 0 0 0 0-6H3a3 3 0 0 0 0 6z"/><path d="M3 9a3 3 0 0 1 0 6M9 12h5"/>',
   ore: '<path d="M4 17l3-8 5-3 6 3 2 7-5 3H8z"/><path d="M10 10l3 2M9 15h3"/>',
@@ -120,6 +133,10 @@ Object.assign(ITEMS, {
   tinderbox: { n: 'Tinderbox', i: svg(IT.tinderbox), tool: 'light', d: 'Lights logs.' },
   bread: { n: 'Bread', i: svg(IT.bread), stack: true, eat: 15, d: 'A day old.' },
   logs: { n: 'Logs', i: svg(IT.logs), stack: true, d: 'Burns well.' },
+  oaklogs: { n: 'Oak logs', i: svg(IT.logs), stack: true, d: 'Heavy, close-grained.' }, willowlogs: { n: 'Willow logs', i: svg(IT.logs), stack: true, d: 'Light and springy.' }, maplelogs: { n: 'Maple logs', i: svg(IT.logs), stack: true, d: 'Pale and hard.' }, yewlogs: { n: 'Yew logs', i: svg(IT.logs), stack: true, d: 'Red at the heart.' },
+  wheat: { n: 'Wheat', i: svg(IT.wheat), stack: true, d: 'A sheaf, ripe.' }, cabbage: { n: 'Cabbage', i: svg(IT.cabbage), stack: true, eat: 8, d: 'Squeaks when cut.' }, berries: { n: 'Berries', i: svg(IT.berries), stack: true, eat: 4, d: 'Sharp, then sweet.' }, herb: { n: 'Herbs', i: svg(IT.herb), stack: true, d: 'Smells of summer.' },
+  spade: { n: 'Spade', i: svg(IT.spade), d: 'For digging.' }, hammer: { n: 'Hammer', i: svg(IT.hammer), d: 'For nails and iron.' }, saw: { n: 'Saw', i: svg(IT.saw), d: 'For boards.' }, sickle: { n: 'Sickle', i: svg(IT.sickle), d: 'For reaping.' },
+  bowl: { n: 'Bowl', i: svg(IT.bowl), stack: true, d: 'Turned wood.' }, bucket: { n: 'Bucket', i: svg(IT.bucket), d: 'Holds water.' }, mug: { n: 'Mug', i: svg(IT.mug), stack: true, d: 'Empty.' }, candle: { n: 'Candle', i: svg(IT.candle), stack: true, d: 'Tallow.' }, rope: { n: 'Rope', i: svg(IT.rope), stack: true, d: 'A good length.' },
   ore: { n: 'Copper ore', i: svg(IT.ore), stack: true, d: 'Green-veined rock.' },
   trout: { n: 'Raw trout', i: svg(IT.fish), stack: true, d: 'Needs a fire.' },
   cooked: { n: 'Trout', i: svg(IT.fish), stack: true, eat: 30, d: 'Cooked through.' },
@@ -137,6 +154,7 @@ export const SUPPLIES = [['bread', 3], ['hatchet', 1], ['tinderbox', 1]]; // no 
 // Gathering. Each try succeeds with a chance that rises with level, as in RuneScape; xp is paid per thing got.
 export const TRADE = {
   chop: { skill: 'woodcutting', tool: 'hatchet', gives: 'logs', xp: 25, lo: 0.25, hi: 0.8, word: 'Chop' },
+  pick: { skill: 'farming', tool: null, gives: 'wheat', xp: 12, lo: 1, hi: 1, word: 'Pick' },
   mine: { skill: 'mining', tool: 'pickaxe', gives: 'ore', xp: 17.5, lo: 0.2, hi: 0.75, word: 'Mine' },
   fish: { skill: 'fishing', tool: 'rod', gives: 'trout', xp: 50, lo: 0.15, hi: 0.6, word: 'Fish' },
   clear: { skill: 'mining', tool: 'pickaxe', gives: null, xp: 10, lo: 0.35, hi: 0.9, word: 'Break' }, // fallen rock, broken up for good
@@ -253,3 +271,8 @@ export const DEFAULT_SETTINGS = {
   joystick: 'float', lefty: false, vibrate: true,
   shake: true, backstep: 'neutral'
 };
+
+// Trees, by kind: the woodcutting level needed, what each log teaches, how readily it gives, and how long it takes to grow back.
+export const TREES = { tree: { n: 'Tree', lv: 1, xp: 25, gives: 'logs', ease: 1, back: 18 }, oak: { n: 'Oak', lv: 15, xp: 38, gives: 'oaklogs', ease: 0.8, back: 26 }, willow: { n: 'Willow', lv: 30, xp: 68, gives: 'willowlogs', ease: 0.65, back: 34 }, maple: { n: 'Maple', lv: 45, xp: 100, gives: 'maplelogs', ease: 0.5, back: 48 }, yew: { n: 'Yew', lv: 60, xp: 175, gives: 'yewlogs', ease: 0.32, back: 80 } };
+// Plants to pick: what each gives and teaches.
+export const PLANTS = { cabbage: { gives: 'cabbage', xp: 12 }, wheat: { gives: 'wheat', xp: 14 }, berries: { gives: 'berries', xp: 10 }, herb: { gives: 'herb', xp: 18 } };

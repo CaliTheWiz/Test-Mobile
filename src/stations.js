@@ -1,5 +1,6 @@
 // Things in the world that are worked at or that hold things: trees, ore rocks, a pond, a camp fire, a table and a shelf.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const mats = {};
 const mat = (c, e, o) => mats[c + (e || '') + (o || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide, transparent: !!o, opacity: o || 1 });
@@ -10,15 +11,46 @@ const bark = (geo, amp, n) => { const p = geo.attributes.position; for (let i = 
 
 // A tree: a trunk that flares into roots and leans a little, boughs, and a crown of several masses of leaf.
 // `full` is the part that goes when it is felled; the stump stays.
-export function treeModel(seed = 0) {
-  const g = new THREE.Group(), full = new THREE.Group(), wood = mat('#4e3a2a'), leaf = [mat('#3c5a34'), mat('#48683a'), mat('#34502e')];
+// Kinds: tree, oak (broad and heavy), willow (pale, weeping), maple (red), yew (dark, in tiers).
+const TREE_LOOK = {
+  tree: { wood: '#4e3a2a', leaf: ['#3c5a34', '#48683a', '#34502e'], w: 1, h: 1, crown: 1 },
+  oak: { wood: '#43342a', leaf: ['#35542c', '#2f4a28', '#40602f'], w: 1.55, h: 0.95, crown: 1.45 },
+  willow: { wood: '#6a5a44', leaf: ['#7a9a4e', '#8aa858', '#6c8c46'], w: 1.15, h: 1.0, crown: 1.2, weep: 1 },
+  maple: { wood: '#5a4234', leaf: ['#b8542a', '#c9772e', '#9a3f28'], w: 1.0, h: 1.1, crown: 1.1 },
+  yew: { wood: '#4a2f28', leaf: ['#243c2a', '#1e3324', '#2a4530'], w: 1.35, h: 1.2, tiers: 1 },
+};
+// Many small meshes made into one for each material, so that a wood full of trees is cheap to draw.
+function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
+export function treeModel(seed = 0, kind = 'tree') {
+  const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h;
   const lean = 0.06 * Math.sin(seed * 3.1);
-  put(g, bark(lathe([[0.42, 0], [0.3, 0.12], [0.24, 0.35], [0.23, 0.55], [0, 0.56]], 12), 0.1, 5), wood); // the stump, with root flare
+  put(base, bark(lathe([[0.42, 0], [0.3, 0.12], [0.24, 0.35], [0.23, 0.55], [0, 0.56]], 12), 0.1, 5), wood).scale.set(K.w, 1, K.w); // the stump, with root flare
   const trunk = bark(lathe([[0.23, 0.5], [0.2, 1.2], [0.17, 2.0], [0.12, 2.7], [0.06, 3.2]], 10), 0.06, 4), tp = trunk.attributes.position; for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + lean * tp.getY(i) * tp.getY(i)); trunk.computeVertexNormals();
-  put(full, trunk, wood);
-  for (let i = 0; i < 4; i++) { const a = seed + i * 1.7, y = 1.7 + i * 0.3; put(full, new THREE.CylinderGeometry(0.03, 0.07, 0.9, 6), wood, Math.cos(a) * 0.3, y + 0.25, Math.sin(a) * 0.3, 0, -a, -1.05).rotation.order = 'YXZ'; } // boughs
-  for (let i = 0; i < 7; i++) { const a = seed * 2 + i * 0.9, r = i ? 0.55 + 0.25 * Math.sin(i * 2.3) : 0, y = 2.5 + (i % 3) * 0.42 + (i ? 0 : 0.9); put(full, lump(new THREE.IcosahedronGeometry(0.62 + 0.14 * Math.sin(i * 1.9 + seed), 1), 0.16, 5), leaf[i % 3], Math.cos(a) * r + lean * 8, y, Math.sin(a) * r).scale.y = 0.8; }
-  g.add(full); return { g, full };
+  put(top, trunk, wood).scale.set(K.w, H, K.w);
+  for (let i = 0; i < 4; i++) { const a = seed + i * 1.7, y = (1.7 + i * 0.3) * H; put(top, new THREE.CylinderGeometry(0.03 * K.w, 0.07 * K.w, 0.9 * (K.crown || 1), 6), wood, Math.cos(a) * 0.3, y + 0.25, Math.sin(a) * 0.3, 0, -a, -1.05).rotation.order = 'YXZ'; } // boughs
+  if (K.tiers) for (let i = 0; i < 5; i++) put(top, lump(new THREE.ConeGeometry(1.55 - i * 0.28, 1.5, 9, 2), 0.1, 6), leaf[i % 3], lean * 6, (1.5 + i * 0.75) * H, 0, 0, seed + i); // a yew: skirts of dark needles, one over another
+  else for (let i = 0; i < 7; i++) { const a = seed * 2 + i * 0.9, r = (i ? 0.55 + 0.25 * Math.sin(i * 2.3) : 0) * K.crown, y = (2.5 + (i % 3) * 0.42 + (i ? 0 : 0.9)) * H; put(top, lump(new THREE.IcosahedronGeometry((0.62 + 0.14 * Math.sin(i * 1.9 + seed)) * K.crown, 1), 0.16, 5), leaf[i % 3], Math.cos(a) * r + lean * 8, y, Math.sin(a) * r).scale.y = K.weep ? 0.65 : 0.8; }
+  if (K.weep) for (let i = 0; i < 16; i++) { const a = seed + i * 0.393 * 2, r = 0.95 + 0.35 * Math.sin(i * 1.7), len = 1.5 + 0.6 * Math.sin(i * 2.9 + seed); put(top, new THREE.ConeGeometry(0.16, len, 5), leaf[i % 3], Math.cos(a) * r, 2.75 * H - len / 2, Math.sin(a) * r, Math.PI, a, 0); } // hanging fronds
+  const g = new THREE.Group(), full = fuse(top); g.add(fuse(base)); g.add(full); return { g, full };
+}
+// A plant to pick from. `full` is what is taken; the rest stays and bears again.
+export function plantModel(kind, seed = 0) {
+  const g = new THREE.Group(), top = new THREE.Group(), base = new THREE.Group(), sph = (r, a = 8, b = 6) => new THREE.SphereGeometry(r, a, b);
+  if (kind === 'cabbage') {
+    for (let i = 0; i < 6; i++) { const a = seed + i * 1.05; put(base, sph(0.2), mat(i % 2 ? '#4f7a3c' : '#5c8a44'), Math.cos(a) * 0.17, 0.05, Math.sin(a) * 0.17, 0.5, -a, 0).scale.set(1, 0.16, 0.75); }
+    put(top, lump(sph(0.17, 10, 8), 0.07, 14), mat('#8fb86a'), 0, 0.16, 0).scale.y = 0.85; for (let i = 0; i < 4; i++) { const a = seed + i * 1.57; put(top, sph(0.16), mat('#74a252'), Math.cos(a) * 0.08, 0.15, Math.sin(a) * 0.08, 0, -a, 1.1).scale.set(0.9, 0.22, 0.8); }
+  } else if (kind === 'wheat') {
+    for (let i = 0; i < 7; i++) put(base, new THREE.CylinderGeometry(0.012, 0.016, 0.14, 4), mat('#b89a4a'), Math.cos(i * 0.9) * 0.1, 0.07, Math.sin(i * 0.9) * 0.1);
+    for (let i = 0; i < 11; i++) { const a = seed + i * 0.57, r = 0.03 + 0.012 * (i % 5), tl = 0.22 * Math.sin(i * 1.3); const st = new THREE.Group(); st.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); st.rotation.set(tl * Math.cos(a), 0, -tl * Math.sin(a) + 0.12 * Math.sin(i)); top.add(st); put(st, new THREE.CylinderGeometry(0.008, 0.012, 0.8, 4), mat('#c9a94e'), 0, 0.4, 0); put(st, lump(sph(0.035, 6, 5), 0.2, 30), mat('#d8b85a'), 0, 0.86, 0).scale.y = 2.6; }
+    put(top, new THREE.TorusGeometry(0.06, 0.012, 5, 10), mat('#8a6a3c'), 0, 0.3, 0, Math.PI / 2);
+  } else if (kind === 'berries') {
+    for (let i = 0; i < 4; i++) { const a = seed + i * 1.6; put(base, lump(new THREE.IcosahedronGeometry(0.34 + 0.06 * Math.sin(i * 2), 1), 0.18, 7), mat(i % 2 ? '#3f6a38' : '#4a7840'), Math.cos(a) * 0.22, 0.36 + (i % 2) * 0.12, Math.sin(a) * 0.22); put(base, new THREE.CylinderGeometry(0.015, 0.03, 0.4, 5), mat('#5a4230'), Math.cos(a) * 0.12, 0.18, Math.sin(a) * 0.12, 0.3 * Math.cos(a), 0, -0.3 * Math.sin(a)); }
+    for (let i = 0; i < 14; i++) { const a = seed + i * 2.4, r = 0.3 + 0.16 * Math.sin(i * 1.3); put(top, sph(0.04, 6, 5), mat(i % 3 ? '#a8283a' : '#7a1f3a'), Math.cos(a) * r, 0.34 + 0.3 * Math.abs(Math.sin(i * 0.8)), Math.sin(a) * r); }
+  } else { // a herb: a rosette of leaves, and pale flowers on stalks
+    for (let i = 0; i < 7; i++) { const a = seed + i * 0.9; put(base, sph(0.13, 7, 5), mat(i % 2 ? '#5e8a52' : '#6c9a5c'), Math.cos(a) * 0.11, 0.04, Math.sin(a) * 0.11, 0.35, -a, 0).scale.set(1.2, 0.12, 0.45); }
+    for (let i = 0; i < 4; i++) { const a = seed + i * 1.6, r = 0.05 + 0.02 * i; put(top, new THREE.CylinderGeometry(0.006, 0.009, 0.34 + 0.05 * i, 4), mat('#6c9a5c'), Math.cos(a) * r, 0.19, Math.sin(a) * r); for (let k = 0; k < 5; k++) put(top, sph(0.022, 5, 4), mat('#d9cfe8'), Math.cos(a) * r + Math.cos(k * 1.26) * 0.03, 0.37 + 0.05 * i, Math.sin(a) * r + Math.sin(k * 1.26) * 0.03).scale.y = 0.6; put(top, sph(0.016, 5, 4), mat('#e8c84a'), Math.cos(a) * r, 0.385 + 0.05 * i, Math.sin(a) * r); }
+  }
+  const full = fuse(top); g.add(fuse(base)); g.add(full); return { g, full };
 }
 // An ore rock: a heap of broken stone. `ore` is the copper showing in it, gone once it is mined out.
 export function rockModel(seed = 0) {

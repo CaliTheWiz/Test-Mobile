@@ -1,11 +1,11 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK } from './data.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { lootModel } from './loot.js';
-import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel } from './stations.js';
+import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
 
 const $ = s => document.querySelector(s);
@@ -553,7 +553,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
   const town = buildTown(scene, world.cols);
-  for (const [x, z] of town.trees) addNode('chop', x, z, 0.36, i => treeModel(i * 1.9));
+  // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
+  const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
+  const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; return n; };
+  for (const [x, z, kind, s] of town.trees) addTree(x, z, kind, s);
+  for (const [x, z, kind] of town.plants) addPlant(x, z, kind);
   for (const [x, z] of town.rocks) addNode('mine', x, z, 0.62, i => rockModel(i * 2.3));
   addNode('fish', town.pond[0], town.pond[1], 2.0, () => pondModel(2.1), 3.1);
   const rockfall = [-0.65, 0.65].map((dx, i) => addNode('clear', town.gap[0] + dx, town.gap[1], 0.72, () => boulderModel(i * 2.2 + 1), 1.9)); // across the one way in to the copper
@@ -563,8 +567,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('smelt', town.furnace[0], town.furnace[1], 0.85, () => furnaceModel(), 2.1); addNode('forge', town.anvil[0], town.anvil[1], 0.4, () => anvilModel(), 1.6);
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()), shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
-  const SET_OUT = [['loaf', 'bread', 2, table, 0.42, -0.05, 0], ['loaf2', 'bread', 1, table, -0.35, 0.05, 0], ['wood', 'logs', 2, shelf, 0, 0.02, 0], ['wood2', 'logs', 1, shelf, 0.1, 0.02, 1], ['key', 'key', 1, null, town.key[0], town.key[1]]]; // the key lies lost in the wheat
-  function setOut() { for (const [key, id, n, on, ox, oz, board] of SET_OUT) if (!G.save.taken.includes(key)) dropLoot(id, n, (on ? on.x : 0) + ox, (on ? on.z : 0) + oz, on ? { y: on.g.position.y + on.tops[board], key, ry: 0.4 } : { y: world.groundY(ox, oz), key, ry: 0.4 }); }
+  const SET_OUT = [['loaf', 'bread', 2, table, 0.42, -0.05, 0], ['loaf2', 'bread', 1, table, -0.35, 0.05, 0], ['wood', 'logs', 2, shelf, 0, 0.02, 0], ['wood2', 'logs', 1, shelf, 0.1, 0.02, 1], ['key', 'key', 1, null, town.key[0], town.key[1]],
+    // things left about the village, as they would be: a number in place of a table is the height the thing rests at
+    ['hammer', 'hammer', 1, 0, 26.6, 115.0], ['saw', 'saw', 1, 0, 15.2, 133.2], ['spade', 'spade', 1, 0, -31.0, 140.6], ['sickle', 'sickle', 1, 0, -25.4, 140.7], ['bucket', 'bucket', 1, 0, -1.9, 121.0], ['bowl', 'bowl', 1, 0.79, -9.3, 113.0], ['bowl2', 'bowl', 1, 1.02, -11.4, 112.9], ['mug', 'mug', 1, 0.79, -5.75, 111.9], ['candle', 'candle', 1, 0.79, 59.1, 109.0], ['rope', 'rope', 1, 0, 13.5, 164.0]]; // the key lies lost in the wheat
+  function setOut() { for (const [key, id, n, on, ox, oz, board] of SET_OUT) if (!G.save.taken.includes(key)) dropLoot(id, n, (on && on.g ? on.x : 0) + ox, (on && on.g ? on.z : 0) + oz, on && on.g ? { y: on.g.position.y + on.tops[board], key, ry: 0.4 } : { y: world.groundY(ox, oz) + (on || 0), key, ry: 0.4 }); }
   function applyFlags() { const F = G.save.flags; rockfall.forEach((n, i) => { const gone = !!F['rock' + i]; n.whole.visible = !gone; n.rubble.visible = gone; n.col.r = gone ? 0 : n.r; n.out = gone ? Infinity : 0; }); chest.lid.rotation.x = F.chest ? -1.9 : 0; chest.out = F.chest ? Infinity : 0; }
   function resetNodes() { for (const n of nodes) { n.out = 0; if (n.full) n.full.visible = true; if (n.ore) n.ore.visible = true; } for (const f of fires) scene.remove(f.g); fires.length = 0; }
   function updateNodes(dt) {
@@ -582,9 +588,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     return b ? { kind: b.kind, word: TRADE[b.kind].word, x: b.x, z: b.z, node: b } : null;
   }
   function startWork(job) {
-    const t = TRADE[job.kind]; if (t && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
-    P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t ? t.tool : 'none'; setWeapon(P.ch, P.tool);
-    startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 1.6 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind, job });
+    const t = TRADE[job.kind]; if (t && t.tool && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
+    if (job.node && job.node.tier && L.woodcutting < job.node.tier.lv) { sfx('nostam'); ui.toast(job.node.tier.n + ': woodcutting ' + job.node.tier.lv); return; } // some trees want more skill
+    P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t && t.tool ? t.tool : 'none'; setWeapon(P.ch, P.tool);
+    startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 1.6 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind === 'pick' ? 'cook' : job.kind, job });
   }
   // One stroke of work. Whether it yields anything is a roll against the skill's level; a full bag ends it.
   // Making a weapon: ore goes into the furnace and comes out a bar; the bar is beaten into a blade on the anvil, five blows.
@@ -613,9 +620,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         sfx(job.kind === 'fish' ? 'dash' : 'hit'); if (job.kind !== 'fish') fx.burst(job.x + (P.x - job.x) * 0.3, 1, job.z + (P.z - job.z) * 0.3, job.kind === 'chop' ? '#c9a878' : '#9a948c', 5, 2, 0.4);
         if (job.kind === 'clear') { if (Math.random() < tradeChance(t, L[t.skill])) { const n = job.node, i = rockfall.indexOf(n); G.save.flags['rock' + i] = 1; addXp(t.skill, t.xp); applyFlags(); sfx('slam'); G.shake = 0.3; fx.burst(n.x, 0.8, n.z, '#9a948c', 24, 4, 0.7); act.last = true; if (rockfall.every((q, k) => G.save.flags['rock' + k])) questEvent('cleared'); ui.persist(); } }
         else if (Math.random() < tradeChance(t, L[t.skill]) * (job.node.bonus || 1)) {
-          if (bagAdd(G.save.bag, t.gives, 1)) { ui.toast('Bag full'); P.act = null; return; }
-          addXp(t.skill, t.xp); sfx('pickup'); questEvent('item', t.gives);
-          const n = job.node; if (job.kind !== 'fish' && Math.random() < (job.kind === 'chop' ? 0.3 : 0.45)) { n.out = job.kind === 'chop' ? 18 : 12; if (n.full) n.full.visible = false; if (n.ore) n.ore.visible = false; if (job.kind === 'chop') sfx('slam'); act.last = true; } // felled, or mined out, for a while
+          const nd = job.node || {}, gives = nd.gives || t.gives; if (bagAdd(G.save.bag, gives, 1)) { ui.toast('Bag full'); P.act = null; return; }
+          addXp(t.skill, nd.xp || t.xp); sfx('pickup'); questEvent('item', gives);
+          const n = job.node; if (job.kind !== 'fish' && Math.random() < (job.kind === 'pick' ? 1 : job.kind === 'chop' ? 0.3 : 0.45)) { n.out = n.back || (job.kind === 'chop' ? 18 : 12); if (n.full) n.full.visible = false; if (n.ore) n.ore.visible = false; if (job.kind === 'chop') sfx('slam'); act.last = true; } // felled, or mined out, for a while
         }
       }
     }
@@ -629,7 +636,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // From the bag: eat food, or light logs with a tinderbox.
   G.bag.eat = i => { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.eat) return false; P.hp = Math.min(P.hpMax, P.hp + it.eat); if (--b.n <= 0) G.save.bag[i] = null; sfx('flask'); return true; };
   G.bag.light = i => {
-    const b = G.save.bag[i]; if (!b || b.id !== 'logs' || !hasItem('tinderbox')) return false;
+    const b = G.save.bag[i]; if (!b || !/logs$/.test(b.id) || !hasItem('tinderbox')) return false;
     const x = P.x + Math.sin(P.ang) * 1.1, z = P.z + Math.cos(P.ang) * 1.1, q = { x, z, lv: P.lv }; world.resolve(q, 0.4); if (--b.n <= 0) G.save.bag[i] = null;
     const f = Object.assign(fireModel(), { x: q.x, z: q.z, life: 90 }); f.g.position.set(q.x, world.groundY(q.x, q.z) + G.baseY, q.z); f.lv = P.lv; scene.add(f.g); fires.push(f); sfx('cast'); return true;
   };
@@ -783,7 +790,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function loadRoad() {
       const n0 = nodes.length; region = buildRoad(scene); for (const c of region.cols) world.cols.push(c);
-      region.chop.forEach(([x, z], i) => addNode('chop', x, z, 0.36, () => treeModel(i * 1.9 + 7))); region.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); addNode('fish', region.fish[0], region.fish[1], 2.0, () => pondModel(2.1), 3.1);
+      region.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); region.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); region.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); addNode('fish', region.fish[0], region.fish[1], 2.0, () => pondModel(2.1), 3.1);
       region.nodes = nodes.slice(n0); region.dens.forEach(d => spawnBeast('wolf', d));
   }
   function dropRegion() {

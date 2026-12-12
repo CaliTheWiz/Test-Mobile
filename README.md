@@ -32,3 +32,9 @@ Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the u
 - **Things in the world**: items are objects lying on the floor, a table or a shelf. Walk up and take them.
 - **Names**: see `NAMING.md` for the banned terms and the premise.
 - **Quests**: a log in the old-school RuneScape manner (not started, in progress, complete; journal; quest points; rewards). Quests are defined in `QUESTS` in `src/data.js`; none are written yet.
+
+## Gathering and things in the world
+
+- Every tree is a tree to chop (`addTree` in `src/game.js`). Kinds and the woodcutting level each asks are in `TREES` in `src/data.js`: tree 1, oak 15, willow 30, maple 45, yew 60. The looks are in `TREE_LOOK` in `src/stations.js`.
+- Plants to pick (`PLANTS` in `src/data.js`, `plantModel` in `src/stations.js`): cabbages and wheat at the farm, berries and herbs at the edges and along the road. No tool needed; they bear again after a while.
+- Things left about the village to pick up (`SET_OUT` in `src/game.js`): hammer, saw, spade, sickle, bucket, bowls, mug, candle, rope. They have no use yet.
