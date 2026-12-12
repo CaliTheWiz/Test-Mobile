@@ -512,6 +512,11 @@ export function buildHumanoid(o) {
   // back
   const sw = P.sw, cw = P.cw;
   J.cape = grp(J.spine, 0, 0.62 * P.torso - 0.06, -cw * 0.6 - 0.02);
+  if (back === 'crest') { // the town's cape: green, gold trim down both edges and along the hem, and the crest (a sheaf of wheat on a shield) in the middle of the back
+    const cg = L('#2f5a3a'), gd = M.gold, w = sw * 2.15; mesh(J.cape, box(w, 0.98, 0.025), cg, 0, -0.49, 0); mesh(J.cape, box(w, 0.055, 0.032), gd, 0, -0.95, 0, false); for (const s of [1, -1]) mesh(J.cape, box(0.035, 0.98, 0.032), gd, s * (w / 2 - 0.018), -0.49, 0, false);
+    const cr = grp(J.cape, 0, -0.42, -0.016); mesh(cr, cyl(0.105, 0.105, 0.012, 5), gd, 0, 0, 0, false).rotation.x = Math.PI / 2; mesh(cr, cyl(0.088, 0.088, 0.014, 5), L('#234a2e'), 0, 0, -0.002, false).rotation.x = Math.PI / 2;
+    mesh(cr, box(0.01, 0.11, 0.008), gd, 0, -0.01, -0.01, false); for (let i = 0; i < 3; i++) for (const s of [1, -1]) { const e = mesh(cr, box(0.016, 0.04, 0.008), gd, s * 0.02, 0.01 + i * 0.022, -0.01, false); e.rotation.z = -s * 0.6; } mesh(cr, box(0.05, 0.01, 0.008), gd, 0, -0.045, -0.01, false);
+  }
   if (back === 'cape') { mesh(J.cape, box(sw * 2.1, 0.95, 0.025), M.dye, 0, -0.47, 0); mesh(J.cape, box(sw * 2.1, 0.05, 0.03), M.trim, 0, -0.92, 0, false); }
   if (back === 'tatter' || back === 'wcape') { const w = back === 'wcape' ? 1.25 : 0.62; for (let i = 0; i < 4; i++) { const c = mesh(J.cape, cone(sw * 0.62, w + (i % 2) * 0.16, 4), back === 'wcape' ? M.dye : M.cloth, (i - 1.5) * sw * 0.52, -(w + (i % 2) * 0.16) / 2, 0); c.rotation.x = Math.PI; c.scale.z = 0.14; } }
   if (back === 'quiver') { const q = grp(J.spine, -0.08, 0.3, -cw * 0.6 - 0.07); q.rotation.z = -0.45; mesh(q, cyl(0.055, 0.045, 0.5, 7), M.leather); for (let i = 0; i < 3; i++) { mesh(q, cyl(0.008, 0.008, 0.2, 4), M.wood, (i - 1) * 0.025, 0.33, 0, false); mesh(q, box(0.03, 0.06, 0.004), M.trim, (i - 1) * 0.025, 0.42, 0, false); } }
@@ -539,6 +544,7 @@ export function buildHumanoid(o) {
     mesh(hat, box(0.026, 0.1, 0.1), M.metal, 0, -0.045, 0.43); mesh(hat, box(0.012, 0.19, 0.08), M.blade, 0, -0.13, 0.43); mesh(hat, cyl(0.022, 0.022, 0.07, 6), M.dleather, 0, 0, -0.04).rotation.x = Math.PI / 2;
     const pk = W.pickaxe = grp(J.handR, 0, -0.07, 0); mesh(pk, cyl(0.018, 0.022, 0.72, 6), M.wood, 0, 0, 0.27).rotation.x = Math.PI / 2;
     mesh(pk, box(0.05, 0.07, 0.06), M.dmetal, 0, 0, 0.6); for (const s of [1, -1]) { const t = mesh(pk, cyl(0.004, 0.026, 0.3, 5), M.dmetal, 0, s * 0.17, 0.585); t.rotation.x = s > 0 ? -0.18 : Math.PI + 0.18; }
+    const ham = W.hammer = grp(J.handR, 0, -0.07, 0); mesh(ham, cyl(0.016, 0.019, 0.42, 6), M.wood, 0, 0, 0.14).rotation.x = Math.PI / 2; mesh(ham, box(0.07, 0.16, 0.075), M.dmetal, 0, 0, 0.34);
     const rod = W.rod = grp(J.handR, 0, -0.07, 0); mesh(rod, cyl(0.006, 0.014, 1.9, 5), M.wood, 0, 0.12, 0.85).rotation.x = Math.PI / 2 - 0.13;
     mesh(rod, cyl(0.0025, 0.0025, 1.5, 3), M.trim, 0, -0.5, 1.8, false); mesh(rod, sph(0.022, 6, 4), M.trim, 0, -1.25, 1.8, false);
   }
@@ -550,7 +556,8 @@ export function buildHumanoid(o) {
 }
 export function setWeapon(ch, w) {
   ch.weapon = w; const W = ch.W;
-  if (W.sword) W.sword.visible = w === 'sword'; if (W.shield) W.shield.visible = w === 'sword';
+  if (W.sword) W.sword.visible = w === 'sword'; if (W.shield) W.shield.visible = false; // no shield for now
+  if (W.hammer) W.hammer.visible = w === 'hammer';
   if (W.bow) W.bow.visible = w === 'bow'; if (W.staff) W.staff.visible = w === 'magic';
   for (const k of ['hatchet', 'pickaxe', 'rod']) if (W[k]) W[k].visible = w === k;
 }

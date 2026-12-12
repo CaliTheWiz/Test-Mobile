@@ -4,10 +4,10 @@ const $ = s => document.querySelector(s);
 // Each button: id, size, distance of its centre from the thumb-side edge, height of its centre above the bottom edge.
 // The dodge sits right beside the attack on the bottom row. The four abilities make one crescent round the attack, from
 // just above the dodge up and over to the edge of the screen, ending in the ultimate. The flask is up in the corner above
-// them; lock sits on the outer edge between the attack button and the ultimate; swap is small, out along the bottom row.
+// them; lock sits on the outer edge between the attack button and the ultimate; dash and jump share the bottom row.
 const LAYOUT = [
   ['atk', 92, 70, 66, 'atk'], ['dash', 62, 148, 36], ['jump', 56, 214, 40], ['a0', 58, 198, 123], ['a1', 58, 160, 173], ['a2', 58, 104, 202],
-  ['a3', 64, 38, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small'], ['swap', 44, 274, 40, 'small'],
+  ['a3', 64, 38, 203, 'ult'], ['flask', 50, 44, 274, 'small'], ['lock', 44, 33, 140, 'small']
 ];
 export function createInput(S) {
   const I = { mx: 0, my: 0, atk: false, q: [], casts: [], aim: null, dashAim: null, enabled: false, btn: {}, now: 0, portrait: false };
@@ -21,7 +21,8 @@ export function createInput(S) {
     bind(id, el);
   }
   I.icon = (id, svg) => { const b = I.btn[id]; if (b.last.icon !== svg) { b.svg.innerHTML = svg; b.last.icon = svg; } };
-  I.icon('dash', ICON.dash); I.icon('jump', ICON.jump); I.icon('flask', ICON.flask); I.icon('lock', ICON.lock); I.icon('swap', ICON.swap);
+  I.icon('dash', ICON.dash); I.icon('jump', ICON.jump); I.icon('flask', ICON.flask); I.icon('lock', ICON.lock);
+  I.hide = (id, off) => { const b = I.btn[id]; if (b.last.hide !== off) { b.el.style.display = off ? 'none' : ''; b.last.hide = off; } };
   // state: {cd:0..1, text, off:boolean, count, on:boolean}
   I.show = (id, st) => {
     const b = I.btn[id], l = b.last;
@@ -103,7 +104,7 @@ export function createInput(S) {
   $('#prompt').addEventListener('pointerdown', e => { ev(e); I.q.push('interact'); });
   $('#pauseBtn').addEventListener('pointerdown', e => { ev(e); I.q.push('pause'); });
   // keyboard
-  const KM = { ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'jump', KeyQ: 'flask', Tab: 'lock', KeyF: 'swap', KeyE: 'interact', Escape: 'pause', KeyP: 'pause' };
+  const KM = { ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'jump', KeyQ: 'flask', Tab: 'lock', KeyE: 'interact', Escape: 'pause', KeyP: 'pause' };
   addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) I.q.push('pause'); e.preventDefault(); return; }

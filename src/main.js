@@ -231,7 +231,7 @@ function frame() {
   } else if (input.take('pause')) { if (mode === 'pause') resume(); }
   let cx = 0, cz = 0;
   if (game.active) {
-    const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); cx = f.x; cz = f.z; // the camera distance is fixed
+    const f = game.focus, z = (f.z > 250 ? 0.72 : 1.38) * (camera.aspect < 1 ? 1.12 : 1); // closer in when indoors cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
     const D = Math.hypot(11.3, 7.9) * z, el = input.elev, sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
     camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);

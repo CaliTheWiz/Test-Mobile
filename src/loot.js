@@ -158,6 +158,8 @@ const B = {
 
   'feet.sabatons'(g) { const m = mat(C.metal), d = mat(C.dmetal), a = boot(m, d); a.position.set(-0.09, 0, 0); a.rotation.y = 0.3; const b = boot(m, d); b.rotation.set(0, -0.6, Math.PI / 2); b.position.set(0.2, 0.062, 0.02); g.add(a, b); g.scale.setScalar(1.25); }, // one standing, one fallen over
 
+  bar(g, o) { for (let i = 0; i < Math.min(o.n, 3); i++) { const sh = new THREE.Shape(); sh.moveTo(-0.07, 0); sh.lineTo(0.07, 0); sh.lineTo(0.045, 0.06); sh.lineTo(-0.045, 0.06); sh.closePath(); put(g, new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }).translate(0, 0, -0.15), mat('#c9793a', '#3a1c08'), [0, 0.17, 0.085][i], [0, 0, 0.066][i], 0, 0, [0.1, -0.1, 0.05][i], 0); } g.scale.setScalar(1.3); }, // cast bars, stacked
+  'back.crest'(g) { drape(g, 0.74, 0.98, mat('#2f5a3a'), mat(C.gold)); put(g, cyl(0.1, 0.1, 0.012, 5), mat(C.gold), 0.02, 0.085, -0.05); put(g, cyl(0.082, 0.082, 0.014, 5), mat('#234a2e'), 0.02, 0.086, -0.05); put(g, box(0.012, 0.012, 0.1), mat(C.gold), 0.02, 0.095, -0.05); for (const s of [1, -1]) for (let i = 0; i < 2; i++) put(g, box(0.04, 0.012, 0.014), mat(C.gold), 0.02 + s * 0.02, 0.095, -0.075 + i * 0.03, 0, s * 0.6, 0); },
   'back.cape'(g, o) { drape(g, 0.72, 0.95, mat(o.dye), mat(C.trim)); },
   'back.tatter'(g) { drape(g, 0.66, 0.7, mat(C.mantle), null, true); },
   'back.quiver'(g) {

@@ -23,8 +23,9 @@ function upgrade(s) {
   if (!s.quests || typeof s.quests !== 'object') s.quests = {};
   if (!Array.isArray(s.taken)) s.taken = [];
   if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+  if (!s.flags.forged) s.weapon = 'none'; // a weapon is something you make
   // The odd jobs grew from five stages to seven; a quest begun under the old list is moved to the matching stage.
-  { const j = s.quests.jobs; if (j && !j.v2) { if (!j.done) j.s = [0, 2, 3, 4, 6][j.s] ?? j.s; j.v2 = 1; } }
+  { const j = s.quests.jobs; if (j && j.v !== 3) { if (!j.done) j.s = j.s > 0 ? 1 : 0; j.v = 3; } } // the jobs changed order: an unfinished one picks up at the miner
   if (typeof s.coin !== 'number') s.coin = s.embers || 0; delete s.embers;
   s.app = fixApp(s.app || {});
   return s;
@@ -39,7 +40,7 @@ export function deleteSlot(i) { const a = loadSlots(); a[i] = null; set(KSL, JSO
 export function lastSlot() { const v = parseInt(get(KL)); const a = loadSlots(); return a[v] ? v : a.findIndex(x => x); }
 export function newSave(name, app) {
   return {
-    v: 3, name, created: Date.now(), saved: Date.now(), played: 0, app: fixApp(app), gear: emptyGear(), weapon: 'sword',
+    v: 3, name, created: Date.now(), saved: Date.now(), played: 0, app: fixApp(app), gear: emptyGear(), weapon: 'none',
     xp: freshXp(), coin: 0, flasks: 3, bossDown: false, drop: null, deaths: 0, bag: SUPPLIES.reduce((b, [id, n]) => (bagAdd(b, id, n), b), emptyBag()), quests: {}, taken: []
   };
 }
