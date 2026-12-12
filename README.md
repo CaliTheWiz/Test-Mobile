@@ -37,4 +37,4 @@ Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the u
 
 - Every tree is a tree to chop (`addTree` in `src/game.js`). Kinds and the woodcutting level each asks are in `TREES` in `src/data.js`: tree 1, oak 15, willow 30, maple 45, yew 60. The looks are in `TREE_LOOK` in `src/stations.js`.
 - Plants to pick (`PLANTS` in `src/data.js`, `plantModel` in `src/stations.js`): cabbages and wheat at the farm, berries and herbs at the edges and along the road. No tool needed; they bear again after a while.
-- Things left about the village to pick up (`SET_OUT` in `src/game.js`): hammer, saw, spade, sickle, bucket, bowls, mug, candle, rope. They have no use yet.
+- Things left about the village to pick up (`SET_OUT` in `src/game.js`): hammer, saw, spade, sickle, bucket, bowls, mug, candle, rope. The hammer and saw lie by the hen run and are used to mend it (the `mend` job in `src/game.js`), which is the first step of the tutorial and teaches Construction, a new skill. The rest have no use yet.

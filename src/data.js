@@ -14,11 +14,12 @@ const SI = {
   weaponcraft: '<path d="M4 8h13c0 2 1.5 3 4 3-1.5 2-4 3-7 3v3h3v3H6v-3h3v-3c-2.5 0-4-2-5-6z"/>',
   armorcraft: '<path d="M8 3L4 6l2 4v10h12V10l2-4-4-3c-1 2-2 3-4 3s-3-1-4-3z"/><path d="M12 6v14"/>',
   crafting: '<path d="M6 20L15 9"/><path d="M12 6l6 6 3-3-6-6z"/>',
+  construction: '<path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M10 20v-6h4v6"/>',
   farming: '<path d="M12 21v-9M7 21h10"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 14c0-3 2.5-5 6-5 0 3-2.5 5-6 5z"/>',
   alchemy: '<path d="M10 3h4M10.5 3v5.5a6 6 0 1 0 3 0V3"/><path d="M7.5 14h9"/>',
 };
 export const COMBAT = ['melee', 'ranged', 'magic', 'hp'];
-export const TRADES = ['woodcutting', 'fishing', 'mining', 'cooking', 'weaponcraft', 'armorcraft', 'crafting', 'farming', 'alchemy'];
+export const TRADES = ['woodcutting', 'fishing', 'mining', 'cooking', 'weaponcraft', 'armorcraft', 'crafting', 'construction', 'farming', 'alchemy'];
 export const SKILLS = [...COMBAT, ...TRADES];
 export const SKILL_INFO = {
   melee: { name: 'Melee', c: '#c9a35a', d: 'Sword damage' },
@@ -32,6 +33,7 @@ export const SKILL_INFO = {
   weaponcraft: { name: 'Weapon crafting', c: '#b9b2a6' },
   armorcraft: { name: 'Armor crafting', c: '#8f9fb4' },
   crafting: { name: 'Crafting', c: '#b98a5a' },
+  construction: { name: 'Construction', c: '#a8794a' },
   farming: { name: 'Farming', c: '#6fae4a' },
   alchemy: { name: 'Alchemy', c: '#a86ad0' },
 };
@@ -189,14 +191,14 @@ export const QUESTS = [
   // The tutorial: a round of the basic trades and a first fight, taken up only if the player asks the farmer for work.
   // The townspeople drive it (see talk() in game.js); the town changes as it goes (buildQuestProps in town.js).
   { id: 'jobs', n: 'Odd jobs', qp: 1, hint: 'The farmer by the west field has work.',
-    steps: ['The farmer wants 3 logs to mend the hen run.', 'Clear the rockfall for the miner.', 'Forge a blade at the smithy.', "Something steals the fisher's catch.", 'The fisher wants 2 raw trout.', 'Cook a trout for the innkeeper.', 'Return to the townsperson by the well.'],
+    steps: ['Mend the hen run: 3 logs, a hammer and a saw.', 'Clear the rockfall for the miner.', 'Forge a blade at the smithy.', "Something steals the fisher's catch.", 'The fisher wants 2 raw trout.', 'Cook a trout for the innkeeper.', 'Return to the townsperson by the well.'],
     reward: { coin: 30, items: [['package', 1]] },
     on(type, what, Q, rec) { if (rec.s === 1 && type === 'cleared') Q.advance('jobs'); if (rec.s === 2 && type === 'forged') Q.advance('jobs'); if (rec.s === 3 && type === 'kill' && what === 'fox') Q.advance('jobs'); } },
 ];
 // What the townspeople say. Kept short. `who` is the role shown over the words; none of them is named yet.
 export const TALK = {
   greeter: { who: 'Townsperson', first: ['Welcome. You came in on the carriage?', 'This is a farm town. We grow what the city eats.', 'The city and its castle are up the north road. We like it quieter here.', 'The inn is there, the store across from it. Doors are open.', 'If you want work, the farmer on the south lane could use a hand.'], again: ['The farmer on the south lane could use a hand.'], busy: ['Keeping busy? Good.'], pay: ['You have been busy. People have noticed.', 'This came on the carriage after you. Yours, they said.'], after: ['Good to see you settling in.'] },
-  farmer: { who: 'Farmer', offer: ['Off the carriage, are you? Look at my hen run.', 'Something tore through the fence in the night.', 'Three logs and I can mend it. Trees stand at the west end of the high street.'], wait: ['Three logs. You have a hatchet in your bag.'], done: ['That will hold.', 'Take these gloves. My spare pair.', 'Whatever did this is still about. I would not go empty-handed.', 'The miner and the smith can see to that. North-east corner.'], after: ['The hens are laying again.'] },
+  farmer: { who: 'Farmer', offer: ['Off the carriage, are you? Look at my hen run.', 'Something tore through the fence in the night.', 'Three logs will mend it. My hammer and saw lie by the run.', 'Trees stand at the west end of the high street.'], wait: ['Three logs, and the hammer and saw by the run. You have a hatchet in your bag.'], done: ['That will hold.', 'Take these gloves. My spare pair.', 'Whatever did this is still about. I would not go empty-handed.', 'The miner and the smith can see to that. North-east corner.'], after: ['The hens are laying again.'] },
   miner: { who: 'Miner', idle: ['Watch your feet up here.'], offer: ['The way to the copper is buried.', 'Here, a pickaxe. Break the fallen rock.'], wait: ['Break the fallen rock.'], done: ['That is the way open. Take this jerkin, it is too small for me.', 'You want a blade? Take ore to the smith.'], after: ['Watch your feet up here.'] },
   smith: { who: 'Smith', idle: ['Mind the sparks.'], offer: ['Nobody leaves my forge with a blade they did not make.', 'Two copper ore in the furnace. Then the bar on the anvil.'], wait: ['Two ore in the furnace. Then the anvil.'], done: ['Rough. But it will cut.', 'The fisher keeps losing the catch to something. Go and look.'], after: ['Keep it oiled.'] },
   fisher: { who: 'Fisher', idle: ['Mind the bank. It is slick.'], trouble: ['My catch keeps going missing.', 'I turn my back and it is gone. Bones in the reeds.'], hunt: ['Whatever it is, it comes from the reeds.'], offer: ['A fox. That explains the hens too.', 'Here, my old rod. Bring me two trout.'], wait: ['Two trout. They bite if you wait.'], done: ['Good fish. Keep the hood, it keeps the rain off.', 'The inn has had no cook for a week. Show them what you can do.'], after: ['They are biting today.'] },
