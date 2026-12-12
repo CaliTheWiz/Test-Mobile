@@ -130,6 +130,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8; P.y = 0.02; sfx('jump'); return true; }
   const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
+  const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
   function spend(st, mp) {
@@ -574,7 +575,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // What can be done from where the hero stands: work a tree, rock or pond, or cook at a fire.
   function jobNear() {
     if (P.lv) return null;
-    for (const f of fires) if ((f.lv || 0) === P.lv && Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && hasItem('trout')) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
+    for (const f of fires) if ((f.lv || 0) === P.lv && Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && rawHeld()) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
     if (chest.out === 0 && Math.hypot(chest.x - P.x, chest.z - P.z) < chest.reach) return { kind: 'chest', word: 'Open', x: chest.x, z: chest.z };
     for (const n of nodes) if ((n.kind === 'smelt' || n.kind === 'forge') && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: n.kind, word: n.kind === 'smelt' ? 'Smelt' : 'Forge', x: n.x, z: n.z, node: n };
     let b = null, bd = 1e9; for (const n of nodes) { const t = TRADE[n.kind]; if (!t || n.out > 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < n.reach && d < bd) { bd = d; b = n; } }
@@ -606,8 +607,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     if (once(act, 'hit', act.dur * (job.kind === 'fish' ? 0.8 : 0.5))) {
       if (job.kind === 'cook') {
-        const i = G.save.bag.findIndex(b => b && b.id === 'trout'); if (i < 0 || !fires.includes(job.fire)) { P.act = null; return; }
-        const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? 'cooked' : 'burnt', 1); if (ok) addXp('cooking', 70); sfx(ok ? 'pickup' : 'nostam');
+        const raw = rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !fires.includes(job.fire)) { P.act = null; return; }
+        const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? RAW[raw][0] : raw === 'trout' ? 'burnt' : 'burntmeat', 1); if (ok) addXp('cooking', RAW[raw][1]); sfx(ok ? 'pickup' : 'nostam');
       } else {
         sfx(job.kind === 'fish' ? 'dash' : 'hit'); if (job.kind !== 'fish') fx.burst(job.x + (P.x - job.x) * 0.3, 1, job.z + (P.z - job.z) * 0.3, job.kind === 'chop' ? '#c9a878' : '#9a948c', 5, 2, 0.4);
         if (job.kind === 'clear') { if (Math.random() < tradeChance(t, L[t.skill])) { const n = job.node, i = rockfall.indexOf(n); G.save.flags['rock' + i] = 1; addXp(t.skill, t.xp); applyFlags(); sfx('slam'); G.shake = 0.3; fx.burst(n.x, 0.8, n.z, '#9a948c', 24, 4, 0.7); act.last = true; if (rockfall.every((q, k) => G.save.flags['rock' + k])) questEvent('cleared'); ui.persist(); } }
@@ -618,7 +619,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         }
       }
     }
-    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || hasItem('trout'))) { act.t = 0; act.f = {}; } // and again, until stopped
+    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || rawHeld())) { act.t = 0; act.f = {}; } // and again, until stopped
   }
   function openChest() {
     P.ang = Math.atan2(chest.x - P.x, chest.z - P.z);

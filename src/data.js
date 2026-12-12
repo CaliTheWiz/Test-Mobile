@@ -124,6 +124,7 @@ Object.assign(ITEMS, {
   trout: { n: 'Raw trout', i: svg(IT.fish), stack: true, d: 'Needs a fire.' },
   cooked: { n: 'Trout', i: svg(IT.fish), stack: true, eat: 30, d: 'Cooked through.' },
   burnt: { n: 'Burnt fish', i: svg(IT.fish), stack: true, d: 'Ruined.' },
+  roastfowl: { n: 'Roast chicken', i: svg(IT.meat), stack: true, eat: 25, d: 'Cooked through.' }, roastmutton: { n: 'Roast mutton', i: svg(IT.meat), stack: true, eat: 40, d: 'Cooked through.' }, roastbeef: { n: 'Roast beef', i: svg(IT.meat), stack: true, eat: 55, d: 'Cooked through.' }, burntmeat: { n: 'Burnt meat', i: svg(IT.meat), stack: true, d: 'Ruined.' },
   stew: { n: 'Stew', i: svg(IT.stew), stack: true, eat: 40, d: 'Still warm.' },
   pelt: { n: 'Fox pelt', i: svg(IT.pelt), stack: true, d: 'Thick winter fur.' },
   beef: { n: 'Raw beef', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, hide: { n: 'Cowhide', i: svg(IT.pelt), stack: true, d: 'Heavy and stiff.' }, mutton: { n: 'Raw mutton', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, wool: { n: 'Wool', i: svg(IT.pelt), stack: true, d: 'Greasy to the touch.' }, fowl: { n: 'Raw chicken', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, feather: { n: 'Feathers', i: svg(IT.feather), stack: true, d: 'A handful.' },
