@@ -202,6 +202,13 @@ Object.assign(B, {
 
 const cache = {};
 // The model for n of an item. `app` is the hero's look: dyed cloth lies there in the colour it would be worn in.
+// What the stock leaves: a cut of meat, a folded hide, a bundle of wool, a few feathers.
+const lm = c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
+const cut = c => g => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lm(c)); m.scale.set(1.3, 0.5, 0.95); m.position.y = 0.08; g.add(m); const f = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 5, 12), lm('#e9dcc8')); f.rotation.x = Math.PI / 2; f.scale.set(1.3, 0.95, 1); f.position.y = 0.1; g.add(f); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 6), lm('#efe8da')); b.position.y = 0.12; g.add(b); };
+B.beef = cut('#a8433a'); B.mutton = cut('#b8574a'); B.fowl = cut('#e0b49a');
+B.hide = g => { for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5 - i * 0.04, 0.035, 0.36 - i * 0.03), lm(i % 2 ? '#e9e2d6' : '#7a5236')); m.position.y = 0.02 + i * 0.036; m.rotation.y = i * 0.12; g.add(m); } };
+B.wool = g => { for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 1), lm('#ece6d8')); m.position.set(Math.cos(i * 1.3) * 0.1, 0.1 + (i % 2) * 0.06, Math.sin(i * 1.3) * 0.1); g.add(m); } };
+B.feather = g => { for (let i = 0; i < 3; i++) { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.06, 0.12, 0, 0.3); s.quadraticCurveTo(-0.06, 0.12, 0, 0); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), lm(['#e8e0d0', '#a8683a', '#efe8da'][i])); m.rotation.set(-Math.PI / 2 + 0.1, 0, i * 0.9 - 0.9); m.position.set(i * 0.05 - 0.05, 0.02 + i * 0.006, 0); g.add(m); } };
 export function lootModel(id, n = 1, app = {}) {
   const dye = CLOTH[app.topc ?? 0] || '#4a5f86', stack = ITEMS[id] && ITEMS[id].stack ? Math.min(n, 3) : 1, key = id + '|' + dye + '|' + stack;
   if (!cache[key]) { const g = new THREE.Group(); (B[id] || B.bone)(g, { dye, n: stack }); cache[key] = g; }

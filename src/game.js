@@ -71,7 +71,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function resetEnemies() {
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null; G.lock = null;
     // the old test yard and its foes are shut away for now
-    if (region) region.dens.forEach(d => spawnBeast('wolf', d));
+    if (region) region.dens.forEach(d => spawnBeast('wolf', d)); spawnLivestock();
     G.inBoss = false; world.gateSolid = false; world.setFog(!G.save.bossDown); $('#bossbar').style.display = 'none'; setTension(0);
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
   }
@@ -129,6 +129,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const JUMP_ST = 14;
   function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8; P.y = 0.02; sfx('jump'); return true; }
   const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
+  const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
   function spend(st, mp) {
@@ -152,9 +153,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const w = P.weapon, k = KIT[w].atk;
     if (!spend(k.st, k.mp)) return false;
     const t = aimAt(k.range);
-    if (w === 'sword') { const v = P.combo % 3; startAct('atk', v === 2 ? 0.95 : 0.68, { v, hitAt: v === 2 ? 0.57 : 0.4, chain: v === 2 ? 0.84 : 0.58, lunge: t ? clamp(Math.hypot(t.x - P.x, t.z - P.z) - 1.6, 0, 1.8) : 1.1 }); P.combo++; P.comboT = 1.25; sfx(v === 2 ? 'heavy' : 'swing'); }
-    else if (w === 'bow') startAct('shoot', 0.72, { move: 0.2, chain: 0.62, fireAt: 0.43 });
-    else startAct('cast', 0.72, { move: 0.2, chain: 0.62, basic: true, fireAt: 0.43 });
+    if (w === 'sword') { const v = P.combo % 3; startAct('atk', (v === 2 ? 0.95 : 0.68) * SWING.sword, { v, hitAt: v === 2 ? 0.57 : 0.4, chain: v === 2 ? 0.84 : 0.58, lunge: t ? clamp(Math.hypot(t.x - P.x, t.z - P.z) - 1.6, 0, 1.8) : 1.1 }); P.combo++; P.comboT = 1.25 * SWING.sword; sfx(v === 2 ? 'heavy' : 'swing'); }
+    else if (w === 'bow') startAct('shoot', 0.72 * SWING.bow, { move: 0.2, chain: 0.62, fireAt: 0.43 });
+    else startAct('cast', 0.72 * SWING.magic, { move: 0.2, chain: 0.62, basic: true, fireAt: 0.43 });
     return true;
   }
   function tryAbility(c) {
@@ -421,6 +422,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i], st = e.st; st.t = G.time;
       if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) tint(e, e.slow > 0 ? '#12305a' : '#000000'); } else if (e.slow > 0 && e.alive) tint(e, '#12305a'); else if (e.slow > -0.1 && e.slow <= 0) tint(e, '#000000');
+      if (e.live) { if (updateLive(e, dt)) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
       if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
         updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, 0.06, e.z); continue;
@@ -656,12 +658,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function updateBuildings(dt) {
     const B = at(P.x, P.z), y = floorY(B); G.baseY += (y - G.baseY) * Math.min(1, dt * 18); G.indoor = !!B;
     { let nb = null, nd = 1e9; for (const b of town.buildings) if (b.dn) { const q = Math.hypot(P.x - b.x, P.z - b.z); if (q < nd) { nd = q; nb = b; } } if (nb && nb !== pitB) { pitB = nb; pit[0].constant = nb.x - nb.rw; pit[1].constant = -(nb.x + nb.rw); pit[2].constant = nb.z - nb.rd; pit[3].constant = -(nb.z + nb.rd); } } // the pit is under the nearest cellar
-    const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), FACE = { s: cc, n: -cc, e: cs, w: -cs }, k = Math.min(1, dt * 8);
+    const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), NRM = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }, k = Math.min(1, dt * 8);
     for (const b of town.buildings) {
-      const on = b === B, hi = on && b.up && G.baseY > b.up - 1.5, low = on && G.baseY < -1.0; b.fade = b.fade || {};
+      const on = b === B, hi = on && b.up && G.baseY > b.up - 1.5, low = on && G.baseY < -1.0, bc = Math.round(Math.cos(b.rot * Math.PI / 2)), bs = Math.round(Math.sin(b.rot * Math.PI / 2)); b.fade = b.fade || {};
       for (const p of FADES) {
         const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
-        const near = FACE[p[p.length - 1]] > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
+        const nm = NRM[p[p.length - 1]] || NRM.s, near = (nm[0] * bc + nm[1] * bs) * cs + (-nm[0] * bs + nm[1] * bc) * cc > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
         const want = !on ? 1 : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
         const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a === was) continue;
         b.fade[p] = a; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
@@ -683,11 +685,32 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     return { id, x, z, ang, home: ang, ch };
   });
   const npcNear = () => { if (P.lv) return null; let b = null, bd = 2.3; for (const n of npcs) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };
-  const pens = town.pens, animals = [];
-  const addAnimal = (m, area, x, z) => { m.g.position.set(x, 0, z); m.g.rotation.y = Math.random() * TAU; scene.add(m.g); animals.push(Object.assign(m, { area, x, z, tx: x, tz: z, wait: Math.random() * 4, ph: Math.random() * 6 })); };
-  for (let i = 0; i < 3; i++) addAnimal(cowModel(i), pens[0], pens[0].x0 + 2 + i * 2.6, pens[0].z0 + 2.5 + (i % 2) * 3);
-  for (let i = 0; i < 4; i++) addAnimal(sheepModel(), pens[1], pens[1].x0 + 2 + i * 2, pens[1].z0 + 2 + (i % 2) * 4);
-  for (let i = 0; i < 5; i++) addAnimal(chickenModel(i), town.hens, -7 + i * 0.5, 132.0 + (i % 2) * 1.0);
+  // The stock in the pens and the hens are living things like any other: they can be struck, they run, and they die and leave what they are made of.
+  const LIVE = { cow: { hp: 60, r: 0.75, h: 1.7 }, sheep: { hp: 35, r: 0.5, h: 1.2 }, chicken: { hp: 8, r: 0.22, h: 0.7 } };
+  function addLive(type, m, area, x, z) {
+    const mats = new Map(), b = LIVE[type]; m.g.traverse(o => { if (o.isMesh) { if (!mats.has(o.material)) mats.set(o.material, o.material.clone()); o.material = mats.get(o.material); } }); // its own materials, so that one can flash when struck
+    m.g.position.set(x, 0, z); m.g.rotation.y = Math.random() * TAU; scene.add(m.g);
+    G.enemies.push({ type, live: true, beast: true, ch: { root: m.g, mats: [...mats.values()], legs: m.legs, head: m.head }, peck: m.peck, step: m.step, area, x, z, y: 0, ang: 0, tx: x, tz: z, wait: Math.random() * 4, ph: Math.random() * 6, fear: 0, hp: b.hp, hpMax: b.hp, r: b.r, h: b.h, state: 'idle', t: 0, poise: 999, poiseMax: 999, slow: 0, stun: 0, cool: 0, flash: 0, aggro: false, alive: true, blob: mkBlob(b.r + 0.1, true), bar: mkBar(''), coin: 0, st: { t: 0 }, pose: {} });
+  }
+  function spawnLivestock() {
+    const p = town.pens; for (let i = 0; i < 3; i++) addLive('cow', cowModel(i), p[0], p[0].x0 + 2 + i * 2.6, p[0].z0 + 2.5 + (i % 2) * 3);
+    for (let i = 0; i < 4; i++) addLive('sheep', sheepModel(), p[1], p[1].x0 + 2 + i * 2, p[1].z0 + 2 + (i % 2) * 4);
+    for (let i = 0; i < 5; i++) addLive('chicken', chickenModel(i), town.hens, town.hens.x0 + 0.3 + i * 0.4, town.hens.z0 + 0.4 + (i % 2) * 1.0);
+  }
+  // They drift about their pens: pick a spot, amble to it, stand a while. Struck, they bolt from whoever struck them.
+  function updateLive(a, dt) {
+    const m = a.ch;
+    if (!a.alive) { a.t += dt; m.root.rotation.z = Math.min(1, a.t / 0.35) * 1.5; a.blob.visible = false; if (a.t > 2.2) m.root.position.y = -(a.t - 2.2) * 0.5; return a.t > 3.2; }
+    const A = a.area, spot = (x, z) => { a.tx = clamp(x, A.x0 + a.r, A.x1 - a.r); a.tz = clamp(z, A.z0 + a.r, A.z1 - a.r); };
+    if (a.aggro) { a.aggro = false; a.fear = 5; } if (a.fear > 0) { a.fear -= dt; const q = Math.hypot(a.x - P.x, a.z - P.z) || 1; if (q < 5) spot(a.x + (a.x - P.x) / q * 4 + Math.sin(a.ph) * 2, a.z + (a.z - P.z) / q * 4 + Math.cos(a.ph) * 2); }
+    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), run = a.fear > 0 ? 3.2 : 1; let sw = 0;
+    if (d > 0.15) { const to = Math.atan2(-dx, -dz); let da = to - m.root.rotation.y; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; m.root.rotation.y += da * Math.min(1, dt * 2.5 * run); a.x += dx / d * a.step * run * dt; a.z += dz / d * a.step * run * dt; a.ph += dt * (a.peck ? 16 : 6) * (run > 1 ? 1.8 : 1); sw = Math.sin(a.ph) * (a.peck ? 0.7 : 0.4) * (run > 1 ? 1.5 : 1); }
+    else if ((a.wait -= dt) <= 0) { a.wait = 2 + Math.random() * 6; spot(A.x0 + Math.random() * (A.x1 - A.x0), A.z0 + Math.random() * (A.z1 - A.z0)); }
+    m.legs.forEach((l, i) => { l.rotation.x = sw * (i % 3 ? 1 : -1); }); m.root.position.set(a.x, 0, a.z); a.ang = m.root.rotation.y; a.blob.position.set(a.x, 0.06, a.z);
+    m.head.rotation.x = d > 0.15 ? 0 : a.peck ? Math.max(0, Math.sin(G.time * 3 + a.ph)) * 1.1 : 0.55 + 0.1 * Math.sin(G.time * 5 + a.ph); // standing: hens peck, beasts graze
+    return false;
+  }
+  spawnLivestock();
   function updateTown(dt) {
     if (G.say && (P.dead || Math.hypot(P.x - G.say.n.x, P.z - G.say.n.z) > 4)) { G.say = null; ui.say(null); } // walking off, or worse, ends a conversation
     const eff = jobsAt(); if (eff !== propsAt) { propsAt = eff; props.set(eff); }
@@ -695,14 +718,6 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (eff === 3) { if (G.save.flags.fox) G.quest.advance('jobs'); else if (!G.enemies.some(e => e.type === 'fox')) spawnFox(); }
     const here = inTown(P.z); world.setDay(here); if (!here) return; props.tick(G.time);
     for (const n of npcs) { const d = Math.hypot(P.x - n.x, P.z - n.z), to = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.home; let da = to - n.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; n.ang += da * Math.min(1, dt * 4); n.ch.root.rotation.y = n.ang; if (d < 34) animate(n.ch, { t: G.time + n.x, speed: 0, act: null, p: 0 }, dt); }
-    // animals drift about their pens: pick a spot, amble to it, stand a while
-    for (const a of animals) {
-      const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz); let sw = 0;
-      if (d > 0.15) { const to = Math.atan2(-dx, -dz); let da = to - a.g.rotation.y; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; a.g.rotation.y += da * Math.min(1, dt * 2.5); a.x += dx / d * a.step * dt; a.z += dz / d * a.step * dt; a.ph += dt * (a.peck ? 16 : 6); sw = Math.sin(a.ph) * (a.peck ? 0.7 : 0.4); }
-      else if ((a.wait -= dt) <= 0) { a.wait = 2 + Math.random() * 6; a.tx = a.area.x0 + a.r + Math.random() * (a.area.x1 - a.area.x0 - 2 * a.r); a.tz = a.area.z0 + a.r + Math.random() * (a.area.z1 - a.area.z0 - 2 * a.r); }
-      a.legs.forEach((l, i) => { l.rotation.x = sw * (i % 3 ? 1 : -1); }); a.g.position.set(a.x, 0, a.z);
-      a.head.rotation.x = d > 0.15 ? 0 : a.peck ? Math.max(0, Math.sin(G.time * 3 + a.ph)) * 1.1 : 0.55 + 0.1 * Math.sin(G.time * 5 + a.ph); // standing: hens peck, beasts graze
-    }
 
   }
   // Talking: lines come one at a time; the last may carry something to do when it has been read.

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { treeModel, tableModel, shelfModel } from './stations.js';
 
-export const TOWN = { x: 0, z: 120, x0: -46, x1: 46, z0: 84, z1: 156 };
+export const TOWN = { x: 0, z: 120, x0: -62, x1: 62, z0: 84, z1: 172 };
 export const TOWN_SPAWN = { x: -1.6, z: 149.5 };
 export const inTown = z => z > 25; // everything north of the old test yard
 
@@ -125,14 +125,14 @@ function field(root, x0, z0, x1, z1, kind) {
 }
 
 // ---- animals: each is a group whose legs (and head) can move; the game walks them about their pens
-function leg(g, m, x, z, len, r) { const p = grp(g, x, len, z); put(p, cyl(r, r * 0.8, len, 6), m, 0, -len / 2, 0); return p; }
+function leg(g, m, x, z, len, r, up = 0) { const p = grp(g, x, len + up, z); put(p, cyl(r * 1.3, r * 0.8, len + up, 7), m, 0, -(len + up) / 2, 0); if (up) put(p, new THREE.SphereGeometry(r * 2, 8, 6), m, 0, -0.03, 0).scale.set(1, 1.2, 1.25); return p; } // up: how far the limb runs up into the body, with a haunch round the top
 export function cowModel(spot = 0) {
   const g = new THREE.Group(), hide = mat(spot % 2 ? '#e9e2d6' : '#7a5236'), patch = mat(spot % 2 ? '#3a2c24' : '#e9e2d6'), dark = mat('#2c221c');
   put(g, lump(new THREE.SphereGeometry(0.5, 14, 10), 0.04, 4), hide, 0, 0.95, 0).scale.set(0.92, 0.84, 1.7);
   for (const [x, y, z, s] of [[0.3, 1.15, 0.2, 0.3], [-0.34, 1.0, -0.35, 0.34], [0.1, 1.28, -0.5, 0.26]]) put(g, new THREE.SphereGeometry(s, 8, 6), patch, x, y, z).scale.set(0.5, 0.6, 1);
   const head = grp(g, 0, 1.12, -0.95); put(head, new THREE.SphereGeometry(0.25, 10, 8), hide, 0, 0, -0.12).scale.set(0.9, 0.95, 1.25); put(head, new THREE.SphereGeometry(0.15, 8, 6), mat('#d9a9a0'), 0, -0.08, -0.4).scale.set(1.1, 0.75, 0.8);
   for (const s of [1, -1]) { put(head, new THREE.ConeGeometry(0.04, 0.2, 5), mat(C.cream), s * 0.17, 0.24, -0.02, 0, 0, -s * 0.5); put(head, new THREE.SphereGeometry(0.08, 6, 5), hide, s * 0.26, 0.1, 0).scale.set(1.3, 0.5, 0.8); put(head, new THREE.SphereGeometry(0.028, 5, 4), dark, s * 0.17, 0.06, -0.3); }
-  const legs = [[0.26, -0.6], [-0.26, -0.6], [0.26, 0.6], [-0.26, 0.6]].map(([x, z]) => { const l = leg(g, hide, x, z, 0.62, 0.085); put(l, cyl(0.075, 0.08, 0.1, 6), dark, 0, -0.6, 0); return l; });
+  const legs = [[0.26, -0.6], [-0.26, -0.6], [0.26, 0.6], [-0.26, 0.6]].map(([x, z]) => { const l = leg(g, hide, x, z, 0.62, 0.085, 0.3); put(l, cyl(0.075, 0.08, 0.1, 6), dark, 0, -0.87, 0); return l; }); put(g, cyl(0.19, 0.28, 0.6, 9), hide, 0, 1.06, -0.72, Math.PI / 2 - 0.2); // and a neck
   put(g, cyl(0.03, 0.02, 0.7, 5), hide, 0, 0.9, 0.9, 0.25); put(g, new THREE.SphereGeometry(0.06, 6, 5), dark, 0, 0.56, 0.99); put(g, new THREE.SphereGeometry(0.16, 8, 6), mat('#d9a9a0'), 0, 0.56, 0.35).scale.y = 0.7;
   return { g, legs, head, step: 0.5, r: 0.75 };
 }
@@ -140,7 +140,7 @@ export function sheepModel() {
   const g = new THREE.Group(), wool = mat('#ece6d8'), dark = mat('#3a322c');
   put(g, lump(new THREE.IcosahedronGeometry(0.42, 2), 0.09, 9), wool, 0, 0.62, 0).scale.set(0.95, 0.9, 1.35);
   const head = grp(g, 0, 0.74, -0.58); put(head, new THREE.SphereGeometry(0.16, 8, 6), dark, 0, 0, -0.06).scale.set(0.85, 0.95, 1.25); put(head, lump(new THREE.IcosahedronGeometry(0.15, 1), 0.1, 11), wool, 0, 0.12, 0.06); for (const s of [1, -1]) put(head, new THREE.SphereGeometry(0.06, 6, 4), dark, s * 0.17, 0.02, 0.02).scale.set(1.4, 0.45, 0.8);
-  const legs = [[0.17, -0.34], [-0.17, -0.34], [0.17, 0.36], [-0.17, 0.36]].map(([x, z]) => leg(g, dark, x, z, 0.36, 0.05));
+  const legs = [[0.17, -0.34], [-0.17, -0.34], [0.17, 0.36], [-0.17, 0.36]].map(([x, z]) => leg(g, dark, x, z, 0.36, 0.05, 0.16)); put(g, lump(new THREE.IcosahedronGeometry(0.2, 1), 0.08, 11), wool, 0, 0.7, -0.42);
   put(g, lump(new THREE.IcosahedronGeometry(0.1, 1), 0.1, 11), wool, 0, 0.66, 0.6);
   return { g, legs, head, step: 0.4, r: 0.5 };
 }
@@ -149,7 +149,7 @@ export function chickenModel(i = 0) {
   put(g, new THREE.SphereGeometry(0.15, 10, 8), f, 0, 0.27, 0).scale.set(0.85, 0.9, 1.25);
   const tail = new THREE.Shape(); tail.moveTo(0, 0); tail.quadraticCurveTo(0.02, 0.2, 0.16, 0.26); tail.quadraticCurveTo(0.14, 0.1, 0.1, 0); tail.closePath(); for (const r of [-0.35, 0, 0.35]) put(g, new THREE.ShapeGeometry(tail), f, 0, 0.3, 0.14, 0, -Math.PI / 2 + r, 0);
   const head = grp(g, 0, 0.42, -0.14); put(head, new THREE.SphereGeometry(0.075, 8, 6), f, 0, 0.05, -0.02); put(head, new THREE.ConeGeometry(0.025, 0.07, 4), yel, 0, 0.04, -0.11, -Math.PI / 2); for (let k = 0; k < 3; k++) put(head, new THREE.SphereGeometry(0.028, 5, 4), red, 0, 0.13 - k * 0.012, -0.05 + k * 0.035); put(head, new THREE.SphereGeometry(0.022, 5, 4), red, 0, -0.02, -0.08).scale.y = 1.5;
-  const legs = [0.05, -0.05].map(x => { const l = leg(g, yel, x, 0, 0.16, 0.012); put(l, new THREE.ConeGeometry(0.035, 0.012, 3), yel, 0, -0.16, -0.02); return l; });
+  const legs = [0.05, -0.05].map(x => { const l = leg(g, yel, x, 0, 0.16, 0.012, 0.06); put(l, new THREE.ConeGeometry(0.035, 0.012, 3), yel, 0, -0.215, -0.02); return l; }); put(g, cyl(0.045, 0.07, 0.16, 7), f, 0, 0.39, -0.1, -0.5); put(g, new THREE.SphereGeometry(0.07, 7, 5), f, 0, 0.2, 0.02).scale.set(1.5, 0.8, 1.2);
   return { g, legs, head, step: 0.9, r: 0.2, peck: true };
 }
 
@@ -187,6 +187,9 @@ function chestBox(g, x, z, ry = 0) { solid(x, z, 0.7, 0.45, ry); const c = chest
 function wallTable(g, x, z, ry, n = 2) { solid(x, z, 1.3, 0.8, ry); const t = tableModel().g; t.position.set(x, 0, z); t.rotation.y = ry; g.add(t); const c = Math.cos(ry), s = Math.sin(ry); (n > 1 ? [-0.35, 0.35] : [0]).forEach(a => stool(g, x + a * c + 0.72 * s, z - a * s + 0.72 * c)); put(g, cyl(0.07, 0.06, 0.12, 8), mat(C.cream), x + 0.2 * c, 0.84, z - 0.2 * s); }
 // Every room keeps its furniture against the walls and leaves the middle, the doorway and the way to the stairs clear.
 const FURNISH = {
+  bakery(g, R, X, Z) { hearth(g, X(-R.hw + 1.2), Z(-R.hd + 0.35)); counter(g, X(0.9), Z(-0.2), 2.0); shelves(g, X(R.hw - 0.22), Z(-0.8), -Math.PI / 2); for (let i = 0; i < 4; i++) put(g, new THREE.SphereGeometry(0.12, 8, 6), mat('#c9944e'), X(0.3 + i * 0.4), 1.08, Z(-0.2)).scale.set(1.3, 0.6, 0.9); sack(g, X(-R.hw + 0.4), Z(0.6)); sack(g, X(-R.hw + 0.4), Z(1.2), 0.85); barrel(g, X(R.hw - 0.4), Z(R.hd - 0.4), 0.9); },
+  chapel(g, R, X, Z) { const t = tableModel().g; t.position.set(X(0), 0, Z(-R.hd + 0.5)); g.add(t); solid(X(0), Z(-R.hd + 0.5), 1.3, 0.8); for (const s of [-0.4, 0.4]) put(g, cyl(0.03, 0.04, 0.3, 6), mat(C.cream), X(s), 0.95, Z(-R.hd + 0.5)); for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { put(g, box(1.5, 0.06, 0.3), mat(C.wood), X(s * 1.7), 0.42, Z(-0.6 + r * 0.9)); put(g, box(1.5, 0.4, 0.06), mat(C.wood2), X(s * 1.7), 0.62, Z(-0.44 + r * 0.9)); for (const q of [-0.65, 0.65]) put(g, box(0.06, 0.42, 0.3), mat(C.wood2), X(s * 1.7 + q), 0.21, Z(-0.6 + r * 0.9)); solid(X(s * 1.7), Z(-0.55 + r * 0.9), 1.5, 0.4); } rug(g, X(0), Z(0.5), 1.0, 3.4, '#5a5f7a'); },
+  mill(g, R, X, Z) { put(g, lump(cyl(0.9, 0.95, 0.35, 16), 0.01, 5), mat(C.stone), X(0), 0.5, Z(-0.8)); put(g, lump(cyl(1.0, 1.05, 0.34, 16), 0.01, 5), mat(C.stone2), X(0), 0.17, Z(-0.8)); put(g, cyl(0.09, 0.09, 2.4, 8), mat(C.timber), X(0), 1.8, Z(-0.8)); solid(X(0), Z(-0.8), 1.9, 1.9); for (let i = 0; i < 4; i++) sack(g, X(-R.hw + 0.4), Z(-1.6 + i * 0.6), 0.9 + 0.1 * (i % 2)); crate(g, X(R.hw - 0.5), Z(-R.hd + 0.5), 0.7, 0.2); crate(g, X(R.hw - 0.5), Z(-R.hd + 1.25), 0.6, 0.5); barrel(g, X(R.hw - 0.4), Z(R.hd - 0.4)); },
   inn(g, R, X, Z) { counter(g, X(-R.hw + 2.3), Z(-0.5), 2.4, Math.PI / 2); kegs(g, X(-0.7), Z(R.hd - 0.45), Math.PI); shelves(g, X(-1.9), Z(-R.hd + 0.25)); hearth(g, X(R.hw - 0.35), Z(0.9), -Math.PI / 2); tableSet(g, X(0.2), Z(0.5), Math.PI / 2, 4); wallTable(g, X(R.hw - 0.45), Z(-0.9), -Math.PI / 2); rug(g, X(2.4), Z(1.2), 1.2, 1.6); for (let i = 0; i < 3; i++) put(g, cyl(0.06, 0.05, 0.14, 8), mat(C.cream), X(-R.hw + 2.3), 1.08, Z(-1.3 + i * 0.7)); },
   innup(g, R, X, Z) { for (let i = 0; i < 4; i++) { bed(g, X(-R.hw + 0.8 + i * 1.5), Z(R.hd - 1.05), Math.PI, ['#8c3b2c', '#3f5f8a', '#4d6b52', '#8a6a3c'][i]); chestBox(g, X(-R.hw + 0.8 + i * 1.5), Z(R.hd - 2.4), 0); } rug(g, X(-2.2), Z(-1.5), 3.0, 1.2, '#3f5f8a'); wallTable(g, X(R.hw - 0.45), Z(1.5), -Math.PI / 2); },
   cellar(g, R, X, Z) { for (let i = 0; i < Math.floor(R.w / 0.9) - 1; i++) barrel(g, X(-R.hw + 0.6 + i * 0.9), Z(R.hd - 0.45), 0.95 + 0.1 * Math.sin(i * 3)); kegs(g, X(R.hw - 0.5), Z(0.3), -Math.PI / 2); crate(g, X(0.3), Z(-R.hd + 0.45), 0.7, 0.2); crate(g, X(1.1), Z(-R.hd + 0.4), 0.55, -0.3); crate(g, X(1.8), Z(-R.hd + 0.42), 0.6, 0.7); sack(g, X(R.hw - 0.4), Z(-R.hd + 0.4)); sack(g, X(R.hw - 0.4), Z(-R.hd + 0.95), 0.85); },
@@ -249,7 +252,7 @@ export function buildTown(scene, cols) {
   const road = (x0, z0, x1, z1, w) => { const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
-  road(0, 156, 0, 84, 3.4); road(-40, HIGH, 44, HIGH, 3.0); road(-40, NORTH, 44, NORTH, 2.6); road(-42, SOUTH, 42, SOUTH, 2.6);
+  road(0, T.z1, 0, 84, 3.4); road(-58, HIGH, 58, HIGH, 3.0); road(-54, NORTH, 54, NORTH, 2.6); road(-54, SOUTH, 54, SOUTH, 2.6); road(-52, NORTH, -52, SOUTH, 2.4); road(52, NORTH, 52, SOUTH, 2.4); // and a lane down each side, so that houses face every way
   put(root, lump(new THREE.CircleGeometry(4.6, 22), 0.04, 2), mat(C.dirt), T.x, 0.014, T.z, -Math.PI / 2);
   for (let i = 0; i < 70; i++) { const x = -44 + (i * 37.7) % 88, z = 86 + (i * 53.3) % 68; put(root, lump(new THREE.DodecahedronGeometry(0.1 + 0.07 * Math.abs(Math.sin(i * 3)), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), x, 0.03, z).scale.y = 0.5; }
   // ---- buildings. Each is put up with its door path, and its floors are made at the same time.
@@ -257,29 +260,37 @@ export function buildTown(scene, cols) {
   // the door, an upper storey on top of the ground walls, a cellar dug under the floor. Stairs are real flights that
   // you walk up and down (B.ramps); nothing is put anywhere else and nothing is swapped.
   const rooms = {}, buildings = []; let ri = 0; const SW = 1.2, DN = 2.6;
+  // o.rot: quarter turns. 0: the door faces south, 1: east, 2: north, 3: west. Everything is made facing south and turned.
   const build = (id, o, lane, kind, upKind, cellar, extra) => {
-    const up = upKind ? 0.45 + (o.h || 2.6) : 0, w = o.w - 0.6, d = o.d - 0.6, hw = w / 2, hd = d / 2, cx = o.x, cz = o.z;
-    const P = house(o); if (extra) extra(P.s); const B = { id, x: cx, z: cz, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, rw: hw, rd: hd, up, dn: cellar ? DN : 0, parts: {}, floors: {}, ramps: [] }; buildings.push(B);
-    const own = g => { const m = bake(g, scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); return m; }; // its own materials, so that it can be seen through on its own
+    const rot = o.rot || 0, th = rot * Math.PI / 2, c = Math.round(Math.cos(th)), s = Math.round(Math.sin(th)), X0 = o.x, Z0 = o.z, odd = rot % 2;
+    const W = (lx, lz) => [X0 + lx * c + lz * s, Z0 - lx * s + lz * c];
+    const tf = q => { const [ax, az] = W(q.x0, q.z0), [bx, bz] = W(q.x1, q.z1); return { ...q, x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; };
+    const LC = { push: q => cols.push(tf(q)) };
+    const up = upKind ? 0.45 + (o.h || 2.6) : 0, w = o.w - 0.6, d = o.d - 0.6, hw = w / 2, hd = d / 2;
+    const P = house({ ...o, x: 0, z: 0 }); if (extra) extra(o.local ? P : grp(P.s, -X0, 0, -Z0));
+    const B = { id, x: X0, z: Z0, rot, hw: (odd ? o.d : o.w) / 2 - 0.22, hd: (odd ? o.w : o.d) / 2 - 0.22, rw: odd ? hd : hw, rd: odd ? hw : hd, up, dn: cellar ? DN : 0, parts: {}, floors: {}, ramps: [], door: W(o.door || 0, o.d / 2 + 0.5) }; buildings.push(B);
+    const stand = g => { g.position.x += X0; g.position.z += Z0; g.rotation.y = th; return g; };
+    const own = g => { const m = bake(stand(g), scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); return m; }; // its own materials, so that it can be seen through on its own
     for (const k in P) B.parts[k] = own(P[k]);
-    const dx = cx + (o.door || 0), dz = cz + o.d / 2; road(dx, dz + 0.1, dx, lane - 1.2, 1.5);
-    const floor = (lv, name, y, opts) => { const g = new THREE.Group(); g.position.y = y; rooms[name] = interior(g, cols, { cx, cz, w, d, n: ri++, lv, ...opts }); return g; };
-    const colL = (lvs, c) => { for (const lv of lvs) cols.push({ t: 'b', lv, ...c }); };
-    const zn = cz - hd, xw = cx - hw, run = Math.min(4, up * 1.15), xt = cx + hw - 1.0, xb = xt - run, zb = zn + 1.0, zt = zb + 3.0; // the stairs up run east along the north wall; the cellar stairs run north down the west wall
-    const g0 = floor(0, id, 0, { door: o.door || 0, kind, holes: cellar ? [[-hw, -hw + SW, zb - cz, zt - cz]] : [] });
+    { const [dx, dz] = W(o.door || 0, o.d / 2 + 0.1), len = o.path != null ? o.path : lane - 1.2 - dz; road(dx, dz, dx + s * len, dz + c * len, 1.5); }
+    const floor = (lv, name, y, opts) => { const g = new THREE.Group(); g.position.y = y; rooms[name] = Object.assign(interior(g, LC, { cx: 0, cz: 0, w, d, n: ri++, lv, ...opts }), { cx: X0, cz: Z0 }); return g; };
+    const colL = (lvs, q) => { for (const lv of lvs) cols.push(tf({ t: 'b', lv, ...q })); };
+    const ramp = r => { const pf = r.ax === 'x' ? W(r.from, (r.z0 + r.z1) / 2) : W((r.x0 + r.x1) / 2, r.from), pt = r.ax === 'x' ? W(r.to, (r.z0 + r.z1) / 2) : W((r.x0 + r.x1) / 2, r.to), ax = odd ? (r.ax === 'x' ? 'z' : 'x') : r.ax; B.ramps.push({ ...tf(r), ax, from: ax === 'x' ? pf[0] : pf[1], to: ax === 'x' ? pt[0] : pt[1] }); };
+    const zn = -hd, xw = -hw, run = Math.min(4, up * 1.15), xt = hw - 1.0, xb = xt - run, zb = zn + 1.0, zt = zb + 3.0; // the stairs up run along the back wall; the cellar stairs run down the left wall
+    const g0 = floor(0, id, 0, { door: o.door || 0, kind, holes: cellar ? [[-hw, -hw + SW, zb, zt]] : [] });
     if (up) {
       flight(g0, xb, 0, zn + SW / 2, 0, run, up, 1);
       colL([0, 0.5, 1], { x0: xb, x1: xt, z0: zn + SW, z1: zn + SW + 0.3 }); colL([0], { x0: xt, x1: xt + 0.3, z0: zn, z1: zn + SW }); colL([1], { x0: xb - 0.3, x1: xb, z0: zn, z1: zn + SW }); colL([0.5], { x0: xb - 1, x1: xt + 1, z0: zn - 3, z1: zn });
-      B.ramps.push({ x0: xb, x1: xt, z0: zn, z1: zn + SW, ax: 'x', from: xb, to: xt, y0: 0, y1: up, a: 0, b: 1, mid: 0.5 });
-      const g1 = floor(1, id + 'Up', up, { kind: upKind, pad: 0.25, holes: [[xb - cx, xt - cx, -hd - 0.3, -hd + SW]] }); rail(g1, xb, zn + SW + 0.06, xt, zn + SW + 0.06); rail(g1, xb - 0.04, zn, xb - 0.04, zn + SW + 0.06);
+      ramp({ x0: xb, x1: xt, z0: zn, z1: zn + SW, ax: 'x', from: xb, to: xt, y0: 0, y1: up, a: 0, b: 1, mid: 0.5 });
+      const g1 = floor(1, id + 'Up', up, { kind: upKind, pad: 0.25, holes: [[xb, xt, -hd - 0.3, -hd + SW]] }); rail(g1, xb, zn + SW + 0.06, xt, zn + SW + 0.06); rail(g1, xb - 0.04, zn, xb - 0.04, zn + SW + 0.06);
       B.floors[1] = own(g1);
     }
     if (cellar) {
       const gc = floor(-1, id + 'Cellar', -DN, { stone: true, kind: 'cellar', wallH: DN }); flight(gc, xw + SW / 2, 0, zb, -Math.PI / 2, 3.0, DN, -1, true);
       colL([0, -0.5, -1], { x0: xw + SW, x1: xw + SW + 0.3, z0: zb, z1: zt }); colL([0], { x0: xw, x1: xw + SW, z0: zb - 0.3, z1: zb }); colL([-1], { x0: xw, x1: xw + SW, z0: zt, z1: zt + 0.3 }); colL([-0.5], { x0: xw - 3, x1: xw, z0: zb - 1, z1: zt + 1 });
-      B.ramps.push({ x0: xw, x1: xw + SW, z0: zb, z1: zt, ax: 'z', from: zt, to: zb, y0: 0, y1: -DN, a: 0, b: -1, mid: -0.5 });
+      ramp({ x0: xw, x1: xw + SW, z0: zb, z1: zt, ax: 'z', from: zt, to: zb, y0: 0, y1: -DN, a: 0, b: -1, mid: -0.5 });
       rail(g0, xw + SW + 0.06, zb, xw + SW + 0.06, zt); rail(g0, xw, zb - 0.04, xw + SW + 0.06, zb - 0.04);
-      B.floors[-1] = bake(gc, scene);
+      B.floors[-1] = bake(stand(gc), scene);
     }
     B.floors[0] = own(g0);
   };
@@ -302,6 +313,21 @@ export function buildTown(scene, cols) {
   // the north lane, north side
   [[-30, C.thatch, 1.0, '#4d6b52'], [-17, C.tile, -1.0, '#5a5f7a'], [-6.5, C.thatch, 1.0, '#7a4a3a'], [8, C.slate, -1.0, '#4d6b52']].forEach(([x, roof, door, shutter], i) => build('cottage' + (4 + i), { x, z: 95.6, w: 5.6, d: 4.6, h: 2.4, roof, rise: 1.6, door, wins: [[-door * 1.1]], chimney: door > 0 ? -1 : 1, shutter }, NORTH, 'home'));
   build('house', { x: 21, z: 95.3, w: 6.4, d: 5.2, h: 2.6, upper: 2.3, roof: C.tile, rise: 1.9, door: 1.2, wins: [[-1.4], [-1.6, 'u'], [1.6, 'u']], chimney: -1, shutter: '#7a4a3a' }, NORTH, 'homeup', 'bedroom');
+  // ---- the rest of the village. Rows that face north on to the north lane and the high street, and rows down the side lanes facing east and west.
+  const SH = ['#4d6b52', '#5a5f7a', '#7a4a3a'], RF = [C.thatch, C.tile, C.slate]; let hn = 8;
+  const home = (x, z, rot, door = 1, path = 0.7) => build('cottage' + hn, { x, z, rot, w: 5.6, d: 4.6, h: 2.4, roof: RF[hn % 3], rise: 1.6, door, wins: [[-door * 1.1]], chimney: door > 0 ? -1 : 1, shutter: SH[hn++ % 3], path }, 0, 'home');
+  for (const x of [-36, -27, -8, 8, 24]) home(x, 106.2, 2, x > 0 ? 1 : -1);
+  home(-36, 125.7, 2, 1, 1.9); build('bakery', { x: -26, z: 125.9, rot: 2, w: 6.4, d: 5.0, roof: C.tile, rise: 1.7, door: 1.2, wins: [[-1.4]], chimney: 1, shutter: '#7a4a3a', path: 1.9 }, 0, 'bakery'); home(24, 125.7, 2, 1, 1.9); home(34, 125.7, 2, -1, 1.9);
+  for (const z of [107.5, 114.6, 126, 132.8]) home(-56.1, z, 1, z < 120 ? 1 : -1);
+  for (const z of [126, 132.8]) { home(-47.9, z, 3); home(47.9, z, 1); }
+  build('chapel', { x: 56.7, z: 109, rot: 3, w: 6.6, d: 6.4, h: 3.2, roof: C.slate, rise: 2.6, wall: '#c9c2b2', door: 0, wins: [[-2.2], [2.2], [0, 'e'], [0, 'w']], chimney: 0, shutter: '#5a5f7a', path: 0.7, local: true }, 0, 'chapel', null, false, P => { put(P.top, box(1.0, 2.2, 1.0), mat('#c9c2b2'), 0, 0.45 + 3.2 + 2.6 + 0.6, 2.0); put(P.top, new THREE.ConeGeometry(0.9, 1.5, 4), mat(C.slate), 0, 0.45 + 3.2 + 2.6 + 2.4, 2.0, 0, Math.PI / 4, 0); put(P.top, lathe([[0, 0], [0.22, 0.02], [0.26, 0.2], [0.14, 0.42], [0.05, 0.46]], 10), mat('#b08d3c'), 0, 0.45 + 3.2 + 2.6 + 0.2, 2.0); });
+  for (const z of [116.6, 126, 132.8]) home(56.1, z, 3, z < 120 ? -1 : 1);
+  // south of the pens: the mill and the stable, facing each other across the road
+  build('mill', { x: -14, z: 163, rot: 1, w: 6.6, d: 6.0, h: 3.6, roof: C.thatch, rise: 2.2, wall: '#d6cdb6', door: 0, wins: [[-2.0], [2.0]], chimney: 0, path: 9.2, local: true }, 0, 'mill', null, false, P => { const hub = grp(P.top, 0, 0.45 + 3.6 + 1.1, 3.6); put(hub, cyl(0.12, 0.12, 1.2, 8), mat(C.timber), 0, 0, -0.5, Math.PI / 2); for (let i = 0; i < 4; i++) { const bl = grp(hub); bl.rotation.z = i * Math.PI / 2 + 0.5; put(bl, box(0.1, 3.4, 0.08), mat(C.timber), 0, 1.7, 0); put(bl, box(0.7, 2.6, 0.03), mat(C.cream), 0.38, 2.0, 0); for (let k = 0; k < 5; k++) put(bl, box(0.7, 0.04, 0.05), mat(C.timber), 0.38, 0.8 + k * 0.6, 0.01); } });
+  build('stable', { x: 15, z: 163, rot: 3, w: 8.4, d: 6.2, h: 3.0, roof: C.tile, rise: 2.2, wall: '#9a6a4a', door: 0, wins: [], chimney: 0, path: 9.4 }, 0, 'barn');
+  fence(root, cols, -44, 158, -22, 158); fence(root, cols, -44, 169, -22, 169); fence(root, cols, -44, 158, -44, 169); fence(root, cols, -22, 158, -22, 162.4); fence(root, cols, -22, 164.6, -22, 169); field(root, -43.4, 158.6, -22.6, 168.4, 'greens');
+  for (let i = 0; i < 8; i++) { const tx = 27 + (i % 4) * 5.5, tz = 160 + Math.floor(i / 4) * 6, tr = treeModel(i * 1.7 + 3).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); } // an orchard
+  for (const [lx, lz] of [[-50.4, 121.9], [50.4, 118.1], [-50.4, 104], [50.4, 104], [-50.4, 136.2], [50.4, 136.2], [2.6, 160], [-2.6, 168]]) { lamp(root, lx, lz); circle(lx, lz, 0.15); }
   // ---- the square and the streets
   well(root); circle(T.x, T.z, 1.15); noticeBoard(root, -3.6, 116.9, 0.5); circle(-3.6, 116.9, 0.7);
   stall(root, -5.2, 124.6, C.cloth, ['#d8483c', '#e8a040', '#7fae3a']); rect(-6.5, -3.9, 124.0, 125.2); stall(root, 5.2, 124.6, '#3f6f8a', ['#e8d9a8', '#b98a5a', '#ece4d2']); rect(3.9, 6.5, 124.0, 125.2);
@@ -309,7 +335,7 @@ export function buildTown(scene, cols) {
   for (const [lx, lz] of [[-2.6, 117.6], [2.6, 122.4], [-18, 121.9], [18, 118.1], [-33, 118.1], [33, 121.9], [-2.6, 104], [2.6, 100.2], [-24, 103.8], [15, 103.8], [34, 103.8], [-2.6, 139.8], [2.6, 136.2], [-27, 136.2], [23, 136.2], [39, 139.8], [2.6, 147]]) { lamp(root, lx, lz); circle(lx, lz, 0.15); }
   for (const [fx, fz, fw] of [[-26, 116.3, 1.6], [-22, 116.3, 1.6], [11.6, 116.2, 1.4], [-35.6, 135.0, 1.2], [-8, 135.0, 1.2], [31.6, 135.0, 1.2], [-31.6, 98.4, 1.2], [-15.4, 98.4, 1.2], [9.6, 98.4, 1.2], [19, 98.4, 1.6]]) flowers(root, fx, fz, fw);
   woodpile(root, -28.6, 110.6, 0.2); woodpile(root, 17.6, 110.8, Math.PI / 2); woodpile(root, -37.6, 131.6, Math.PI / 2); woodpile(root, 26.4, 131.4, Math.PI / 2); woodpile(root, -12.4, 95.2, Math.PI / 2); for (const [wx, wz] of [[-28.6, 110.6], [17.6, 110.8], [-37.6, 131.6], [26.4, 131.4], [-12.4, 95.2]]) circle(wx, wz, 0.6);
-  washing(root, -31, 127.5, 0.2); washing(root, 31, 127.2, -0.1); washing(root, -23, 107); washing(root, 14.5, 107.2, 0.15); cart(root, 4.6, 128.6, 1.1); circle(4.6, 128.6, 0.9); cart(root, -37, 122.6, -0.5); circle(-37, 122.6, 0.9);
+  washing(root, -31, 127.5, 0.2); washing(root, 16, 107.2, 0.15); cart(root, 4.6, 128.6, 1.1); circle(4.6, 128.6, 0.9); cart(root, -42, 122.8, -0.5); circle(-42, 122.8, 0.9);
   barrel(root, -4.6, 109.6); barrel(root, -20.2, 110.4, 0.9); crate(root, 24.6, 117.0, 0.6, 0.3); crate(root, -27.4, 135.2, 0.6, 0.5); barrel(root, 33.4, 134.9, 0.9); for (const [bx, bz] of [[-4.6, 109.6], [-20.2, 110.4], [24.6, 117.0], [-27.4, 135.2], [33.4, 134.9]]) circle(bx, bz, 0.4);
   carriage(root, 1.9, 152.4); rect(0.9, 2.9, 148.1, 154.0);
   signpost(root, 2.3, 87.6, 0.3); circle(2.3, 87.6, 0.3);
@@ -325,13 +351,13 @@ export function buildTown(scene, cols) {
   rect(HX + 0.2, HX + 1.5, 132.1, 133.2);
   // ---- the copper, in the north-east corner behind a ridge of tumbled stone with one way in; the pond; the woodlot
   const stones = (x0, z0, x1, z1, gap) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 0.8); for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; if (gap && x > gap[0] && x < gap[1]) continue; const s = 0.5 + 0.3 * Math.abs(Math.sin(i * 2.7 + x)); put(root, lump(new THREE.DodecahedronGeometry(s, 1), 0.22, 6), mat(i % 3 ? C.stone : C.stone2), x + 0.2 * Math.sin(i * 5.3), s * 0.55, z + 0.2 * Math.cos(i * 3.1), i, i * 1.3, 0).scale.y = 0.85 + 0.3 * Math.sin(i * 1.7); } };
-  stones(33, 97, 46, 97, [38.2, 41.4]); stones(33, 97, 33, 84.4); rect(32.4, 38.3, 96.4, 97.6); rect(41.3, 46.4, 96.4, 97.6); rect(32.4, 33.6, 84, 97.6); road(39.8, NORTH - 1.2, 39.8, 97.4, 1.6);
+  stones(33, 97, 46, 97, [38.2, 41.4]); stones(33, 97, 33, 84.4); rect(32.4, 38.3, 96.4, 97.6); rect(41.3, 46.4, 96.4, 97.6); rect(32.4, 33.6, 84, 97.6); road(39.8, NORTH - 1.2, 39.8, 97.4, 1.6); stones(46, 97, 46, 84.4); rect(45.4, 46.6, 84, 97.6); // shut on its far side too, now that the fence stands further out
   road(34.6, HIGH - 1.4, 34.6, 112.2, 1.5);
   // ---- the edge of town: a fence and a line of trees, with gaps where the main road runs out
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
   rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); // the south road goes on, but not yet; the north road leads out
   for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; const tr = treeModel(i * 1.3).g; tr.position.set(x, 0, z); tr.scale.setScalar(1.1 + 0.3 * Math.sin(i * 2.1)); root.add(tr); }
-  for (const [tx, tz, i] of [[-33, 125.5, 0], [37, 126, 1], [-36, 108, 2], [27, 106.5, 3], [-11, 126, 4], [43, 146, 5], [-44, 128, 6], [-9, 106.5, 7], [43, 118, 8]]) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); }
+  for (const [tx, tz, i] of [[-11, 126, 4], [43, 146, 5], [43, 118, 8], [-44, 146, 2], [12, 126, 6]]) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set(tx, 0, tz); root.add(tr); circle(tx, tz, 0.4); }
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   return {

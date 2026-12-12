@@ -107,6 +107,8 @@ const IT = {
   fish: '<path d="M3 12c3-4.5 9-5.5 13-2l4-3v10l-4-3c-4 3.5-10 2.5-13-2z"/><path d="M8 11v.5"/>',
   stew: '<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M9 7c0-1.5 1.5-1.5 1.5-3M14 7c0-1.5 1.5-1.5 1.5-3"/>',
   pelt: '<path d="M5 8c3-3 11-3 14 0l-1 9c-2 2-10 2-12 0z"/><path d="M19 13c2 1 2 4 0 6"/>',
+  meat: '<path d="M6 9c0-3 5-5 9-3s5 7 2 10-8 2-10-1-1-4-1-6z"/><circle cx="12" cy="12" r="2"/>',
+  feather: '<path d="M19 5c-7 0-12 5-13 13"/><path d="M19 5c0 7-4 11-10 12"/><path d="M6 18l-2 2"/>',
   bar: '<path d="M6 9h12l3 7H3z"/><path d="M6 9l2-2h8l2 2"/>',
   key: '<circle cx="7" cy="12" r="3.5"/><path d="M10.5 12H21M17 12v3M20 12v2"/>',
   package: '<path d="M4 8h16v12H4z"/><path d="M4 8l2-4h12l2 4M12 4v16M4 14h16"/><circle cx="12" cy="14" r="2"/>',
@@ -124,6 +126,7 @@ Object.assign(ITEMS, {
   burnt: { n: 'Burnt fish', i: svg(IT.fish), stack: true, d: 'Ruined.' },
   stew: { n: 'Stew', i: svg(IT.stew), stack: true, eat: 40, d: 'Still warm.' },
   pelt: { n: 'Fox pelt', i: svg(IT.pelt), stack: true, d: 'Thick winter fur.' },
+  beef: { n: 'Raw beef', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, hide: { n: 'Cowhide', i: svg(IT.pelt), stack: true, d: 'Heavy and stiff.' }, mutton: { n: 'Raw mutton', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, wool: { n: 'Wool', i: svg(IT.pelt), stack: true, d: 'Greasy to the touch.' }, fowl: { n: 'Raw chicken', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, feather: { n: 'Feathers', i: svg(IT.feather), stack: true, d: 'A handful.' },
   bar: { n: 'Copper bar', i: svg(IT.bar), stack: true, d: 'Ready for the anvil.' },
   key: { n: 'Brass key', i: svg(IT.key), d: 'Small. Well used.' },
   package: { n: 'Sealed package', i: svg(IT.package), d: 'A tower pressed in the wax.' },
@@ -153,6 +156,7 @@ export const bagCount = (bag, id) => bag.reduce((a, b) => a + (b && b.id === id 
 export const DROPS = {
   grunt: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
   fox: [[1, 'pelt', 1]],
+  cow: [[1, 'beef', 1], [1, 'hide', 1]], sheep: [[1, 'mutton', 1], [1, 'wool', 1]], chicken: [[1, 'fowl', 1], [1, 'feather', 1]],
   wolf: [[0.7, 'bone', 1]],
   brute: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
 };
