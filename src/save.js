@@ -22,6 +22,9 @@ function upgrade(s) {
   if (!Array.isArray(s.bag)) s.bag = emptyBag(); while (s.bag.length < BAG_SIZE) s.bag.push(null);
   if (!s.quests || typeof s.quests !== 'object') s.quests = {};
   if (!Array.isArray(s.taken)) s.taken = [];
+  if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+  // The odd jobs grew from five stages to seven; a quest begun under the old list is moved to the matching stage.
+  { const j = s.quests.jobs; if (j && !j.v2) { if (!j.done) j.s = [0, 2, 3, 4, 6][j.s] ?? j.s; j.v2 = 1; } }
   if (typeof s.coin !== 'number') s.coin = s.embers || 0; delete s.embers;
   s.app = fixApp(s.app || {});
   return s;

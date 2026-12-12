@@ -182,14 +182,102 @@ export function buildTown(scene, cols) {
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
   rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); rect(-2.6, 2.6, T.z0 - 0.4, T.z0 + 0.1); // the roads go on, but not yet
   for (let i = 0; i < 26; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; const tr = treeModel(i * 1.3).g; tr.position.set(x, 0, z); tr.scale.setScalar(1.1 + 0.3 * Math.sin(i * 2.1)); root.add(tr); }
-  for (let i = 0; i < 5; i++) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set([-26, 26, -4.5, 5.5, 28][i], 0, [143.5, 104, 133, 124.5, 118][i]); root.add(tr); circle(tr.position.x, tr.position.z, 0.4); }
+  for (let i = 0; i < 5; i++) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set([-26, 26, -3.4, 5.5, 28][i], 0, [143.5, 104, 127.4, 124.5, 118][i]); root.add(tr); circle(tr.position.x, tr.position.z, 0.4); }
+  const stones = (x0, z0, x1, z1, gap) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 0.8); for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; if (gap && x > gap[0] && x < gap[1]) continue; const s = 0.5 + 0.3 * Math.abs(Math.sin(i * 2.7 + x)); put(root, lump(new THREE.DodecahedronGeometry(s, 1), 0.22, 6), mat(i % 3 ? C.stone : C.stone2), x + 0.2 * Math.sin(i * 5.3), s * 0.55, z + 0.2 * Math.cos(i * 3.1), i, i * 1.3, 0).scale.y = 0.85 + 0.3 * Math.sin(i * 1.7); } };
+  stones(-33.6, 103.6, -15.2, 103.6, [-23.2, -20.0]); stones(-15.2, 103.6, -15.2, 94.4);
+  rect(-34, -23.1, 103.0, 104.2); rect(-20.1, -14.6, 103.0, 104.2); rect(-15.8, -14.6, 94, 104.2);
+  // the hen run, against the farmhouse: a hutch at the west end, fenced on three sides; the east side is drawn later (broken or mended)
+  fence(root, cols, -8.6, 131.0, -4.4, 131.0); fence(root, cols, -8.6, 134.3, -4.4, 134.3); fence(root, cols, -8.6, 131.0, -8.6, 134.3);
+  { const h = grp(root, -7.75, 0, 132.65); put(h, box(1.3, 0.75, 1.1), mat(C.wood), 0, 0.7, 0); for (const y of [0.45, 0.7, 0.95]) put(h, box(1.34, 0.04, 1.14), mat(C.wood2), 0, y, 0); for (const s of [1, -1]) for (const q of [1, -1]) put(h, box(0.08, 1.1, 0.08), mat(C.timber), s * 0.6, 0.55, q * 0.5); put(h, box(1.6, 0.08, 1.4), mat(C.thatch), 0, 1.2, 0, 0.18); put(h, box(0.32, 0.36, 0.04), mat('#2a1f18'), 0.3, 0.55, 0.57); put(h, box(0.3, 0.04, 0.9), mat(C.wood2), 0.3, 0.2, 0.95, 0.42); for (let i = 0; i < 4; i++) put(h, box(0.3, 0.03, 0.03), mat(C.timber), 0.3, 0.12 + i * 0.1, 0.62 + i * 0.22, 0.42); } // hutch, with its ramp
+  rect(-8.4, -7.1, 132.1, 133.2);
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   return {
     ground, baked, pens,
     // where the working things, the townspeople and the animals go
     trees: [[-27, 110], [-24.6, 107.4], [-27.6, 104.6], [-24, 113]], rocks: [[-20.4, 99.6], [-23, 98.2], [-18, 97.6]], pond: [24.5, 110.5],
-    table: [11.2, 118.3], shelf: [-12.8, 116.55],
-    people: { greeter: [1.9, 122.2, -2.4], farmer: [-17.2, 129.6, 1.2], fisher: [20.4, 113.6, 0.9], innkeeper: [-4.6, 118.4, -0.5], miner: [-19.6, 102.2, -0.6], shopkeeper: [8.2, 117.3, 0] },
+    table: [11.2, 118.3], gap: [-21.6, 103.6], chest: [9.8, 125.4], pool: [-30.2, 145.3], key: [-26.6, 134.2], hens: { x0: -7.2, x1: -4.9, z0: 131.5, z1: 133.9 }, fisherBank: [21.6, 112.4], shelf: [-12.8, 116.55],
+    people: { greeter: [1.9, 122.2, -2.4], farmer: [-17.2, 129.6, 1.2], fisher: [20.4, 113.6, 0.9], innkeeper: [-4.6, 118.4, -0.5], miner: [-18.4, 105.6, -0.7], shopkeeper: [8.2, 117.3, 0] },
     inn: [-7.9, 116.3], north: [0.4, 97.2],
   };
+}
+
+
+// ---------- things that change as the town is helped, and the first animal to fight
+// Built apart from the baked town so that they can be shown, hidden, opened or broken.
+export function buildQuestProps(scene, cols) {
+  const g = new THREE.Group(); scene.add(g);
+  // the hen run's east side: rails down and a post leaning, feathers strewn; or mended
+  const broken = grp(g, -4.4, 0, 132.65), mended = grp(g, -4.4, 0, 132.65);
+  for (const z of [-1.65, 1.65]) put(broken, cyl(0.06, 0.075, 1.05, 6), mat(C.wood2), 0, 0.52, z);
+  put(broken, cyl(0.06, 0.075, 1.05, 6), mat(C.wood2), 0.15, 0.45, 0.1, 0.2, 0, -0.55);
+  put(broken, box(0.07, 0.09, 1.7), mat(C.wood), 0.5, 0.05, -0.5, 0, 0.5, 0); put(broken, box(0.07, 0.09, 1.6), mat(C.wood), 0.85, 0.05, 0.7, 0, -0.3, 0.1); put(broken, box(0.07, 0.09, 1.65), mat(C.wood), 0.05, 0.32, 0.95, -0.28, 0, 0.2);
+  for (let i = 0; i < 16; i++) { const f = put(broken, new THREE.PlaneGeometry(0.12, 0.05), mat(i % 3 ? '#efe9dc' : '#a8683a'), 0.6 + Math.sin(i * 2.1) * 1.4 + i * 0.12, 0.02 + (i % 4) * 0.004, Math.cos(i * 1.7) * 1.3, -Math.PI / 2, 0, i * 0.9); f.scale.x = 0.8 + 0.4 * Math.sin(i); } // feathers, out across the grass
+  for (let i = 0; i <= 2; i++) put(mended, cyl(0.06, 0.075, 1.05, 6), mat(C.wood2), 0, 0.52, -1.65 + i * 1.65); for (const y of [0.42, 0.82]) put(mended, box(0.07, 0.09, 3.3), mat('#9a7650'), 0, y, 0); // new wood is paler
+  cols.push({ t: 'b', x0: -4.55, x1: -4.25, z0: 131.0, z1: 134.3 });
+  // the fisher's basket, knocked over, with bones and paw prints going off into the reeds; or set straight and full
+  const tipped = grp(g, 21.9, 0, 114.6), full = grp(g, 21.9, 0, 114.6), wick = mat('#9a7a48'), wick2 = mat('#7a5a32'), basket = () => { const b = new THREE.Group(); put(b, lathe([[0, 0], [0.22, 0], [0.27, 0.12], [0.3, 0.34], [0.32, 0.38]], 14), wick); for (const y of [0.08, 0.2, 0.32]) put(b, new THREE.TorusGeometry(0.27 + y * 0.12, 0.012, 4, 16), wick2, 0, y, 0, Math.PI / 2); put(b, new THREE.TorusGeometry(0.32, 0.024, 5, 16), wick2, 0, 0.38, 0, Math.PI / 2); return b; };
+  const tb = basket(); tb.rotation.z = Math.PI / 2 - 0.15; tb.position.set(0.1, 0.3, 0); tipped.add(tb);
+  const bone = new THREE.Group(); put(bone, cyl(0.008, 0.008, 0.34, 4), mat('#e8e0cc'), 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 7; i++) for (const s of [1, -1]) put(bone, cyl(0.004, 0.004, 0.08, 3), mat('#e8e0cc'), -0.12 + i * 0.035, 0, s * 0.035, s * 0.6, 0, 0); put(bone, new THREE.ConeGeometry(0.035, 0.07, 4), mat('#e8e0cc'), 0.2, 0, 0, 0, 0, -Math.PI / 2);
+  for (const [x, z, r] of [[0.7, -0.8, 0.4], [1.3, -1.6, 2.1], [0.1, -1.3, 1.2]]) { const b = bone.clone(); b.position.set(x, 0.03, z); b.rotation.y = r; tipped.add(b); } // fish skeletons
+  for (let i = 0; i < 14; i++) { const u = i / 13, x = 1.2 + u * 4.6, z = -1.4 - u * 3.4 + 0.15 * (i % 2 ? 1 : -1); for (let k = 0; k < 4; k++) put(tipped, new THREE.CircleGeometry(k ? 0.03 : 0.05, 6), mat('#3e3024'), x + (k ? Math.cos(k * 2.1) * 0.06 : 0), 0.015, z + (k ? -0.06 + Math.sin(k * 2.1) * 0.02 : 0), -Math.PI / 2); } // paw prints toward the reeds
+  const fb = basket(); fb.position.x = 0.1; full.add(fb); for (let i = 0; i < 4; i++) { const f = grp(full, 0.1 + Math.cos(i * 1.6) * 0.1, 0.4, Math.sin(i * 1.6) * 0.1); put(f, new THREE.SphereGeometry(0.05, 6, 5), mat('#8fa3a8'), 0, 0, 0).scale.set(0.6, 2.2, 1); f.rotation.set(0.3 * Math.sin(i), 0, 0.5 * Math.cos(i * 2)); }
+  // the inn: smoke from the chimney, light in the windows, a fish rack by the porch
+  const lit = new THREE.Group(); g.add(lit); const glow = new THREE.MeshBasicMaterial({ color: '#ffb75a', transparent: true, opacity: 0.75 });
+  for (const [x, y, z] of [[-12.1, 1.96, 115.8], [-10.1, 1.96, 115.8], [-12.3, 4.14, 116.05], [-9.5, 4.14, 116.05], [-6.7, 4.14, 116.05]]) put(lit, new THREE.PlaneGeometry(0.62, 0.72), glow, x, y, z);
+  put(lit, new THREE.PlaneGeometry(0.62, 0.72), glow, -4.95, 1.96, 112.5, 0, Math.PI / 2, 0);
+  const rack = grp(lit, -15.3, 0, 116.6); for (const s of [1, -1]) { put(rack, box(0.07, 1.6, 0.07), mat(C.timber), s * 0.7, 0.75, 0.25, -0.3, 0, 0); put(rack, box(0.07, 1.6, 0.07), mat(C.timber), s * 0.7, 0.75, -0.25, 0.3, 0, 0); } put(rack, cyl(0.03, 0.03, 1.6, 5), mat(C.wood2), 0, 1.45, 0, 0, 0, Math.PI / 2);
+  for (let i = 0; i < 5; i++) { const f = grp(rack, -0.55 + i * 0.27, 1.22, 0); put(f, cyl(0.004, 0.004, 0.2, 3), mat(C.cream), 0, 0.12, 0); put(f, new THREE.SphereGeometry(0.06, 7, 5), mat('#b8793f'), 0, -0.05, 0).scale.set(0.5, 2.3, 1); }
+  cols.push({ t: 'c', x: -15.3, z: 116.6, r: 0.55 });
+  const smoke = []; const smat = new THREE.MeshLambertMaterial({ color: '#d8d4cc', transparent: true, opacity: 0.5, depthWrite: false });
+  for (let i = 0; i < 7; i++) { const m = put(lit, new THREE.IcosahedronGeometry(0.3, 1), smat.clone(), -13.1, 7, 110.9); smoke.push(m); }
+  return {
+    // eff: how far the odd jobs have got (-1 not begun; the stage index; 99 done)
+    set(eff) { broken.visible = eff < 1; mended.visible = !broken.visible; tipped.visible = eff < 3; full.visible = !tipped.visible; lit.visible = eff >= 4; },
+    tick(t) { if (!lit.visible) return; smoke.forEach((m, i) => { const u = (t * 0.16 + i / smoke.length) % 1; m.position.set(-13.1 + u * 1.6 + 0.2 * Math.sin(t + i), 7 + u * 4.2, 110.9 - u * 0.8); m.scale.setScalar(0.5 + u * 1.8); m.material.opacity = 0.5 * (1 - u); }); },
+  };
+}
+// A heap of fallen rock, cracked: broken with a pickaxe.
+export function boulderModel(seed = 0) {
+  const g = new THREE.Group(), whole = new THREE.Group(), rubble = new THREE.Group(); g.add(whole, rubble);
+  put(whole, lump(new THREE.DodecahedronGeometry(0.72, 1), 0.2, 5), mat(C.stone2), 0, 0.55, 0, seed, seed * 2, 0).scale.set(1, 0.85, 0.9);
+  put(whole, lump(new THREE.DodecahedronGeometry(0.42, 1), 0.2, 6), mat(C.stone), 0.5, 0.3, 0.35, seed * 3, 0, 1);
+  for (let i = 0; i < 3; i++) put(whole, box(0.03, 0.5, 0.03), mat('#3c3936'), Math.cos(i * 2.1 + seed) * 0.4, 0.8, Math.sin(i * 2.1 + seed) * 0.4, 0.4 * Math.sin(i), i, 0.6 * Math.cos(i)); // cracks
+  for (let i = 0; i < 7; i++) put(rubble, lump(new THREE.DodecahedronGeometry(0.14 + 0.06 * Math.sin(i * 3), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), Math.cos(i * 2.4) * 0.6, 0.08, Math.sin(i * 2.4) * 0.5, i, i, 0);
+  rubble.visible = false; return { g, whole, rubble };
+}
+// A chest with iron bands; the lid swings up from the back.
+export function chestModel() {
+  const g = new THREE.Group(), W = mat('#6a4a2c'), I = mat(C.iron), lid = grp(g, 0, 0.5, -0.3);
+  put(g, box(0.9, 0.5, 0.6), W, 0, 0.25, 0); for (const x of [-0.3, 0.3]) put(g, box(0.07, 0.52, 0.62), I, x, 0.25, 0);
+  const half = new THREE.CylinderGeometry(0.3, 0.3, 0.9, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2); put(lid, half, W, 0, 0, 0.3); for (const x of [-0.3, 0.3]) put(lid, new THREE.CylinderGeometry(0.31, 0.31, 0.07, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), I, x, 0, 0.3);
+  put(g, box(0.16, 0.2, 0.04), I, 0, 0.42, 0.31); put(g, new THREE.TorusGeometry(0.035, 0.012, 4, 8), I, 0, 0.33, 0.34);
+  return { g, lid };
+}
+// The fox: a lean body, a long brush of a tail, legs that bend at the knee. Every part is a joint the game can pose.
+export function foxModel() {
+  const coat = new THREE.MeshLambertMaterial({ color: '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), mats = [coat, white, dark];
+  const root = new THREE.Group(), body = grp(root, 0, 0.5, 0), J = { body };
+  put(body, lump(new THREE.SphereGeometry(0.2, 14, 10), 0.03, 6), coat, 0, 0, 0).scale.set(1, 0.95, 2.1);
+  put(body, new THREE.SphereGeometry(0.17, 12, 8), white, 0, -0.05, -0.28).scale.set(0.95, 1, 1.05); // chest
+  const neck = grp(body, 0, 0.06, -0.38); put(neck, cyl(0.1, 0.14, 0.26, 8), coat, 0, 0.1, -0.06, -0.7);
+  const head = J.head = grp(neck, 0, 0.2, -0.13); put(head, new THREE.SphereGeometry(0.13, 12, 9), coat, 0, 0, 0).scale.set(1.05, 0.9, 1);
+  for (const s of [1, -1]) put(head, new THREE.SphereGeometry(0.07, 8, 6), white, s * 0.07, -0.05, -0.04).scale.set(0.8, 0.8, 1.2); // cheeks
+  put(head, new THREE.ConeGeometry(0.07, 0.24, 8).rotateX(-Math.PI / 2), coat, 0, -0.02, -0.2).scale.y = 0.75;
+  put(head, new THREE.SphereGeometry(0.022, 6, 5), dark, 0, 0, -0.32);
+  const jaw = J.jaw = grp(head, 0, -0.05, -0.05); put(jaw, new THREE.ConeGeometry(0.05, 0.22, 6).rotateX(-Math.PI / 2), white, 0, -0.01, -0.14).scale.y = 0.5;
+  for (const s of [1, -1]) { const ear = J['ear' + (s > 0 ? 'R' : 'L')] = grp(head, s * 0.075, 0.08, 0.02); put(ear, new THREE.ConeGeometry(0.055, 0.17, 4), coat, 0, 0.08, 0).scale.z = 0.45; put(ear, new THREE.ConeGeometry(0.03, 0.08, 4), dark, 0, 0.14, 0.004).scale.z = 0.45; put(head, new THREE.SphereGeometry(0.018, 6, 5), dark, s * 0.06, 0.035, -0.1); }
+  J.legs = [[0.1, -0.3, 1], [-0.1, -0.3, 1], [0.1, 0.3, 0], [-0.1, 0.3, 0]].map(([x, z, front]) => { const hip = grp(body, x, front ? -0.08 : 0, z); put(hip, cyl(0.055, 0.04, 0.24, 6), coat, 0, -0.12, 0); const knee = grp(hip, 0, -0.24, 0); put(knee, cyl(0.032, 0.026, 0.22, 6), dark, 0, -0.11, 0); put(knee, new THREE.SphereGeometry(0.035, 6, 4), dark, 0, -0.22, -0.02).scale.set(1, 0.6, 1.4); return { hip, knee, front }; });
+  J.tail = []; let parent = grp(body, 0, 0.06, 0.4); for (let i = 0; i < 4; i++) { const seg = grp(parent, 0, 0, i ? 0.15 : 0); put(seg, new THREE.SphereGeometry(0.1 - (i === 3 ? 0.03 : 0) + (i === 1 || i === 2 ? 0.02 : 0), 8, 6), i === 3 ? white : coat, 0, 0, 0.08).scale.set(0.95, 0.95, 1.5); J.tail.push(seg); parent = seg; }
+  root.scale.setScalar(1.3);
+  return { root, mats, J };
+}
+// Pose the fox. s: { move: 0..1, ph: stride, crouch, lunge, jaw, ears, lash, hurt, dead, t }
+export function poseFox(f, s) {
+  const J = f.J, mv = s.move || 0, ph = s.ph || 0, c = s.crouch || 0, l = s.lunge || 0, d = s.dead || 0;
+  J.body.position.y = 0.5 - 0.17 * c - 0.06 * l + 0.03 * Math.abs(Math.sin(ph)) * mv - 0.3 * d;
+  J.body.rotation.x = 0.16 * c - 0.1 * l + 0.04 * Math.sin(ph * 2) * mv; J.body.rotation.z = d * 1.45;
+  J.head.rotation.x = -0.35 * c + 0.25 * l + (s.hurt || 0) * -0.5 + 0.2 * d; J.head.rotation.y = 0.5 * Math.sin(s.t * 18) * (s.shake || 0);
+  J.jaw.rotation.x = (s.jaw || 0) * 0.65; J.earL.rotation.x = J.earR.rotation.x = (s.ears || 0) * 1.0; J.earL.rotation.z = (s.ears || 0) * 0.4; J.earR.rotation.z = -(s.ears || 0) * 0.4;
+  for (const g of J.legs) { const sw = Math.sin(ph + (g.front ? 0 : Math.PI) + (g.hip.position.x > 0 ? 0.6 : 0)) * 0.7 * mv; g.hip.rotation.x = sw + (g.front ? -0.9 * l + 0.25 * c : 0.9 * l - 0.55 * c) + d * 0.4; g.knee.rotation.x = Math.max(0, -sw) * 0.9 * mv + (g.front ? 0.9 * c : 1.1 * c) + 0.3 * l; }
+  J.tail.forEach((g, i) => { g.rotation.x = (i ? 0.12 : -0.35 - 0.5 * c + 0.3 * l + 0.3 * d) + 0.04 * Math.sin(s.t * 3 + i); g.rotation.y = (s.lash || 0) * 0.35 * Math.sin(s.t * 13 - i * 0.9) + 0.05 * Math.sin(s.t * 1.4 + i); });
 }
