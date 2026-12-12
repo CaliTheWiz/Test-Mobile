@@ -1,10 +1,11 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, gearItem } from './data.js';
-import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, HOLLOW_SPAWNS } from './world.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance } from './data.js';
+import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { lootModel } from './loot.js';
+import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel } from './stations.js';
 
 const $ = s => document.querySelector(s);
 const TAU = Math.PI * 2;
@@ -53,22 +54,22 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
 
   // ---------- enemies
   function mkBar(name) { const el = document.createElement('div'); el.className = 'hpb'; el.innerHTML = `<i></i><div class="ps"></div>${name ? `<div class="nm">${name}</div>` : ''}`; el.style.display = 'none'; layer.appendChild(el); return el; }
-  function spawnHollow(x, z) {
-    const ch = buildHumanoid({ kind: 'hollow', gear: { body: 'rags', legs: 'bone', feet: 'bone', head: Math.random() < 0.6 ? 'hood' : 'none', hands: 'bare', back: Math.random() < 0.4 ? 'tatter' : 'none' } });
+  function spawnGrunt(x, z) {
+    const ch = buildHumanoid({ kind: 'grunt', gear: { body: 'rags', legs: 'bone', feet: 'bone', head: Math.random() < 0.6 ? 'hood' : 'none', hands: 'bare', back: Math.random() < 0.4 ? 'tatter' : 'none' } });
     ch.root.scale.setScalar(0.97); scene.add(ch.root);
-    const e = { type: 'hollow', ch, x, z, y: 0, ang: Math.random() * TAU, hp: 70, hpMax: 70, r: 0.45, h: 1.9, state: 'idle', t: 0, home: { x, z }, poise: 26, poiseMax: 26, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.55, true), bar: mkBar(''), embers: 45, st: { t: 0 } };
+    const e = { type: 'grunt', ch, x, z, y: 0, ang: Math.random() * TAU, hp: 70, hpMax: 70, r: 0.45, h: 1.9, state: 'idle', t: 0, home: { x, z }, poise: 26, poiseMax: 26, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.55, true), bar: mkBar(''), coin: 45, st: { t: 0 } };
     G.enemies.push(e); return e;
   }
   function spawnBoss() {
-    const ch = buildHumanoid({ kind: 'warden', gear: { body: 'plate', legs: 'plate', feet: 'sabatons', head: 'horned', hands: 'gauntlets', back: 'wcape' } });
+    const ch = buildHumanoid({ kind: 'brute', gear: { body: 'plate', legs: 'plate', feet: 'sabatons', head: 'horned', hands: 'gauntlets', back: 'wcape' } });
     ch.weapon = 'great'; ch.root.scale.setScalar(2.05); scene.add(ch.root);
-    boss = { type: 'warden', ch, x: ARENA.x, z: ARENA.z - 2, y: 0, ang: 0, hp: 720, hpMax: 720, r: 1.25, h: 4, state: 'dormant', t: 0, home: { x: ARENA.x, z: ARENA.z - 2 }, poise: 110, poiseMax: 110, slow: 0, stun: 0, cool: 1, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(1.5, true), bar: null, embers: 1500, phase: 1, st: { t: 0 }, shown: 1 };
+    boss = { type: 'brute', ch, x: ARENA.x, z: ARENA.z - 2, y: 0, ang: 0, hp: 720, hpMax: 720, r: 1.25, h: 4, state: 'dormant', t: 0, home: { x: ARENA.x, z: ARENA.z - 2 }, poise: 110, poiseMax: 110, slow: 0, stun: 0, cool: 1, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(1.5, true), bar: null, coin: 1500, phase: 1, st: { t: 0 }, shown: 1 };
     G.enemies.push(boss); return boss;
   }
-  function removeEnemy(e) { if (e.type === 'warden') bossLight.intensity = 0; disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
+  function removeEnemy(e) { if (e.type === 'brute') bossLight.intensity = 0; disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
   function resetEnemies() {
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null; G.lock = null;
-    for (const [x, z] of HOLLOW_SPAWNS) spawnHollow(x, z);
+    for (const [x, z] of GRUNT_SPAWNS) spawnGrunt(x, z);
     if (!G.save.bossDown) spawnBoss();
     G.inBoss = false; world.gateSolid = false; world.setFog(!G.save.bossDown); $('#bossbar').style.display = 'none'; setTension(0);
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
@@ -78,19 +79,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (!e.alive || e.state === 'dormant') return;
     if (e.state === 'stun') d = Math.round(d * 1.3);
     e.hp -= d; e.flash = 0.1; e.aggro = true; tint(e, '#7a2a20');
-    fx.burst(e.x, e.h * 0.55, e.z, e.type === 'warden' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
+    fx.burst(e.x, e.h * 0.55, e.z, e.type === 'brute' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
     sfx(crit ? 'crit' : src === 'ranged' ? 'arrowHit' : 'hit'); vibrate(crit ? 30 : 12); G.hitstop = Math.max(G.hitstop, crit ? 0.07 : 0.035); G.shake = Math.max(G.shake, crit ? 0.25 : 0.1);
     addXp(src, d * 4); addXp('hp', d * 1.33); // RuneScape's rates: 4 xp a point of damage to the style used, a third of that to HP
     if (e.hp <= 0) return killEnemy(e);
     e.poise -= poise;
-    if (e.poise <= 0) { e.poise = e.poiseMax; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.type === 'warden') { if (e.state !== 'leap' && e.state !== 'phase') { e.state = 'stun'; e.stun = 2.6; sfx('parry'); fx.ring(e.x, e.z, 1, 5, 0.5, '#ffe08a'); } } else if (e.state !== 'stun') { e.state = 'hurt'; e.t = 0; } }
-    if (e.type === 'warden' && e.phase === 1 && e.hp <= e.hpMax * 0.5) { e.phase = 2; e.state = 'phase'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } sfx('roar'); G.shake = 0.6; e.ch.M.glow.color.set('#ffb040'); if (e.ch.W.edge) e.ch.W.edge.scale.set(3.5, 2.4, 1.02); }
+    if (e.poise <= 0) { e.poise = e.poiseMax; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.type === 'brute') { if (e.state !== 'leap' && e.state !== 'phase') { e.state = 'stun'; e.stun = 2.6; sfx('parry'); fx.ring(e.x, e.z, 1, 5, 0.5, '#ffe08a'); } } else if (e.state !== 'stun') { e.state = 'hurt'; e.t = 0; } }
+    if (e.type === 'brute' && e.phase === 1 && e.hp <= e.hpMax * 0.5) { e.phase = 2; e.state = 'phase'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } sfx('roar'); G.shake = 0.6; e.ch.M.glow.color.set('#ffb040'); if (e.ch.W.edge) e.ch.W.edge.scale.set(3.5, 2.4, 1.02); }
   }
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
-    G.save.embers += e.embers; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
+    G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
     if (G.lock === e) { G.lock = null; const n = nearest(11); if (n) G.lock = n; }
-    if (e.type === 'warden') {
+    if (e.type === 'brute') {
       G.save.bossDown = true; G.save.flasks = Math.min(6, G.save.flasks + 1); P.flasks = G.save.flasks; G.inBoss = false; world.gateSolid = false; world.setFog(false); setTension(0); $('#bossbar').style.display = 'none';
       for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear(); G.hitstop = 0.5; G.shake = 1;
       setTimeout(() => { sfx('victory'); ui.banner('BOSS DEFEATED', ''); ui.persist(); }, 900);
@@ -116,7 +117,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function die() {
     P.hp = 0; P.dead = true; P.act = { name: 'dead', t: 0, dur: 99, f: {} }; G.lock = null; G.save.deaths++;
-    if (G.save.embers > 0) { G.save.drop = { x: P.x, z: P.z, n: G.save.embers }; G.save.embers = 0; }
+    if (G.save.coin > 0) { G.save.drop = { x: P.x, z: P.z, n: G.save.coin }; G.save.coin = 0; }
     sfx('death'); setTension(0); G.hitstop = 0.3; I.reset(); ui.persist(); setTimeout(() => ui.died(), 1300);
     return true;
   }
@@ -216,6 +217,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (done) P.buf = null;
     }
     if (P.act && P.act.name === 'rest' && moving()) P.act = null;
+    if (P.act && P.act.name === 'work' && (moving() || P.buf)) P.act = null; // any other intent stops the work
+    if (P.tool && !(P.act && P.act.name === 'work')) { P.tool = null; setWeapon(P.ch, P.weapon); }
     if (I.take('interact')) interact();
     // movement
     const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > 0.01 ? 0.9 : 1);
@@ -228,6 +231,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (act) {
       act.t += dt; const p = act.t / act.dur, fs = Math.sin(P.ang), fc = Math.cos(P.ang);
       switch (act.name) {
+        case 'work': workTick(act); break;
         case 'atk': if (act.t < act.hitAt) { dx += fs * act.lunge / act.hitAt * dt; dz += fc * act.lunge / act.hitAt * dt; }
           if (once(act, 'hit', act.hitAt)) { const v = act.v; fx.slash(P.x, P.z, P.ang, '#fff2c8', 'slash', 1.1, v === 2 ? 1.15 : 1, v === 1 ? -1 : 1); const n = melee(v === 2 ? 3.0 : 2.7, v === 2 ? 0.8 : 1.15, v === 2 ? 1.6 : 1, v === 2 ? 22 : 11); }
           break;
@@ -238,7 +242,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
           break;
         }
         case 'cast': if (!act.noFire && once(act, 'fire', act.fireAt || 0.2)) { sfx('fire'); shoot('bolt', P.ang, 1, { range: 14 }); } break;
-        case 'nova': if (once(act, 'hit', 0.32)) { sfx('frost'); fx.ring(P.x, P.z, 0.5, 4.6, 0.4, '#a8e4ff'); fx.disc(P.x, P.z, 4.5, '#6ab8ff', 0.5); fx.burst(P.x, 0.6, P.z, '#c8f0ff', 40, 9, 0.6, -2); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 4.5 + e.r) { const c = calc('magic', 1.2); damageEnemy(e, c.d, c.crit, 'magic', 16); e.slow = e.type === 'warden' ? 2.5 : 3.5; } } break;
+        case 'nova': if (once(act, 'hit', 0.32)) { sfx('frost'); fx.ring(P.x, P.z, 0.5, 4.6, 0.4, '#a8e4ff'); fx.disc(P.x, P.z, 4.5, '#6ab8ff', 0.5); fx.burst(P.x, 0.6, P.z, '#c8f0ff', 40, 9, 0.6, -2); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 4.5 + e.r) { const c = calc('magic', 1.2); damageEnemy(e, c.d, c.crit, 'magic', 16); e.slow = e.type === 'brute' ? 2.5 : 3.5; } } break;
         case 'whirl': for (const [key, t] of [['h1', 0.24], ['h2', 0.56]]) if (once(act, key, t)) { fx.slash(P.x, P.z, P.ang, '#ffe7b0', 'full', 1.0, 1); sfx('swing'); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 3.2 + e.r) { const c = calc('melee', 0.9); damageEnemy(e, c.d, c.crit, 'melee', 12); } } break;
         case 'cleave': {
           if (act.t < 0.66 && Math.random() < 0.7) fx.burst(P.x + fs * 0.4, 2.2, P.z + fc * 0.4, '#ffe9a0', 1, 2, 0.35, 0);
@@ -248,7 +252,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         }
         case 'rush': {
           if (!act.f.hit) { dx += Math.sin(act.ang) * 17 * dt; dz += Math.cos(act.ang) * 17 * dt; if (Math.random() < 0.6) fx.burst(P.x, 0.3, P.z, '#b0a890', 1, 1.5, 0.4);
-            for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && Math.hypot(e.x - P.x, e.z - P.z) < 1.2 + e.r) { act.f.hit = 1; const c = calc('melee', 1.2); damageEnemy(e, c.d, c.crit, 'melee', 45); sfx('block'); fx.flash(e.x, 1.2, e.z, 1.4, '#ffe9a0'); G.shake = 0.4; if (e.alive && e.type === 'hollow') { e.state = 'stun'; e.stun = 1.6; if (e.tele) { e.tele.kill(); e.tele = null; } } addXp('defence', 14); act.dur = act.t + 0.14; break; } }
+            for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && Math.hypot(e.x - P.x, e.z - P.z) < 1.2 + e.r) { act.f.hit = 1; const c = calc('melee', 1.2); damageEnemy(e, c.d, c.crit, 'melee', 45); sfx('block'); fx.flash(e.x, 1.2, e.z, 1.4, '#ffe9a0'); G.shake = 0.4; if (e.alive && e.type === 'grunt') { e.state = 'stun'; e.stun = 1.6; if (e.tele) { e.tele.kill(); e.tele = null; } } addXp('defence', 14); act.dur = act.t + 0.14; break; } }
           break;
         }
         case 'leap': { const u = Math.min(1, act.t / 0.7), s = u * u * (3 - 2 * u); const nx = act.sx + (act.tx - act.sx) * s, nz = act.sz + (act.tz - act.sz) * s; dx = nx - P.x; dz = nz - P.z; P.y = Math.sin(u * Math.PI) * 2.6; P.vy = 0;
@@ -275,12 +279,14 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
+    updateNodes(dt);
     for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.62 + 0.05 * Math.sin(l.t * 1.3); }
-    const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.embers += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
+    const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.coin += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
   function interact() {
     if (P.dead || P.act && P.act.name !== 'rest') return;
     const loot = !P.act && lootNear(); if (loot) return takeLoot(loot);
+    const job = !P.act && jobNear(); if (job) return startWork(job);
     if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
   }
@@ -333,12 +339,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let s = 0; s < 10; s++) { let nxt = -1, nd = field[cur]; const n = navNear(cur, navNb); for (let i = 0; i < n; i++) if (field[navNb[i]] < nd) { nd = field[navNb[i]]; nxt = navNb[i]; } if (nxt < 0) break; cur = nxt; if (s === 0 || navClear(e.x, e.z, navX(cur), navZ(cur))) best = cur; else break; }
     return best < 0 ? direct : Math.atan2(navX(best) - e.x, navZ(best) - e.z);
   }
-  function moveEnemy(e, sp, dt) { e.x += Math.sin(e.ang) * sp * dt; e.z += Math.cos(e.ang) * sp * dt; e.walk += dt * sp * 1.9 / (e.type === 'warden' ? 2 : 1); e.spd = sp; }
+  function moveEnemy(e, sp, dt) { e.x += Math.sin(e.ang) * sp * dt; e.z += Math.cos(e.ang) * sp * dt; e.walk += dt * sp * 1.9 / (e.type === 'brute' ? 2 : 1); e.spd = sp; }
   function hitPlayerShape(e, shape, dmg, o) {
     const ok = shape.t === 'cone' ? inCone(e.x, e.z, e.ang, shape.r, shape.a / 2, P.x, P.z, 0.3) : shape.t === 'rect' ? inRect(e.x, e.z, e.ang, shape.w, shape.l, P.x, P.z, 0.3) : Math.hypot(P.x - shape.x, P.z - shape.z) < shape.r + 0.3;
     if (ok) hurtPlayer(dmg, e.x, e.z, e, o); return ok;
   }
-  function updateHollow(e, dt) {
+  function updateGrunt(e, dt) {
     const dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), slow = e.slow > 0 ? 0.45 : 1; e.slow -= dt; e.spd = 0;
     const st = e.st; st.act = null; st.p = 0;
     switch (e.state) {
@@ -408,17 +414,17 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) tint(e, e.slow > 0 ? '#12305a' : '#000000'); } else if (e.slow > 0 && e.alive) tint(e, '#12305a'); else if (e.slow > -0.1 && e.slow <= 0) tint(e, '#000000');
       if (!e.alive) {
         e.t += dt; st.act = 'dead'; st.p = Math.min(1, e.t / 1.2); st.speed = 0; animate(e.ch, st, dt);
-        const lim = e.type === 'warden' ? 3.2 : 2.2; if (e.type === 'warden' && e.t < 2.4 && Math.random() < 0.6) fx.burst(e.x + (Math.random() - .5) * 3, 0.5, e.z + (Math.random() - .5) * 3, '#ff8a30', 3, 3, 1.2, 2, 2);
-        if (e.t > lim - 1) e.ch.root.position.y = -(e.t - (lim - 1)) * 1.2 * (e.type === 'warden' ? 2 : 1); e.blob.visible = false;
-        if (e.t > lim) { if (e.type === 'warden') { fx.burst(e.x, 1, e.z, '#ffd27a', 80, 8, 1.6, 1, 2); boss = null; bossLight.intensity = 0; } removeEnemy(e); G.enemies.splice(i, 1); }
+        const lim = e.type === 'brute' ? 3.2 : 2.2; if (e.type === 'brute' && e.t < 2.4 && Math.random() < 0.6) fx.burst(e.x + (Math.random() - .5) * 3, 0.5, e.z + (Math.random() - .5) * 3, '#ff8a30', 3, 3, 1.2, 2, 2);
+        if (e.t > lim - 1) e.ch.root.position.y = -(e.t - (lim - 1)) * 1.2 * (e.type === 'brute' ? 2 : 1); e.blob.visible = false;
+        if (e.t > lim) { if (e.type === 'brute') { fx.burst(e.x, 1, e.z, '#ffd27a', 80, 8, 1.6, 1, 2); boss = null; bossLight.intensity = 0; } removeEnemy(e); G.enemies.splice(i, 1); }
         continue;
       }
-      if (e.type === 'hollow') updateHollow(e, dt); else { updateBoss(e, dt); bossLight.position.set(e.x, 3.2 + e.y, e.z + 2.4); bossLight.intensity = e.phase === 2 ? 26 : 16; }
+      if (e.type === 'grunt') updateGrunt(e, dt); else { updateBoss(e, dt); bossLight.position.set(e.x, 3.2 + e.y, e.z + 2.4); bossLight.intensity = e.phase === 2 ? 26 : 16; }
       for (const o of G.enemies) if (o !== e && o.alive) { const ex = e.x - o.x, ez = e.z - o.z, d = Math.hypot(ex, ez), m = e.r + o.r + 0.2; if (d < m && d > 1e-3) { e.x += ex / d * (m - d) * 0.5; e.z += ez / d * (m - d) * 0.5; } }
       if (e.state !== 'leap') world.resolve(e, e.r);
-      st.speed = Math.min(1, e.spd / (e.type === 'warden' ? 4 : 3.3)); st.walk = e.walk;
+      st.speed = Math.min(1, e.spd / (e.type === 'brute' ? 4 : 3.3)); st.walk = e.walk;
       animate(e.ch, st, dt); e.ch.root.position.set(e.x, e.y, e.z); e.ch.root.rotation.y = e.ang;
-      e.blob.position.set(e.x, 0.06, e.z); e.blob.scale.setScalar((e.type === 'warden' ? 1.6 : 0.55) / (1 + e.y * 0.3));
+      e.blob.position.set(e.x, 0.06, e.z); e.blob.scale.setScalar((e.type === 'brute' ? 1.6 : 0.55) / (1 + e.y * 0.3));
     }
   }
   function updateWorldFx(dt) {
@@ -454,13 +460,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const hp = clamp(P.hp / P.hpMax, 0, 1); hud.hp.style.transform = `scaleX(${hp})`; if (P.hpLag <= 0) lagHp += (hp - lagHp) * Math.min(1, dt * 5); if (lagHp < hp) lagHp = hp; hud.hpl.style.transform = `scaleX(${lagHp})`;
     hud.st.style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; hud.mp.style.transform = `scaleX(${clamp(P.mp / P.mpMax, 0, 1)})`;
     const ht = `${Math.ceil(P.hp)} / ${P.hpMax}`; if (hud.hpt.textContent !== ht) hud.hpt.textContent = ht;
-    if (G.save.embers !== lastEmb) { lastEmb = G.save.embers; hud.emb.textContent = lastEmb.toLocaleString(); }
+    if (G.save.coin !== lastEmb) { lastEmb = G.save.coin; hud.emb.textContent = lastEmb.toLocaleString(); }
     const k = KIT[P.weapon];
     I.show('atk', { off: P.st <= 0 });
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
     I.show('dash', { off: P.st <= 0 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock }); I.show('swap', {});
     // prompt
-    let pr = ''; if (!P.dead && lootNear()) pr = 'Take'; else if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
+    let pr = ''; const job = !P.dead && !P.act && !lootNear() && jobNear(); if (!P.dead && lootNear()) pr = 'Take'; else if (job) pr = job.word; else if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     if (pr !== lastPrompt) { lastPrompt = pr; hud.prompt.textContent = pr; hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
     // overhead bars
@@ -479,7 +485,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (boss || !G.save.bossDown) { c.fillStyle = 'rgba(200,215,255,.85)'; c.fillRect(-2.5 * s, GATE_Z * s - 3, 5 * s, 5); }
     c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(LANTERN.x * s, LANTERN.z * s, 6, 0, TAU); c.fill();
     if (G.save.drop) { c.fillStyle = '#ff8a20'; c.beginPath(); c.arc(G.save.drop.x * s, G.save.drop.z * s, 5, 0, TAU); c.fill(); }
-    for (const e of G.enemies) { if (!e.alive) continue; c.fillStyle = e.type === 'warden' ? '#ff3030' : '#e0484f'; c.beginPath(); c.arc(e.x * s, e.z * s, e.type === 'warden' ? 9 : 5, 0, TAU); c.fill(); }
+    for (const e of G.enemies) { if (!e.alive) continue; c.fillStyle = e.type === 'brute' ? '#ff3030' : '#e0484f'; c.beginPath(); c.arc(e.x * s, e.z * s, e.type === 'brute' ? 9 : 5, 0, TAU); c.fill(); }
     c.translate(P.x * s, P.z * s); c.rotate(-P.ang + Math.PI); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -10); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.closePath(); c.fill(); c.restore();
   }
 
@@ -487,14 +493,14 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- things on the ground, the bag, and wearing gear
   // What is left on the ground is the thing itself (see loot.js), with a faint glint over it so that small things can be found.
   const glintGeo = new THREE.SphereGeometry(0.1, 10, 8), glintMat = new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
-  function dropLoot(id, n, x, z) { const q = { x, z }; world.resolve(q, 0.3); const m = lootModel(id, n, G.save.app), gl = new THREE.Mesh(glintGeo, glintMat); m.position.set(q.x, world.groundY(q.x, q.z), q.z); m.rotation.y = Math.random() * 6.28; m.add(gl); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, m, gl, t: Math.random() * 6 }); }
+  function dropLoot(id, n, x, z, o = {}) { const q = { x, z }; if (o.y == null) world.resolve(q, 0.3); const m = lootModel(id, n, G.save.app), gl = new THREE.Mesh(glintGeo, glintMat); m.position.set(q.x, o.y != null ? o.y : world.groundY(q.x, q.z), q.z); m.rotation.y = o.ry != null ? o.ry : Math.random() * 6.28; m.add(gl); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, m, gl, key: o.key, t: Math.random() * 6 }); }
   function clearLoot() { for (const l of G.loot) scene.remove(l.m); G.loot.length = 0; }
   function lootNear() { let b = null, bd = 1.7; for (const l of G.loot) { const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < bd) { bd = d; b = l; } } return b; }
   function takeLoot(l) {
     const left = bagAdd(G.save.bag, l.id, l.n), got = l.n - left;
     if (got) { ui.toast(ITEMS[l.id].n + (got > 1 ? ' ×' + got : '')); sfx('pickup'); questEvent('item', l.id); }
     if (left) { l.n = left; ui.toast('Bag full'); return; }
-    scene.remove(l.m); G.loot.splice(G.loot.indexOf(l), 1);
+    scene.remove(l.m); G.loot.splice(G.loot.indexOf(l), 1); if (l.key) G.save.taken.push(l.key); // a thing set out in the world is taken once
   }
   function rollDrops(e) { for (const [ch, what, n] of DROPS[e.type] || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
   // Gear is modelled on the body, so changing it rebuilds the hero where he stands.
@@ -517,7 +523,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function questAdvance(id, to) { const q = qdef(id), r = qrec(id); if (!q || !r || r.done) return false; const s = to == null ? r.s + 1 : to; if (s <= r.s) return false; if (s >= q.steps.length) return questComplete(id); r.s = s; sfx('ui'); return true; }
   function questComplete(id) {
     const q = qdef(id), r = qrec(id); if (!q || !r || r.done) return false; r.done = 1; r.s = q.steps.length;
-    const w = q.reward || {}; for (const k in w.xp || {}) addXp(k, w.xp[k]); for (const [it, n] of w.items || []) G.bag.add(it, n); if (w.coin) G.save.embers += w.coin;
+    const w = q.reward || {}; for (const k in w.xp || {}) addXp(k, w.xp[k]); for (const [it, n] of w.items || []) G.bag.add(it, n); if (w.coin) G.save.coin += w.coin;
     sfx('victory'); ui.banner('QUEST COMPLETE', q.n); ui.persist(); return true;
   }
   const questPoints = () => [QUESTS.reduce((a, q) => a + (questState(q.id) === QSTATE.DONE ? q.qp || 0 : 0), 0), QUESTS.reduce((a, q) => a + (q.qp || 0), 0)];
@@ -525,13 +531,68 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function questEvent(type, what) { for (const q of QUESTS) if (q.on && questState(q.id) === QSTATE.STARTED) q.on(type, what, G.quest, qrec(q.id)); }
   G.quest = { state: questState, stage: id => qrec(id) ? qrec(id).s : -1, can: questCan, start: questStart, advance: questAdvance, complete: questComplete, points: questPoints, event: questEvent };
 
+  // ---------- places to work, and things set out in the world
+  // Trees, ore rocks, a pond, a table and a shelf stand in the yard. Each is put at the nearest free spot to where it is wanted.
+  const nodes = G.nodes = [], fires = [];
+  function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
+  function addNode(kind, x, z, r, build, reach) { const q = freeSpot(x, z, r), n = Object.assign({ kind, x: q.x, z: q.z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(q.x, world.groundY(q.x, q.z), q.z); scene.add(n.g); if (r) world.cols.push({ t: 'c', x: q.x, z: q.z, r }); nodes.push(n); return n; }
+  for (const [x, z] of [[-5.5, 10], [-7.6, 12.6], [-5.8, 15]]) addNode('chop', x, z, 0.36, i => treeModel(i * 1.9));
+  for (const [x, z] of [[5.4, 9.6], [7.6, 11.6]]) addNode('mine', x, z, 0.62, i => rockModel(i * 2.3));
+  addNode('fish', 6.6, 15.2, 2.0, () => pondModel(2.1), 3.1);
+  const table = addNode('table', 4.2, 12.4, 0.78, () => tableModel()), shelf = addNode('shelf', -4.0, 12.6, 0.66, () => shelfModel());
+  // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
+  const SET_OUT = [['pick', 'pickaxe', 1, table, -0.3, 0.02, 0], ['loaf', 'bread', 1, table, 0.42, -0.05, 0], ['rod', 'rod', 1, shelf, 0.06, 0, 1], ['wood', 'logs', 2, shelf, 0, 0.02, 0]];
+  function setOut() { for (const [key, id, n, on, ox, oz, board] of SET_OUT) if (!G.save.taken.includes(key)) dropLoot(id, n, on.x + ox, on.z + oz, { y: on.g.position.y + on.tops[board], key, ry: 0.4 }); }
+  function resetNodes() { for (const n of nodes) { n.out = 0; if (n.full) n.full.visible = true; if (n.ore) n.ore.visible = true; } for (const f of fires) scene.remove(f.g); fires.length = 0; }
+  function updateNodes(dt) {
+    for (const n of nodes) { if (n.out > 0 && (n.out -= dt) <= 0) { if (n.full) n.full.visible = true; if (n.ore) n.ore.visible = true; } if (n.ring) { const u = (G.time * 0.5) % 1; n.ring.scale.setScalar(0.25 + u * 0.9); n.ring.material.opacity = 0.55 * (1 - u); } }
+    for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; f.life -= dt; const k = Math.min(1, f.life / 6); f.flames.forEach((m, j) => { m.scale.set(k * [1, 0.75, 0.6][j] * (1 + 0.12 * Math.sin(G.time * 9 + j * 2)), k * [1, 0.75, 0.6][j] * (1 + 0.25 * Math.sin(G.time * 7 + j)), k * [1, 0.75, 0.6][j]); }); f.light.intensity = 6 * k * (0.9 + 0.1 * Math.sin(G.time * 11)); if (f.life <= 0) { scene.remove(f.g); fires.splice(i, 1); } }
+  }
+  const hasItem = id => bagCount(G.save.bag, id) > 0;
+  // What can be done from where the hero stands: work a tree, rock or pond, or cook at a fire.
+  function jobNear() {
+    for (const f of fires) if (Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && hasItem('trout')) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
+    let b = null, bd = 1e9; for (const n of nodes) { const t = TRADE[n.kind]; if (!t || n.out > 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < n.reach && d < bd) { bd = d; b = n; } }
+    return b ? { kind: b.kind, word: TRADE[b.kind].word, x: b.x, z: b.z, node: b } : null;
+  }
+  function startWork(job) {
+    const t = TRADE[job.kind]; if (t && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
+    P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t ? t.tool : 'none'; setWeapon(P.ch, P.tool);
+    startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 1.6 : 1.3, { v: job.kind, job });
+  }
+  // One stroke of work. Whether it yields anything is a roll against the skill's level; a full bag ends it.
+  function workTick(act) {
+    const job = act.job, t = TRADE[job.kind];
+    if (once(act, 'hit', act.dur * (job.kind === 'fish' ? 0.8 : 0.5))) {
+      if (job.kind === 'cook') {
+        const i = G.save.bag.findIndex(b => b && b.id === 'trout'); if (i < 0 || !fires.includes(job.fire)) { P.act = null; return; }
+        const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? 'cooked' : 'burnt', 1); if (ok) addXp('cooking', 70); sfx(ok ? 'pickup' : 'nostam');
+      } else {
+        sfx(job.kind === 'fish' ? 'dash' : 'hit'); if (job.kind !== 'fish') fx.burst(job.x + (P.x - job.x) * 0.3, 1, job.z + (P.z - job.z) * 0.3, job.kind === 'chop' ? '#c9a878' : '#9a948c', 5, 2, 0.4);
+        if (Math.random() < tradeChance(t, L[t.skill])) {
+          if (bagAdd(G.save.bag, t.gives, 1)) { ui.toast('Bag full'); P.act = null; return; }
+          addXp(t.skill, t.xp); sfx('pickup'); questEvent('item', t.gives);
+          const n = job.node; if (job.kind !== 'fish' && Math.random() < (job.kind === 'chop' ? 0.3 : 0.45)) { n.out = job.kind === 'chop' ? 18 : 12; if (n.full) n.full.visible = false; if (n.ore) n.ore.visible = false; if (job.kind === 'chop') sfx('slam'); act.last = true; } // felled, or mined out, for a while
+        }
+      }
+    }
+    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || hasItem('trout'))) { act.t = 0; act.f = {}; } // and again, until stopped
+  }
+  // From the bag: eat food, or light logs with a tinderbox.
+  G.bag.eat = i => { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.eat) return false; P.hp = Math.min(P.hpMax, P.hp + it.eat); if (--b.n <= 0) G.save.bag[i] = null; sfx('flask'); return true; };
+  G.bag.light = i => {
+    const b = G.save.bag[i]; if (!b || b.id !== 'logs' || !hasItem('tinderbox')) return false;
+    const x = P.x + Math.sin(P.ang) * 1.1, z = P.z + Math.cos(P.ang) * 1.1, q = { x, z }; world.resolve(q, 0.4); if (--b.n <= 0) G.save.bag[i] = null;
+    const f = Object.assign(fireModel(), { x: q.x, z: q.z, life: 90 }); f.g.position.set(q.x, world.groundY(q.x, q.z), q.z); scene.add(f.g); fires.push(f); sfx('cast'); return true;
+  };
+
   G.start = save => {
-    G.stop(); clearLoot(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
+    G.stop(); clearLoot(); resetNodes(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
     meBar = mkBar(''); meBar.classList.add('me');
-    refreshKit(); resetEnemies(); I.reset(); G.focus.x = P.x; G.focus.z = P.z;
+    refreshKit(); resetEnemies(); setOut(); I.reset(); G.focus.x = P.x; G.focus.z = P.z;
   };
   G.stop = () => {
     if (!G.active) return; G.active = false;

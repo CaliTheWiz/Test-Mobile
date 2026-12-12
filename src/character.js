@@ -108,7 +108,7 @@ function headPrims() {
   sub([0, FACE.mouthY, 0.173], 0.012, [3.3, 0.14, 0.8], 0.003); // the line between the lips
   sub([0, 0.145, 0.167], 0.008, [0.6, 1.3, 0.5], 0.006);         // the groove from nose to lip
   for (const s of [1, -1]) sub([s * 0.041, FACE.mouthY, 0.147], 0.006, [1, 1, 1], 0.005); // the corners of the mouth, tucked in
-  sub([0, 0.094, 0.165], 0.015, [1.9, 0.5, 0.6], 0.01);        // the hollow between lower lip and chin          // the hollow of each ear
+  sub([0, 0.094, 0.165], 0.015, [1.9, 0.5, 0.6], 0.01);        // the grunt between lower lip and chin          // the grunt of each ear
   return list;
 }
 // The head on its own, in its own space: the beard and the hair are grown from it.
@@ -382,20 +382,20 @@ export const STYLES = {
 export function buildHumanoid(o) {
   const kind = o.kind || 'human', app = o.app || {}, gear = o.gear || {};
   const human = kind === 'human', build = human ? (BUILDS[app.build] ? app.build : 'average') : '';
-  const bulk = kind === 'hollow' ? 0.72 : kind === 'warden' ? 1.32 : 1;
+  const bulk = kind === 'grunt' ? 0.72 : kind === 'brute' ? 1.32 : 1;
   const mats = [];
   const L = (c, e) => { const m = new THREE.MeshLambertMaterial({ color: c }); if (e) { m.emissive = new THREE.Color(e); } mats.push(m); return m; };
   const gid = s => human ? (GEAR[s][gear[s] || 0] || GEAR[s][0]).id : (gear[s] || 'none');
   const M = {
-    skin: L(human ? SKIN[app.skin ?? 1] : kind === 'hollow' ? '#d6ceb4' : '#3a3540'),
+    skin: L(human ? SKIN[app.skin ?? 1] : kind === 'grunt' ? '#d6ceb4' : '#3a3540'),
     hair: L(human ? HAIRC[app.hairc ?? 1] : '#222'),
-    dye: L(human ? CLOTH[app.topc ?? 0] : kind === 'warden' ? '#a01f1f' : '#7a3f36'),
+    dye: L(human ? CLOTH[app.topc ?? 0] : kind === 'brute' ? '#a01f1f' : '#7a3f36'),
     cloth: L(human ? CLOTH[app.legsc ?? 3] : '#39342f'), shoe: L(human ? SHOEC[app.feetc ?? 0] : '#33241a'),
     trim: L(human ? '#7a6a4c' : '#5a5040'), leather: L('#5b3f29'), dleather: L('#33241a'),
-    metal: L(kind === 'warden' ? '#7b7482' : '#8d9299'), dmetal: L(kind === 'warden' ? '#4a4452' : '#555a62'),
+    metal: L(kind === 'brute' ? '#7b7482' : '#8d9299'), dmetal: L(kind === 'brute' ? '#4a4452' : '#555a62'),
     gold: L('#d6a94a'), wood: L('#6a4a2c'), eye: L('#16110e'), lip: L('#b5454f'), white: L('#f1ede4'),
-    glow: new THREE.MeshBasicMaterial({ color: kind === 'warden' ? '#ff7a22' : kind === 'hollow' ? '#ff5a2a' : '#7fd0ff' }),
-    blade: L(kind === 'hollow' ? '#cdbfae' : kind === 'warden' ? '#8a8490' : '#cfd6dc', kind === 'warden' ? '#000000' : null),
+    glow: new THREE.MeshBasicMaterial({ color: kind === 'brute' ? '#ff7a22' : kind === 'grunt' ? '#ff5a2a' : '#7fd0ff' }),
+    blade: L(kind === 'grunt' ? '#cdbfae' : kind === 'brute' ? '#8a8490' : '#cfd6dc', kind === 'brute' ? '#000000' : null),
   };
   mats.push(M.glow); M.hair.side = THREE.DoubleSide;
   const style = human && STYLES[app.style] ? app.style : human ? 'grounded' : '';
@@ -430,7 +430,7 @@ export function buildHumanoid(o) {
   // the body: one blended, skinned surface, generated once per build and reused
   bindPose(J, true); root.updateMatrixWorld(true);
   // Finer mesh for close-up test renders, lighter ones in play where characters are small on screen.
-  const cell = human ? (o.fine ? 0.022 : 0.03) : kind === 'hollow' ? 0.034 : 0.034, headCell = human ? (o.fine ? 0.0075 : 0.012) : kind === 'hollow' ? 0.022 : 0.019, key = kind + build + style + cell;
+  const cell = human ? (o.fine ? 0.022 : 0.03) : kind === 'grunt' ? 0.034 : 0.034, headCell = human ? (o.fine ? 0.0075 : 0.012) : kind === 'grunt' ? 0.022 : 0.019, key = kind + build + style + cell;
   const shape = SHAPES[key] || (SHAPES[key] = buildShape(J, bodyPrims(P), cell, headCell));
   const geo = shape.geo.clone();
   // where each garment edge sits, measured in the rest pose
@@ -473,10 +473,10 @@ export function buildHumanoid(o) {
   if (body === 'chain') { mesh(J.spine, box(P.cw * 1.1, 0.72, 0.03), M.dye, 0, 0.16, P.cw * 0.62, false); mesh(J.spine, box(P.cw * 1.1, 0.04, 0.035), M.trim, 0, -0.2, P.cw * 0.62, false); }
   if (body === 'leather') { const st = mesh(J.spine, box(0.07, 0.62, 0.03), M.dye, 0, 0.3, P.cw * 0.6, false); st.rotation.z = 0.55; }
   if (body === 'plate') { mesh(J.spine, rbox(P.cw * 1.5, 0.3, 0.09, 0.03), M.dmetal, 0, 0.38, P.cw * 0.6); mesh(J.spine, box(0.05, 0.28, 0.07), M.glow, 0, 0.36, P.cw * 0.66, false); mesh(J.hips, lathe([[P.hw * 1.55, -0.3], [P.hw * 1.4, -0.2], [P.hw * 1.16, -0.05], [P.hw * 1.08, 0.06]], 12), M.dmetal).scale.z = 0.78; }
-  if (body === 'chain' || body === 'plate' || body === 'leather') for (const s of body === 'leather' ? [1] : [1, -1]) { const p = mesh(J.spine, sph(0.115 * bulk, 10, 8), body === 'leather' ? M.dleather : M.metal, s * (P.sw + 0.02), 0.54, 0); p.scale.y = 0.75; if (kind === 'warden') { const sp = mesh(J.spine, cone(0.05, 0.22, 6), M.dmetal, s * (P.sw + 0.1), 0.66, 0); sp.rotation.z = -s * 0.5; } }
+  if (body === 'chain' || body === 'plate' || body === 'leather') for (const s of body === 'leather' ? [1] : [1, -1]) { const p = mesh(J.spine, sph(0.115 * bulk, 10, 8), body === 'leather' ? M.dleather : M.metal, s * (P.sw + 0.02), 0.54, 0); p.scale.y = 0.75; if (kind === 'brute') { const sp = mesh(J.spine, cone(0.05, 0.22, 6), M.dmetal, s * (P.sw + 0.1), 0.66, 0); sp.rotation.z = -s * 0.5; } }
   // face: each feature is seated on the skin surface
   // face: the nose, ears, jaw and sockets are sculpted into the skin; eyes and brows are set into it here
-  const hr = kind === 'warden' ? 0.16 : 0.165, fz = (x, y) => shape.front(x, y), ez = fz(0.06, 0.213);
+  const hr = kind === 'brute' ? 0.16 : 0.165, fz = (x, y) => shape.front(x, y), ez = fz(0.06, 0.213);
   for (const s of [1, -1]) {
     if (!human) { const g = mesh(J.head, sph(0.022, 10, 8), M.glow, s * 0.06, 0.213, ez - 0.006, false); g.scale.set(1.1, 0.85, 0.7); continue; }
     // the eye is a large ball set well back in the socket, so only an almond-shaped part of it shows between the lids
@@ -501,7 +501,7 @@ export function buildHumanoid(o) {
   if (head === 'circlet') { mesh(J.head, tor(hr * 1.03, 0.012), M.gold, 0, 0.27, 0, false).rotation.x = Math.PI / 2 - 0.15; mesh(J.head, sph(0.02, 6, 4), M.glow, 0, 0.275, hr * 1.02, false); }
   if (head === 'hat') { mesh(J.head, cyl(0.3, 0.3, 0.02, 12), M.dye, 0, 0.3, 0).rotation.x = -0.08; const c = mesh(J.head, cone(0.15, 0.42, 8), M.dye, 0, 0.5, -0.03); c.rotation.x = -0.25; mesh(J.head, cyl(0.152, 0.155, 0.04, 8), M.trim, 0, 0.325, 0, false); }
   if (head === 'horned') { const h = mesh(J.head, cap(hr * 1.25, 2.3), M.metal, 0, 0.2, 0); h.rotation.x = -0.1; mesh(J.head, box(0.2, 0.03, 0.03), M.glow, 0, 0.2, hr * 1.2, false); for (const s of [1, -1]) { const c = mesh(J.head, cone(0.05, 0.36, 6), M.dmetal, s * 0.2, 0.42, 0); c.rotation.z = -s * 0.45; } }
-  if (neck !== 'none' && human) { mesh(J.spine, tor(0.085, 0.009), M.gold, 0, 0.6, 0.01, false).rotation.x = Math.PI / 2 + 0.35; mesh(J.spine, sph(0.024, 6, 4), new THREE.MeshBasicMaterial({ color: { vigor: '#ff4a4a', sapphire: '#4a8cff', ember: '#ff9a2a' }[neck] }), 0, 0.54, P.cw * 0.63 + 0.02, false); }
+  if (neck !== 'none' && human) { mesh(J.spine, tor(0.085, 0.009), M.gold, 0, 0.6, 0.01, false).rotation.x = Math.PI / 2 + 0.35; mesh(J.spine, sph(0.024, 6, 4), new THREE.MeshBasicMaterial({ color: { vigor: '#ff4a4a', sapphire: '#4a8cff', amber: '#ff9a2a' }[neck] }), 0, 0.54, P.cw * 0.63 + 0.02, false); }
   // worn on the arms and hands
   for (const s of [1, -1]) {
     const n = s > 0 ? 'L' : 'R', fore = J['fore' + n], hand = J['hand' + n];
@@ -518,11 +518,11 @@ export function buildHumanoid(o) {
   // weapons
   const W = {};
   const swd = W.sword = grp(J.handR, 0, -0.07, 0);
-  const big = kind === 'warden' ? 1.9 : 1;
+  const big = kind === 'brute' ? 1.9 : 1;
   mesh(swd, box(0.055 * big, 0.018 * big, 0.78 * big), M.blade, 0, 0, 0.46 * big);
   mesh(swd, box(0.24 * big, 0.04, 0.05), human ? M.gold : M.dmetal, 0, 0, 0.06);
   mesh(swd, cyl(0.02, 0.02, 0.17 * big, 6), M.dleather, 0, 0, -0.03 * big).rotation.x = Math.PI / 2;
-  if (kind === 'warden') W.edge = mesh(swd, box(0.012, 0.03, 0.78 * big), M.glow, 0.03 * big, 0, 0.46 * big, false);
+  if (kind === 'brute') W.edge = mesh(swd, box(0.012, 0.03, 0.78 * big), M.glow, 0.03 * big, 0, 0.46 * big, false);
   if (human) {
     const shd = W.shield = grp(J.foreL, 0.075, -0.15, 0);
     const d = mesh(shd, cyl(0.33, 0.33, 0.04, 12), M.wood); d.rotation.z = Math.PI / 2;
@@ -534,6 +534,13 @@ export function buildHumanoid(o) {
     mesh(stf, cyl(0.022, 0.028, 1.5, 6), M.wood, 0, 0, 0.3).rotation.x = Math.PI / 2;
     mesh(stf, tor(0.07, 0.014), M.gold, 0, 0, 1.08).rotation.y = Math.PI / 2;
     W.orb = mesh(stf, sph(0.055, 8, 6), M.glow, 0, 0, 1.08, false);
+    // tools, held like the sword: a hatchet, a pickaxe and a fishing rod with its line
+    const hat = W.hatchet = grp(J.handR, 0, -0.07, 0); mesh(hat, cyl(0.016, 0.02, 0.56, 6), M.wood, 0, 0, 0.2).rotation.x = Math.PI / 2;
+    mesh(hat, box(0.026, 0.1, 0.1), M.metal, 0, -0.045, 0.43); mesh(hat, box(0.012, 0.19, 0.08), M.blade, 0, -0.13, 0.43); mesh(hat, cyl(0.022, 0.022, 0.07, 6), M.dleather, 0, 0, -0.04).rotation.x = Math.PI / 2;
+    const pk = W.pickaxe = grp(J.handR, 0, -0.07, 0); mesh(pk, cyl(0.018, 0.022, 0.72, 6), M.wood, 0, 0, 0.27).rotation.x = Math.PI / 2;
+    mesh(pk, box(0.05, 0.07, 0.06), M.dmetal, 0, 0, 0.6); for (const s of [1, -1]) { const t = mesh(pk, cyl(0.004, 0.026, 0.3, 5), M.dmetal, 0, s * 0.17, 0.585); t.rotation.x = s > 0 ? -0.18 : Math.PI + 0.18; }
+    const rod = W.rod = grp(J.handR, 0, -0.07, 0); mesh(rod, cyl(0.006, 0.014, 1.9, 5), M.wood, 0, 0.12, 0.85).rotation.x = Math.PI / 2 - 0.13;
+    mesh(rod, cyl(0.0025, 0.0025, 1.5, 3), M.trim, 0, -0.5, 1.8, false); mesh(rod, sph(0.022, 6, 4), M.trim, 0, -1.25, 1.8, false);
   }
   const T = {};
   for (const k of ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR', 'cape']) T[k] = new THREE.Vector3();
@@ -545,6 +552,7 @@ export function setWeapon(ch, w) {
   ch.weapon = w; const W = ch.W;
   if (W.sword) W.sword.visible = w === 'sword'; if (W.shield) W.shield.visible = w === 'sword';
   if (W.bow) W.bow.visible = w === 'bow'; if (W.staff) W.staff.visible = w === 'magic';
+  for (const k of ['hatchet', 'pickaxe', 'rod']) if (W[k]) W[k].visible = w === k;
 }
 export function disposeHumanoid(ch) { ch.root.removeFromParent(); for (const m of ch.mats) m.dispose(); if (ch.skin) { ch.skin.geometry.dispose(); ch.skin.skeleton.dispose(); } }
 
@@ -613,7 +621,7 @@ export function animate(ch, st, dt) {
         T.armR.set(k(p, 0, -0.4, 0.35, 0.85, 0.6, -0.9, 1, -0.5), 0, k(p, 0, -0.3, 0.35, -0.45, 0.6, -0.05, 1, -0.2)); T.foreR.x = k(p, 0, -0.9, 0.35, -1.7, 0.6, -0.2, 1, -0.7); T.handR.x = k(p, 0, -0.3, 0.35, 0.9, 0.6, 1.1, 1, 0);
         T.armL.set(k(p, 0, -0.5, 0.35, -1.35, 0.6, 0.6, 1, -0.4), 0, k(p, 0, 0.3, 0.35, 0.15, 0.6, 0.6, 1, 0.3)); T.foreL.x = k(p, 0, -1.2, 0.35, -0.15, 0.6, -0.8, 1, -1.2);
         lift = -0.24 * wind - 0.16 * hit; T.legL.x = -0.55 * wind - 0.95 * hit - 0.1; T.shinL.x = 1.05 * wind + 0.9 * hit + 0.2; T.legR.x = 0.1 + 0.25 * wind + 0.65 * hit; T.shinR.x = 0.95 * wind + 0.1;
-      } else if (v === 4) { // a ragged chop (the hollow's): the weapon hauled up behind the head, back arched, free hand clawing out front; then the whole body falls into it
+      } else if (v === 4) { // a ragged chop (the grunt's): the weapon hauled up behind the head, back arched, free hand clawing out front; then the whole body falls into it
         T.hips.y = 0.15 * wind; T.spine.y = k(p, 0, 0, 0.35, -0.35, 0.6, 0.5, 1, 0.1); T.spine.x = k(p, 0, 0.25, 0.35, -0.55, 0.6, 0.85, 1, 0.45); T.head.x = k(p, 0, 0, 0.35, 0.35, 0.6, -0.3, 1, 0); T.head.y = 0;
         T.armR.set(k(p, 0, -0.6, 0.35, -2.4, 0.6, -0.6, 1, -0.3), 0, k(p, 0, -0.3, 0.35, -0.7, 0.6, 0.45, 1, 0)); T.foreR.x = k(p, 0, -0.9, 0.35, -0.8, 0.6, -0.05, 1, -0.5); T.handR.x = k(p, 0, 0, 0.35, 1.0, 0.6, 1.2, 1, 0.2);
         T.armL.set(k(p, 0, -0.5, 0.35, -1.5, 0.6, 0.7, 1, -0.2), 0, k(p, 0, 0.3, 0.35, 0.5, 0.6, 0.9, 1, 0.4)); T.foreL.x = k(p, 0, -1.0, 0.35, -0.3, 0.6, -0.9, 1, -1.0);
@@ -683,6 +691,28 @@ export function animate(ch, st, dt) {
     case 'flask': { rate = 14; T.armL.set(-1.7, 0, -0.35); T.foreL.x = -1.9; T.head.x = -0.45; T.spine.x = -0.18; T.armR.set(0.15, 0, -0.35); T.foreR.x = -0.5; break; }
     case 'hurt': { rate = 50; const u = 1 - p; T.spine.x = -0.6 * u; T.spine.y = 0.35 * u; T.head.x = -0.5 * u; T.head.z = 0.25 * u; T.armL.set(-0.3 * u, 0, 1.0 * u + 0.15); T.armR.set(-0.2 * u, 0, -1.0 * u - 0.15); T.foreL.x = -0.8 * u - 0.2; T.foreR.x = -0.7 * u - 0.2; T.legL.x = -0.5 * u; T.shinL.x = 0.75 * u + 0.1; T.legR.x = 0.15 * u; T.shinR.x = 0.65 * u + 0.1; lift = -0.1 * u; break; } // thrown back off the blow, knees buckling
     case 'stun': { rate = 12; T.spine.x = 0.55; T.head.x = 0.5 + Math.sin(t * 6) * 0.12; T.head.z = Math.sin(t * 4) * 0.25; T.armL.set(0.1, 0, 0.2); T.armR.set(0.1, 0, -0.2); T.foreR.x = -0.2; lift = -0.18; T.legL.x = -0.6; T.shinL.x = 1.0; T.legR.x = -0.5; T.shinR.x = 0.9; break; }
+    case 'work': { // st.v says which: chopping swings from the shoulder across the body, mining comes down from overhead, fishing waits, cooking kneels
+      rate = 16; const wd = k(p, 0, 0, 0.42, 1, 0.5, 1, 0.62, 0, 1, 0), ht = k(p, 0, 0, 0.5, 0, 0.6, 1, 0.8, 1, 1, 0);
+      if (st.v === 'chop') {
+        T.hips.y = -0.25 * wd + 0.3 * ht; T.spine.y = -0.3 - 0.55 * wd + 0.95 * ht; T.spine.x = 0.12 + 0.3 * ht; T.head.y = -T.spine.y * 0.5;
+        T.armR.set(-1.1 - 1.2 * wd + 0.35 * ht, 0, -0.3 - 0.35 * wd + 0.8 * ht); T.foreR.x = -1.0 - 0.4 * wd + 0.8 * ht; T.handR.x = 0.25 + 0.6 * wd + 0.55 * ht;
+        T.armL.set(T.armR.x + 0.25, 0, 0.55 - 0.2 * ht); T.foreL.x = T.foreR.x - 0.35;
+        lift = -0.08 - 0.06 * ht; T.legL.x = -0.4; T.shinL.x = 0.5 + 0.2 * ht; T.legR.x = 0.28; T.shinR.x = 0.35;
+      } else if (st.v === 'mine') {
+        T.spine.x = 0.05 - 0.35 * wd + 0.6 * ht; T.head.x = 0.2 * wd - 0.1 * ht;
+        T.armR.set(-1.4 - 1.5 * wd + 0.8 * ht, 0, -0.15); T.foreR.x = -0.7 + 0.1 * wd + 0.55 * ht; T.handR.x = 0.3 + 0.5 * wd + 0.7 * ht;
+        T.armL.set(T.armR.x, 0, 0.35); T.foreL.x = T.foreR.x - 0.3;
+        lift = 0.03 * wd - 0.2 * ht; T.legL.x = -0.3 - 0.3 * ht; T.shinL.x = 0.4 + 0.5 * ht; T.legR.x = 0.25 + 0.2 * ht; T.shinR.x = 0.3 + 0.4 * ht;
+      } else if (st.v === 'fish') {
+        const tug = k(p, 0, 0, 0.74, 0, 0.82, 1, 0.92, 0.2, 1, 0), bob = 0.04 * Math.sin(st.t * 2.2);
+        T.spine.x = 0.08 - 0.2 * tug; T.armR.set(-1.05 + bob - 0.7 * tug, 0, -0.1); T.foreR.x = -0.55 - 0.5 * tug; T.handR.x = 0.35;
+        T.armL.set(-0.75 + bob - 0.5 * tug, 0, 0.3); T.foreL.x = -1.0; lift = -0.03; T.legL.x = -0.2; T.shinL.x = 0.25; T.legR.x = 0.15; T.shinR.x = 0.2;
+      } else {
+        lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.35; T.head.x = 0.3;
+        T.armR.set(-1.0 - 0.25 * wd, 0, -0.1); T.foreR.x = -0.5 - 0.3 * ht; T.armL.set(-0.5, 0, 0.3); T.foreL.x = -1.1;
+      }
+      break;
+    }
     case 'kneel': case 'rest': { rate = 8; lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.3; T.head.x = 0.35; if (act === 'rest') { T.armL.set(-0.9, 0, -0.3); T.foreL.x = -1.3; T.armR.set(-0.9, 0, 0.3); T.foreR.x = -1.3; } break; }
     case 'call': { rate = 14; const u = k(p, 0, 0, 0.2, 1, 0.85, 1, 1, 0); T.spine.x = -0.25 * u; T.head.x = -0.6 * u; T.armR.set(-2.0 * u - 0.3, 0, -0.1); T.foreR.x = -0.2; T.handR.x = 0.9 * u; T.armL.set(-0.2, 0, 0.9 * u + 0.2); T.foreL.x = -0.4; lift = -0.12 * u; T.legL.x = -0.4 * u; T.shinL.x = 0.6 * u; T.legR.x = 0.3 * u; T.shinR.x = 0.4 * u; break; } // one arm drives the blade at the sky, head thrown back: something is being called down
     case 'roar': { rate = 14; const u = k(p, 0, 0, 0.25, 1, 0.8, 1, 1, 0); T.spine.x = -0.4 * u; T.head.x = -0.5 * u; T.armL.set(-0.4, 0, 1.3 * u); T.armR.set(-0.4, 0, -1.3 * u); T.foreL.x = T.foreR.x = -0.6; lift = 0.05 * u; break; }

@@ -65,7 +65,7 @@ export const GEAR = {
   hands: [{ id: 'none', n: 'Empty' }, { id: 'gloves', n: 'Gloves', s: { def: 1 } }, { id: 'gauntlets', n: 'Gauntlets', s: { def: 3 } }, { id: 'wraps', n: 'Wraps', s: { mpr: 15 } }],
   feet: [{ id: 'none', n: 'Empty' }, { id: 'sabatons', n: 'Plate boots', s: { def: 3, st: -5 } }],
   back: [{ id: 'none', n: 'Empty' }, { id: 'cape', n: 'Cape', s: { def: 1 } }, { id: 'quiver', n: 'Quiver', s: { dmg: 3 } }, { id: 'tatter', n: 'Mantle', s: { str: 8 } }],
-  neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'ember', n: 'Stamina necklace', s: { st: 15 } }],
+  neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'amber', n: 'Stamina necklace', s: { st: 15 } }],
   ring: [{ id: 'none', n: 'Empty' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
 };
 export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, 0]));
@@ -95,6 +95,39 @@ export const BAG_SIZE = 32;
 export const ITEMS = {};
 for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) }; });
 ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };
+// Plain things, plainly named. tool: what it lets you do. eat: health restored. All names are placeholders.
+const IT = {
+  hatchet: '<path d="M5 20L15 6"/><path d="M12.5 9.5c1-3 3.5-5 6.5-5.5 0 3-1.5 6-4 7.5z"/>',
+  pickaxe: '<path d="M5 20L15 8"/><path d="M7 6c5-3 10-1 12 5"/>',
+  rod: '<path d="M4 20L19 4"/><path d="M19 4v9"/><path d="M19 13c0 2-2 2-2 0"/>',
+  tinderbox: '<path d="M4 9h16v10H4z"/><path d="M4 9l2-4h12l2 4M10 13h4"/>',
+  bread: '<path d="M4 14c0-5 3-8 8-8s8 3 8 8c0 2-1 4-3 4H7c-2 0-3-2-3-4z"/><path d="M9 9l1 3M13 8l1 3"/>',
+  logs: '<path d="M3 15h14a3 3 0 0 0 0-6H3a3 3 0 0 0 0 6z"/><path d="M3 9a3 3 0 0 1 0 6M9 12h5"/>',
+  ore: '<path d="M4 17l3-8 5-3 6 3 2 7-5 3H8z"/><path d="M10 10l3 2M9 15h3"/>',
+  fish: '<path d="M3 12c3-4.5 9-5.5 13-2l4-3v10l-4-3c-4 3.5-10 2.5-13-2z"/><path d="M8 11v.5"/>',
+};
+Object.assign(ITEMS, {
+  hatchet: { n: 'Hatchet', i: svg(IT.hatchet), tool: 'chop', d: 'Cuts wood.' },
+  pickaxe: { n: 'Pickaxe', i: svg(IT.pickaxe), tool: 'mine', d: 'Breaks rock.' },
+  rod: { n: 'Fishing rod', i: svg(IT.rod), tool: 'fish', d: 'Line and hook.' },
+  tinderbox: { n: 'Tinderbox', i: svg(IT.tinderbox), tool: 'light', d: 'Lights logs.' },
+  bread: { n: 'Bread', i: svg(IT.bread), stack: true, eat: 15, d: 'A day old.' },
+  logs: { n: 'Logs', i: svg(IT.logs), stack: true, d: 'Burns well.' },
+  ore: { n: 'Copper ore', i: svg(IT.ore), stack: true, d: 'Green-veined rock.' },
+  trout: { n: 'Raw trout', i: svg(IT.fish), stack: true, d: 'Needs a fire.' },
+  cooked: { n: 'Trout', i: svg(IT.fish), stack: true, eat: 30, d: 'Cooked through.' },
+  burnt: { n: 'Burnt fish', i: svg(IT.fish), stack: true, d: 'Ruined.' },
+});
+// What a newcomer from the far lands carries: the clothes worn, and a bag of supplies.
+export const SUPPLIES = [['bread', 3], ['hatchet', 1], ['tinderbox', 1]];
+// Gathering. Each try succeeds with a chance that rises with level, as in RuneScape; xp is paid per thing got.
+export const TRADE = {
+  chop: { skill: 'woodcutting', tool: 'hatchet', gives: 'logs', xp: 25, lo: 0.25, hi: 0.8, word: 'Chop' },
+  mine: { skill: 'mining', tool: 'pickaxe', gives: 'ore', xp: 17.5, lo: 0.2, hi: 0.75, word: 'Mine' },
+  fish: { skill: 'fishing', tool: 'rod', gives: 'trout', xp: 50, lo: 0.15, hi: 0.6, word: 'Fish' },
+};
+export const tradeChance = (t, lv) => t.lo + (t.hi - t.lo) * (lv - 1) / 98;
+export const cookChance = lv => Math.min(1, 0.6 + (lv - 1) * 0.012); // of not burning it
 export const gearItem = (slot, gi) => gi ? slot + '.' + GEAR[slot][gi].id : null;
 export const emptyBag = () => Array(BAG_SIZE).fill(null);
 // Put n of an item in the bag: on to an existing stack if it stacks, else into free slots. Returns how many did not fit.
@@ -107,8 +140,8 @@ export function bagAdd(bag, id, n = 1) {
 export const bagCount = (bag, id) => bag.reduce((a, b) => a + (b && b.id === id ? b.n : 0), 0);
 // What foes leave behind: [chance, item or list to pick one from, how many]. Placeholder tables.
 export const DROPS = {
-  hollow: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
-  warden: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
+  grunt: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
+  brute: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
 };
 
 // ---------- quests

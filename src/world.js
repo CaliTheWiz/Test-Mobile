@@ -1,4 +1,4 @@
-// The Vigil Court: one dense gothic courtyard with a fog-gated boss arena to the north.
+// The test courtyard: one dense courtyard with a fog-gated boss arena to the north.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -7,7 +7,7 @@ export const GATE_Z = -22.5;
 export const SPAWN = { x: 0, z: 11.5 };
 export const LANTERN = { x: 0, z: 14 };
 export const ALTAR = { x: 0, z: -47 };
-export const HOLLOW_SPAWNS = [[-7, 1.5], [8, -3], [-9.5, -12], [6.5, -15.5], [0.5, -8]];
+export const GRUNT_SPAWNS = [[-7, 1.5], [8, -3], [-9.5, -12], [6.5, -15.5], [0.5, -8]];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

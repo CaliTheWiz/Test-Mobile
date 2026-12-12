@@ -73,7 +73,7 @@ function openSaves() {
   $('#slotList').innerHTML = slots.map((s, i) => {
     if (!s) return `<button class="slot empty" data-slot="${i}"><span class="plus">+</span><span>New game</span></button>`;
     const lv = {}; for (const k of SKILLS) lv[k] = levelFor(s.xp[k]);
-    return `<div class="slot" data-slot="${i}" role="button" tabindex="0"><span class="k">Slot ${i + 1}</span><h3>${esc(s.name)}</h3><p>Combat level ${combatLevel(lv)}</p><p>${fmtTime(s.played)} played · ${s.embers.toLocaleString()} currency</p><p>${s.bossDown ? 'Boss defeated' : 'Boss alive'}${s.deaths ? ` · ${s.deaths} death${s.deaths > 1 ? 's' : ''}` : ''}</p><button class="del" data-del="${i}" aria-label="Delete save">✕</button></div>`;
+    return `<div class="slot" data-slot="${i}" role="button" tabindex="0"><span class="k">Slot ${i + 1}</span><h3>${esc(s.name)}</h3><p>Combat level ${combatLevel(lv)}</p><p>${fmtTime(s.played)} played · ${s.coin.toLocaleString()} currency</p><p>${s.bossDown ? 'Boss defeated' : 'Boss alive'}${s.deaths ? ` · ${s.deaths} death${s.deaths > 1 ? 's' : ''}` : ''}</p><button class="del" data-del="${i}" aria-label="Delete save">✕</button></div>`;
   }).join('');
 }
 function loadGame(i) { const s = loadSlots()[i]; if (!s) return; slot = i; game.start(s); setMode('play'); writeSlot(i, s); ui.banner('Area 1', ''); goFull(); }
@@ -140,7 +140,7 @@ function renderChar(b, s) {
   b.innerHTML = `<div class="charwrap"><div class="doll"><div class="col">${SLOTS.slice(0, 4).map(wc).join('')}</div><canvas id="pport"></canvas><div class="col">${SLOTS.slice(4).map(wc).join('')}</div></div>
     <div><h3 style="font-size:18px;color:#f3e3bd;margin:0">${esc(s.name)}</h3><p class="note" style="margin:2px 0 8px">Combat level ${st.cl} · ${fmtTime(s.played)} played</p>
     <div class="stats"><div><b>${st.hp}</b><small>Health</small></div><div><b>${st.st}</b><small>Stamina</small></div><div><b>${st.mp}</b><small>Mana</small></div><div><b>${st.def}%</b><small>Defence</small></div><div><b>+${st.dmg}%</b><small>Damage</small></div><div><b>${s.flasks}</b><small>Flasks</small></div></div>
-    <p class="note">${s.embers.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>
+    <p class="note">${s.coin.toLocaleString()} currency${s.drop ? ` · ${s.drop.n.toLocaleString()} where you fell` : ''}</p>
     <div class="idet">${it ? `<div class="nm">${esc(it.n)}</div><small>${esc(it.d || '')}</small><div class="acts"><button class="chip" data-bact="off">Take off</button></div>` : ''}</div></div></div>`;
   portDirty = true;
   b.onclick = e => {
@@ -167,12 +167,14 @@ function renderBag(b, s) {
   if (bsel != null && !s.bag[bsel]) bsel = null;
   const x = bsel != null ? s.bag[bsel] : null, it = x && ITEMS[x.id];
   b.innerHTML = `<div class="bagwrap"><div class="grid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], bsel === i, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>
-    <div class="idet" style="margin-top:0">${it ? `<div class="nm">${esc(it.n)}${x.n > 1 ? ` ×${x.n.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}<button class="chip" data-bact="drop">Drop</button></div>` : ''}</div></div>`;
+    <div class="idet" style="margin-top:0">${it ? `<div class="nm">${esc(it.n)}${x.n > 1 ? ` ×${x.n.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}${it.eat ? `<button class="chip on" data-bact="eat">Eat</button>` : ''}${x.id === 'logs' && s.bag.some(q => q && q.id === 'tinderbox') ? `<button class="chip on" data-bact="light">Light</button>` : ''}<button class="chip" data-bact="drop">Drop</button></div>` : ''}</div></div>`;
   b.onclick = e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.bag != null) { const i = +t.dataset.bag; bsel = s.bag[i] ? i : null; sfx('ui'); }
     else if (t.dataset.bact === 'wear') { game.bag.equip(bsel); bsel = null; }
     else if (t.dataset.bact === 'drop') { game.bag.drop(bsel); bsel = null; }
+    else if (t.dataset.bact === 'eat') game.bag.eat(bsel);
+    else if (t.dataset.bact === 'light') { if (game.bag.light(bsel)) return resume(); }
     else return;
     renderBag(b, s);
   };

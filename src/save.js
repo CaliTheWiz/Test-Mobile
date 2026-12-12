@@ -1,5 +1,7 @@
-import { DEFAULT_SETTINGS, freshXp, fixApp, emptyGear, emptyBag, BAG_SIZE, SKILLS, xpFor } from './data.js';
-const KS = 'ashenvigil.v1.settings', KSL = 'ashenvigil.v1.slots', KL = 'ashenvigil.v1.last';
+import { DEFAULT_SETTINGS, freshXp, fixApp, emptyGear, emptyBag, BAG_SIZE, SKILLS, xpFor, SUPPLIES, bagAdd } from './data.js';
+const KS = 'testmobile.v1.settings', KSL = 'testmobile.v1.slots', KL = 'testmobile.v1.last';
+// Saves made under the old storage name are carried over once.
+try { for (const k of ['settings', 'slots', 'last']) { const o = localStorage.getItem('ashenvigil.v1.' + k); if (o != null && localStorage.getItem('testmobile.v1.' + k) == null) localStorage.setItem('testmobile.v1.' + k, o); } } catch (e) { }
 const mem = {};
 function get(k) { try { const v = localStorage.getItem(k); return v == null ? mem[k] ?? null : v; } catch (e) { return mem[k] ?? null; } }
 function set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { } }
@@ -19,6 +21,8 @@ function upgrade(s) {
   for (const k of SKILLS) if (typeof s.xp[k] !== 'number') s.xp[k] = 0;
   if (!Array.isArray(s.bag)) s.bag = emptyBag(); while (s.bag.length < BAG_SIZE) s.bag.push(null);
   if (!s.quests || typeof s.quests !== 'object') s.quests = {};
+  if (!Array.isArray(s.taken)) s.taken = [];
+  if (typeof s.coin !== 'number') s.coin = s.embers || 0; delete s.embers;
   s.app = fixApp(s.app || {});
   return s;
 }
@@ -33,6 +37,6 @@ export function lastSlot() { const v = parseInt(get(KL)); const a = loadSlots();
 export function newSave(name, app) {
   return {
     v: 3, name, created: Date.now(), saved: Date.now(), played: 0, app: fixApp(app), gear: emptyGear(), weapon: 'sword',
-    xp: freshXp(), embers: 0, flasks: 3, bossDown: false, drop: null, deaths: 0, bag: emptyBag(), quests: {}
+    xp: freshXp(), coin: 0, flasks: 3, bossDown: false, drop: null, deaths: 0, bag: SUPPLIES.reduce((b, [id, n]) => (bagAdd(b, id, n), b), emptyBag()), quests: {}, taken: []
   };
 }
