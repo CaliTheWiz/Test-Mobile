@@ -38,8 +38,7 @@ function house(root, o) {
   const gable = new THREE.Shape(); gable.moveTo(-w / 2 - (upper ? 0.25 : 0), 0); gable.lineTo(w / 2 + (upper ? 0.25 : 0), 0); gable.lineTo(0, rise * (w / 2 + (upper ? 0.25 : 0)) / hw); gable.closePath();
   for (const sz of [1, -1]) { put(g, new THREE.ShapeGeometry(gable), mat(C.plaster2), 0, top, sz * (d / 2 + (upper ? 0.25 : 0))); put(g, box(0.14, rise * 0.8, 0.08), T, 0, top + rise * 0.4, sz * (d / 2 + (upper ? 0.27 : 0.02))); put(g, box(w * 0.5, 0.12, 0.08), T, 0, top + rise * 0.38, sz * (d / 2 + (upper ? 0.27 : 0.02))); }
   // door, with a frame, strap hinges, a handle and a step
-  const dz = d / 2 + 0.03; put(g, box(1.06, 1.96, 0.1), T, door, 0.45 + 0.98, dz); put(g, box(0.86, 1.8, 0.08), mat(C.door), door, 0.45 + 0.9, dz + 0.04);
-  for (const y of [0.9, 1.8]) put(g, box(0.5, 0.05, 0.02), mat(C.iron), door - 0.16, y, dz + 0.09); put(g, new THREE.SphereGeometry(0.04, 6, 5), mat(C.iron), door + 0.3, 1.35, dz + 0.1);
+  const dz = d / 2 + 0.03; put(g, box(1.06, 1.96, 0.1), T, door, 0.45 + 0.98, dz); put(g, box(0.86, 1.8, 0.08), mat('#1a1410'), door, 0.45 + 0.9, dz + 0.04); put(g, box(0.06, 1.8, 0.84), mat(C.door), door - 0.46, 0.45 + 0.9, dz + 0.48, 0, 0.25, 0); // the door stands open
   put(g, lump(box(1.3, 0.16, 0.6), 0.02, 4), mat(C.stone2), door, 0.08, dz + 0.3);
   // windows: [x offset, side] where side is 's' south, 'e' east, 'w' west, 'u' upper south
   for (const [wx, side = 's'] of wins) {
@@ -187,17 +186,20 @@ const FURNISH = {
 function interior(root, cols, R) {
   const { cx, cz, w, d } = R, hw = R.hw = w / 2, hd = R.hd = d / 2, H = 1.25, wallM = mat(R.stone ? C.stone2 : C.plaster2), floorM = mat(R.stone ? '#6e6a66' : '#8a6a48'), line = mat(R.stone ? '#5a5653' : '#6f5338'), dark = mat('#17120e');
   put(root, box(w, 0.1, d), floorM, cx, -0.05, cz); for (let x = -hw + 0.5; x < hw; x += 0.5) put(root, box(0.03, 0.012, d), line, cx + x, 0.004, cz); if (R.stone) for (let z = -hd + 0.6; z < hd; z += 0.6) put(root, box(w, 0.012, 0.03), line, cx, 0.004, cz + z);
-  for (const [x, z, ww, dd] of [[0, -hd - 0.1, w + 0.4, 0.2], [0, hd + 0.1, w + 0.4, 0.2], [-hw - 0.1, 0, 0.2, d], [hw + 0.1, 0, 0.2, d]]) { put(root, R.stone ? lump(box(ww, H, dd), 0.01, 3) : box(ww, H, dd), wallM, cx + x, H / 2, cz + z); put(root, box(ww + 0.04, 0.1, dd + 0.04), mat(C.timber), cx + x, H, cz + z); }
-  cols.push({ t: 'b', x0: cx - hw - 3, x1: cx + hw + 3, z0: cz - hd - 3, z1: cz - hd }, { t: 'b', x0: cx - hw - 3, x1: cx + hw + 3, z0: cz + hd, z1: cz + hd + 3 }, { t: 'b', x0: cx - hw - 3, x1: cx - hw, z0: cz - hd, z1: cz + hd }, { t: 'b', x0: cx + hw, x1: cx + hw + 3, z0: cz - hd, z1: cz + hd });
-  if (R.door != null) { const dx = cx + R.door, dz = cz + hd; put(root, box(0.9, 1.85, 0.1), mat(C.door), dx, 0.92, dz + 0.1); for (const s of [1, -1]) put(root, box(0.12, 2.0, 0.26), mat(C.timber), dx + s * 0.51, 1.0, dz + 0.1); put(root, box(1.14, 0.12, 0.26), mat(C.timber), dx, 2.0, dz + 0.1); put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), dx, 0.011, dz - 0.35); R.doorSpot = [dx, dz - 0.9]; }
+  const south = R.door != null ? [[(-hw - 0.2 + R.door - 0.55) / 2, hd + 0.1, R.door - 0.55 + hw + 0.2, 0.2], [(R.door + 0.55 + hw + 0.2) / 2, hd + 0.1, hw + 0.2 - R.door - 0.55, 0.2]] : [[0, hd + 0.1, w + 0.4, 0.2]]; // the south wall parts at the doorway
+  for (const [x, z, ww, dd] of [[0, -hd - 0.1, w + 0.4, 0.2], ...south, [-hw - 0.1, 0, 0.2, d], [hw + 0.1, 0, 0.2, d]]) { put(root, R.stone ? lump(box(ww, H, dd), 0.01, 3) : box(ww, H, dd), wallM, cx + x, H / 2, cz + z); put(root, box(ww + 0.04, 0.1, dd + 0.04), mat(C.timber), cx + x, H, cz + z); }
+  const lv = R.lv || 0, col = c => cols.push({ t: 'b', lv, ...c }), th = lv ? 3 : 0.4; // the ground floor's walls are the building's own, with the doorway left open; other floors are shut in
+  col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz - hd - th, z1: cz - hd }); col({ x0: cx - hw - th, x1: cx - hw, z0: cz - hd, z1: cz + hd }); col({ x0: cx + hw, x1: cx + hw + th, z0: cz - hd, z1: cz + hd });
+  if (R.door != null) { col({ x0: cx - hw - th, x1: cx + R.door - 0.55, z0: cz + hd, z1: cz + hd + th }); col({ x0: cx + R.door + 0.55, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th }); } else col({ x0: cx - hw - th, x1: cx + hw + th, z0: cz + hd, z1: cz + hd + th });
+  if (R.door != null) { const dx = cx + R.door, dz = cz + hd; for (const s of [1, -1]) put(root, box(0.12, 2.0, 0.26), mat(C.timber), dx + s * 0.51, 1.0, dz + 0.1); put(root, box(1.14, 0.12, 0.26), mat(C.timber), dx, 2.0, dz + 0.1); put(root, box(0.9, 0.02, 0.5), mat('#6a5636'), dx, 0.011, dz - 0.35); R.doorSpot = [dx, dz - 0.9]; }
   if (R.up || R.well) { // the stairs, in the north-east corner: going up from here, or coming up into this floor
     const sx = cx + hw - 2.2, sz = cz - hd + 0.5;
     if (R.up) { for (let i = 0; i < 7; i++) put(root, box(0.32, 0.17 * (i + 1), 0.9), mat(i % 2 ? C.wood : C.wood2), sx + 0.16 + i * 0.31, 0.085 * (i + 1), sz); put(root, box(2.2, 0.06, 0.06), mat(C.timber), sx + 1.1, 1.0, sz + 0.47, 0, 0, 0.5); }
     else { put(root, box(2.2, 0.02, 0.9), dark, sx + 1.1, 0.011, sz); for (let i = 0; i < 3; i++) put(root, box(0.3, 0.02, 0.9), mat(C.wood2), sx + 0.15 + i * 0.3, 0.013 + 0, sz).material = mat(['#6a4e36', '#4a3626', '#2e2219'][i]); put(root, box(2.2, 0.06, 0.06), mat(C.timber), sx + 1.1, 0.9, sz + 0.5); for (let i = 0; i < 4; i++) put(root, box(0.06, 0.9, 0.06), mat(C.timber), sx + 0.7 + i * 0.5, 0.45, sz + 0.5); }
-    cols.push({ t: 'b', x0: sx + (R.up ? 0 : 0.6), x1: cx + hw, z0: cz - hd, z1: sz + 0.55 }); R.stairSpot = [sx - 0.5, sz + 0.15];
+    col({ x0: sx + (R.up ? 0.5 : 0.6), x1: cx + hw, z0: cz - hd, z1: sz + 0.55 }); R.stairSpot = [sx + 0.1, sz + 0.1];
   }
-  if (R.down) { const hx = cx - hw + 0.9, hz = cz - hd + 0.9; put(root, box(1.1, 0.02, 1.1), dark, hx, 0.011, hz); for (const [a, b, c, e] of [[0, -0.58, 1.26, 0.08], [0, 0.58, 1.26, 0.08], [-0.58, 0, 0.08, 1.1], [0.58, 0, 0.08, 1.1]]) put(root, box(c, 0.05, e), mat(C.timber), hx + a, 0.025, hz + b); put(root, box(1.1, 1.1, 0.06), mat(C.wood), hx, 0.6, cz - hd + 0.1, -0.12); for (const s of [-0.25, 0.25]) put(root, box(0.05, 0.5, 0.05), mat(C.wood2), hx + s, 0.2, hz + 0.3, 0.3); R.hatchSpot = [hx + 0.2, hz + 0.9]; }
-  if (R.stairsNW) { const sx = cx - hw + 2.2, sz = cz - hd + 0.5; for (let i = 0; i < 7; i++) put(root, lump(box(0.32, 0.17 * (i + 1), 0.9), 0.01, 5), mat(i % 2 ? C.stone : C.stone2), sx - 0.16 - i * 0.31, 0.085 * (i + 1), sz); cols.push({ t: 'b', x0: cx - hw, x1: sx, z0: cz - hd, z1: sz + 0.55 }); R.nwSpot = [sx + 0.5, sz + 0.15]; }
+  if (R.down) { const hx = cx - hw + 0.9, hz = cz - hd + 0.9; put(root, box(1.1, 0.02, 1.1), dark, hx, 0.011, hz); for (const [a, b, c, e] of [[0, -0.58, 1.26, 0.08], [0, 0.58, 1.26, 0.08], [-0.58, 0, 0.08, 1.1], [0.58, 0, 0.08, 1.1]]) put(root, box(c, 0.05, e), mat(C.timber), hx + a, 0.025, hz + b); put(root, box(1.1, 1.1, 0.06), mat(C.wood), hx, 0.6, cz - hd + 0.1, -0.12); for (const s of [-0.25, 0.25]) put(root, box(0.05, 0.5, 0.05), mat(C.wood2), hx + s, 0.2, hz + 0.3, 0.3); R.hatchSpot = [hx, hz]; }
+  if (R.stairsNW) { const sx = cx - hw + 2.2, sz = cz - hd + 0.5; for (let i = 0; i < 7; i++) put(root, lump(box(0.32, 0.17 * (i + 1), 0.9), 0.01, 5), mat(i % 2 ? C.stone : C.stone2), sx - 0.16 - i * 0.31, 0.085 * (i + 1), sz); col({ x0: cx - hw, x1: sx - 0.5, z0: cz - hd, z1: sz + 0.55 }); R.nwSpot = [sx - 0.1, sz + 0.1]; }
   if (FURNISH[R.kind]) FURNISH[R.kind](root, R, x => cx + x, z => cz + z);
   return R;
 }
@@ -206,6 +208,7 @@ export function furnaceModel() { const g = new THREE.Group(); put(g, lump(box(1.
 export function anvilModel() { const g = new THREE.Group(), I = mat('#3c3f45'); put(g, bark0(cyl(0.3, 0.34, 0.5, 10)), mat(C.wood2), 0, 0.25, 0); put(g, box(0.44, 0.1, 0.28), I, 0, 0.55, 0); put(g, box(0.26, 0.16, 0.2), I, 0, 0.68, 0); put(g, box(0.6, 0.13, 0.28), I, 0, 0.82, 0); put(g, new THREE.ConeGeometry(0.11, 0.36, 8), I, 0.47, 0.82, 0, 0, 0, -Math.PI / 2).scale.set(1, 1, 0.9); put(g, box(0.1, 0.1, 0.24), I, -0.33, 0.8, 0); return { g }; }
 const bark0 = geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const w = 1 + 0.05 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 7); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } geo.computeVertexNormals(); return geo; };
 
+const FLOOR = 2.9; // the height of one storey
 export function buildTown(scene, cols) {
   const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root); // instanced crops are added beside root
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
@@ -213,7 +216,6 @@ export function buildTown(scene, cols) {
   const gg = new THREE.PlaneGeometry(170, 150, 68, 60).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
   for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 + x * 0.11); cc.copy(c1).lerp(n > 0.5 ? c3 : c2, Math.abs(n - 0.5) * 1.6); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, T.z); ground.receiveShadow = true; scene.add(ground);
-  const under = new THREE.Mesh(new THREE.PlaneGeometry(320, 240).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#15121a' })); under.position.set(-20, -0.12, 360); scene.add(under); // the dark around the insides of buildings
   const road = (x0, z0, x1, z1, w) => { const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
@@ -221,22 +223,24 @@ export function buildTown(scene, cols) {
   put(root, lump(new THREE.CircleGeometry(4.6, 22), 0.04, 2), mat(C.dirt), T.x, 0.014, T.z, -Math.PI / 2);
   for (let i = 0; i < 70; i++) { const x = -44 + (i * 37.7) % 88, z = 86 + (i * 53.3) % 68; put(root, lump(new THREE.DodecahedronGeometry(0.1 + 0.07 * Math.abs(Math.sin(i * 3)), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), x, 0.03, z).scale.y = 0.5; }
   // ---- buildings. Each is put up with its door path, and its floors are made at the same time.
-  const portals = [], rooms = {}; let ri = 0;
-  const room = (w, d, o) => { const R = interior(root, cols, { cx: -120 + (ri % 6) * 40, cz: 300 + Math.floor(ri / 6) * 40, w, d, n: ri, ...o }); ri++; return R; };
-  const link = (a, b, wa, wb) => portals.push({ x: a[0], z: a[1], tx: b[0], tz: b[1], word: wa }, { x: b[0], z: b[1], tx: a[0], tz: a[1], word: wb });
-  const build = (id, o, lane, kind, upKind, cellar) => {
-    house(root, o); rect(o.x - o.w / 2 - 0.1, o.x + o.w / 2 + 0.1, o.z - o.d / 2 - 0.1, o.z + o.d / 2 + 0.1);
+  // A building is its outside (a shell that is hidden while you are in it) and its floors, which stand inside the shell
+  // exactly where they belong: the ground floor at the door, an upper floor above it, a cellar below. Stairs and
+  // hatches are places you walk on to. The cellar is drawn at ground height while you are in it.
+  const rooms = {}, buildings = []; let ri = 0;
+  const build = (id, o, lane, kind, upKind, cellar, extra) => {
+    const sh = new THREE.Group(); house(sh, o); if (extra) extra(sh); const B = { id, x: o.x, z: o.z, hw: o.w / 2 - 0.25, hd: o.d / 2 - 0.2, shell: bake(sh, scene), floors: {}, links: [] }; buildings.push(B);
     const dx = o.x + (o.door || 0), dz = o.z + o.d / 2; road(dx, dz + 0.1, dx, lane - 1.2, 1.5);
-    const g0 = rooms[id] = room(o.w - 0.6, o.d - 0.6, { door: o.door || 0, kind, up: !!upKind, down: !!cellar }); link([dx, dz + 0.9], g0.doorSpot, 'Enter', 'Leave');
-    if (upKind) { const u = rooms[id + 'Up'] = room(o.w - 0.6, o.d - 0.6, { well: true, kind: upKind }); link(g0.stairSpot, u.stairSpot, 'Up', 'Down'); }
-    if (cellar) { const c = rooms[id + 'Cellar'] = room(o.w - 0.6, o.d - 0.6, { stone: true, stairsNW: true, kind: 'cellar' }); link(g0.hatchSpot, c.nwSpot, 'Down', 'Up'); }
+    const floor = (lv, name, opts) => { const g = new THREE.Group(); g.position.y = lv > 0 ? FLOOR : 0; const R = rooms[name] = interior(g, cols, { cx: o.x, cz: o.z, w: o.w - 0.6, d: o.d - 0.6, n: ri++, lv, ...opts }); B.floors[lv] = bake(g, scene); B.floors[lv].visible = false; return R; };
+    const g0 = floor(0, id, { door: o.door || 0, kind, up: !!upKind, down: !!cellar });
+    if (upKind) { const u = floor(1, id + 'Up', { well: true, kind: upKind }); B.links.push({ a: [...g0.stairSpot, 0], b: [...u.stairSpot, 1] }); }
+    if (cellar) { const c = floor(-1, id + 'Cellar', { stone: true, stairsNW: true, kind: 'cellar' }); B.links.push({ a: [...g0.hatchSpot, 0], b: [...c.nwSpot, -1] }); }
   };
   // the high street, north side
   build('hall', { x: -24, z: 113, w: 7, d: 5.6, h: 2.8, upper: 1.7, roof: C.slate, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1, shutter: '#5a5f7a' }, HIGH, 'hall', 'study');
-  build('inn', { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 1.9, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u'], [0, 'e']], chimney: -1 }, HIGH, 'inn', 'innup', true);
-  sign(root, -6.0, 3.4, 115.75, mugIcon); put(root, box(4.4, 0.14, 1.5), mat(C.wood2), -11.6, 0.3, 116.6); for (const s of [-2.05, 2.05]) put(root, box(0.14, 2.3, 0.14), mat(C.timber), -11.6 + s, 1.45, 117.2); put(root, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); rect(-13.8, -9.4, 115.9, 117.3); // its porch
-  build('store', { x: 9.5, z: 113, w: 7, d: 5.6, roof: C.slate, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1, shutter: '#7a4a3a' }, HIGH, 'store', null, true);
-  sign(root, 6.2, 3.0, 115.85, sackIcon); const aw = put(root, box(3.2, 0.06, 1.5), mat(C.cloth), 10.9, 2.35, 116.5, 0.32); for (let i = 0; i < 4; i++) put(aw, box(0.4, 0.01, 1.5), mat(C.cream), -1.2 + i * 0.8, 0.035, 0); for (const s of [-1.5, 1.5]) put(root, cyl(0.04, 0.04, 2.1, 5), mat(C.timber), 10.9 + s, 1.05, 117.15);
+  build('inn', { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 1.9, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u'], [0, 'e']], chimney: -1 }, HIGH, 'inn', 'innup', true, sh => { sign(sh, -6.0, 3.4, 115.75, mugIcon); put(sh, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); });
+  put(root, box(4.4, 0.14, 1.5), mat(C.wood2), -11.6, 0.3, 116.6); for (const s of [-2.05, 2.05]) put(root, box(0.14, 2.3, 0.14), mat(C.timber), -11.6 + s, 1.45, 117.2); rect(-13.8, -9.4, 115.9, 117.3); // its porch
+  build('store', { x: 9.5, z: 113, w: 7, d: 5.6, roof: C.slate, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1, shutter: '#7a4a3a' }, HIGH, 'store', null, true, sh => sign(sh, 6.2, 3.0, 115.85, sackIcon));
+  const aw = put(root, box(3.2, 0.06, 1.5), mat(C.cloth), 10.9, 2.35, 116.5, 0.32); for (let i = 0; i < 4; i++) put(aw, box(0.4, 0.01, 1.5), mat(C.cream), -1.2 + i * 0.8, 0.035, 0); for (const s of [-1.5, 1.5]) put(root, cyl(0.04, 0.04, 2.1, 5), mat(C.timber), 10.9 + s, 1.05, 117.15);
   barrel(root, 13.6, 116.6); barrel(root, 14.3, 116.1, 0.85); crate(root, 5.2, 116.5, 0.7, 0.2); circle(13.9, 116.4, 0.7); circle(5.2, 116.5, 0.55);
   build('smithy', { x: 22, z: 113, w: 6.4, d: 5.4, roof: C.slate, rise: 1.7, wall: '#bdb3a0', door: -1.2, wins: [[1.4]], chimney: 1, shutter: '#44474c' }, HIGH, 'smithy');
   for (const [px, pz] of [[25.7, 110.8], [29.7, 110.8], [25.7, 115.6], [29.7, 115.6]]) put(root, box(0.16, 2.5, 0.16), mat(C.timber), px, 1.25, pz); for (const pz of [110.8, 115.6]) put(root, box(4.2, 0.14, 0.14), mat(C.timber), 27.7, 2.5, pz); for (const px of [25.7, 29.7]) put(root, box(0.14, 0.14, 5.0), mat(C.timber), px, 2.5, 113.2); // an open frame: the work can be seen put(root, lump(box(4.2, 0.03, 5), 0.02, 3), mat('#6e665c'), 27.7, 0.015, 113.2); barrel(root, 29.2, 111.4, 0.9); circle(29.2, 111.4, 0.4); road(27.6, 115.8, 27.6, HIGH - 1.2, 1.5); // the forge, open at the side of the smithy
@@ -244,8 +248,7 @@ export function buildTown(scene, cols) {
   build('cottage1', { x: -34, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.thatch, rise: 1.6, door: -1.0, wins: [[1.1]], chimney: 1, shutter: '#5a5f7a' }, SOUTH, 'home');
   build('farmhouse', { x: -20, z: 131.9, w: 6.6, d: 5.2, roof: C.thatch, rise: 1.9, door: 1.4, wins: [[-1.4], [0, 'w']], chimney: -1 }, SOUTH, 'homeup', 'bedroom');
   build('cottage2', { x: -6.5, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.tile, rise: 1.6, door: 1.0, wins: [[-1.1]], chimney: -1, shutter: '#7a4a3a' }, SOUTH, 'home');
-  build('barn', { x: 14, z: 131.4, w: 8.4, d: 6.2, h: 3.4, roof: C.tile, rise: 2.4, wall: '#8c4a3a', door: 0, wins: [], chimney: 0 }, SOUTH, 'barn', 'loft');
-  put(root, box(2.6, 2.7, 0.1), mat(C.wood2), 14, 1.8, 134.54); put(root, box(0.06, 2.7, 0.04), mat('#3a2a1c'), 14, 1.8, 134.6); for (const s of [-0.65, 0.65]) { put(root, box(0.1, 2.75, 0.04), mat(C.cream), 14 + s, 1.8, 134.6, 0, 0, s > 0 ? 0.42 : -0.42); for (const y of [0.6, 3.0]) put(root, box(1.2, 0.1, 0.04), mat(C.cream), 14 + s, y, 134.6); } put(root, box(1.0, 0.8, 0.1), mat('#2a1f18'), 14, 4.6, 134.54); // great doors, braced, and a loft hatch
+  build('barn', { x: 14, z: 131.4, w: 8.4, d: 6.2, h: 3.4, roof: C.tile, rise: 2.4, wall: '#8c4a3a', door: 0, wins: [], chimney: 0 }, SOUTH, 'barn', 'loft', false, sh => { for (const s of [-1.15, 1.15]) { put(sh, box(0.9, 2.7, 0.1), mat(C.wood2), 14 + s, 1.8, 134.54); put(sh, box(0.1, 2.75, 0.04), mat(C.cream), 14 + s, 1.8, 134.6, 0, 0, s > 0 ? 0.3 : -0.3); for (const y of [0.6, 3.0]) put(sh, box(0.9, 0.1, 0.04), mat(C.cream), 14 + s, y, 134.6); } put(sh, box(1.0, 0.8, 0.1), mat('#2a1f18'), 14, 4.6, 134.54); }); // great doors, standing apart, and a loft hatch
   hay(root, 19.4, 134.9, 0.3); hay(root, 19.6, 136.0, 1.2); hay(root, 8.6, 135.0, 1.6); circle(19.5, 135.4, 0.9); circle(8.6, 135.0, 0.6);
   build('cottage3', { x: 30, z: 132.2, w: 5.6, d: 4.6, h: 2.4, roof: C.thatch, rise: 1.6, door: -1.0, wins: [[1.1]], chimney: 1, shutter: '#4d6b52' }, SOUTH, 'home');
   // the north lane, north side
@@ -284,12 +287,12 @@ export function buildTown(scene, cols) {
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   return {
-    ground, baked, pens, portals,
+    ground, baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go
     trees: [[-43, 105], [-41, 109], [-43.5, 112.5], [-41.2, 116]], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
     table: [10.9, 116.7], shelf: [-12.8, 116.55], chest: [14, 127.4], pool: [-43, 153.2], key: [-36.6, 149.2], hens: { x0: HX + 1.4, x1: HX + 3.7, z0: 131.5, z1: 133.9 }, hen: [HX + 4.2, 132.65], basket: [35.6, 113.3],
     people: { greeter: [1.9, 122.2, -2.4], farmer: [-11.2, 135.4, 1.0], fisher: [34.2, 112.0, 0.9], innkeeper: [inn.cx - inn.hw + 0.8, inn.cz - 0.2, Math.PI / 2], miner: [42.2, 100.0, -0.7], shopkeeper: [store.cx - 0.2, store.cz - 1.3, 0], smith: [25.0, 117.0, 0.3] },
-    bed: [innUp.cx - innUp.hw + 1.55, innUp.cz - innUp.hd + 1.4],
+    bed: [innUp.cx - innUp.hw + 1.55, innUp.cz - innUp.hd + 1.4], // upstairs at the inn
   };
 }
 
