@@ -31,6 +31,7 @@ const heroLight = new THREE.PointLight('#ffe9cf', 0, 9, 1.3); scene.add(heroLigh
 
 // ---------- ui helpers
 const ui = {
+  say(who, text) { const e = $('#say'); e.classList.toggle('on', !!who); if (who) { e.firstElementChild.textContent = who; e.lastElementChild.textContent = text; } },
   toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; const box = $('#toast'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3000); },
   banner(t, p) { const b = $('#banner'); $('#banT').textContent = t; $('#banP').textContent = p || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); },
   xpDrop(skill, n) { const i = SKILL_INFO[skill], d = document.createElement('div'); d.className = 'xp'; d.innerHTML = `<b style="background:${i.c}">${i.i}</b>+${n}`; const box = $('#xpd'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 1600); },
@@ -233,7 +234,7 @@ function frame() {
     const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
     camPos.set(f.x + (Math.random() - .5) * shake * 0.5, 11.3 * z + (Math.random() - .5) * shake * 0.4, f.z + 7.9 * z + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9, f.z);
-    heroLight.position.set(f.x, 3.4, f.z + 2.2); heroLight.intensity = 9;
+    heroLight.position.set(f.x, 3.4, f.z + 2.2); heroLight.intensity = world.day ? 0 : 9;
     camera.position.copy(camPos); camera.lookAt(look);
   } else if (mode === 'inspect') {
     camera.position.set(2.6, insp.y + 0.45 * insp.d / 4.5, 13.4 + insp.d); camera.lookAt(2.6, insp.y, 13.4); cx = 2; cz = 12;

@@ -163,6 +163,8 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #mini{left:calc(var(--sl) / .85);top:calc(var(--st0) / .85)}#stat{top:calc(var(--st0) / .85);left:calc(var(--sl) / .85 + 106px)}#topr{right:calc(var(--sr) / .85);top:calc(var(--st0) / .85)}
 @media (max-height:420px){#stat{left:calc(var(--sl) / .85 + 88px)}}
 #pause .panel{zoom:.85}
+/* what a townsperson is saying: who, and one line at a time */
+#say{position:absolute;left:50%;top:calc(var(--st0) + 58px);transform:translateX(-50%);width:min(460px,56vw);padding:9px 14px 11px;border:1px solid var(--line);border-radius:8px;background:rgba(14,10,16,.9);display:none}#say.on{display:block}#say b{display:block;font:700 12px Cinzel,serif;color:var(--gold);letter-spacing:.04em;margin-bottom:3px}#say p{margin:0;font-size:15px;line-height:1.35}
 /* bag */
 .bagwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
 .grid{display:grid;grid-template-columns:repeat(8,44px);gap:5px}.worn{display:grid;grid-template-columns:repeat(4,44px);gap:5px}
@@ -220,6 +222,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div id="cluster"></div>
   <div id="cancel">CANCEL</div>
   <div id="prompt" class="pe"></div>
+  <div id="say"><b></b><p></p></div>
   <div id="xpd"></div>
 </div>
 

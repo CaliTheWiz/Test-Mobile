@@ -27,6 +27,7 @@ Keyboard: WASD, J attack, Shift or Space dodge, 1/2/3/4 abilities (4 is the ulti
 
 - **Skills** level 1 to 99 on the RuneScape experience curve. Combat: Melee, Ranged, Magic, HP (4 xp per point of damage to the style used, 1.33 to HP). Trades: Woodcutting, Fishing, Mining, Cooking, Weapon crafting, Armor crafting, Crafting, Farming, Alchemy. Defence is not a skill; it comes from health and armour.
 - **Bag**: 32 slots. Foes leave the thing itself on the ground, modelled (see `src/loot.js`); walk up and take it. Gear is worn from the bag (pause, Bag).
+- **Area 1** (`src/town.js`): a small farm town outside the city. A new game begins beside the carriage. Townspeople can be talked to; the one by the well gives a welcome and mentions work. The tutorial quest (`jobs` in `src/data.js`) starts only if the farmer is asked, and goes round the basic trades. The inn door is a place to rest. The north road signpost leads to the old test yard for now.
 - **Trades**: trees (Woodcutting, needs the hatchet), ore rocks (Mining, the pickaxe), the pond (Fishing, the rod). Logs light into a fire with the tinderbox (Bag, Logs, Light); raw trout cooks at a fire (Cooking); food is eaten from the bag.
 - **Things in the world**: items are objects lying on the floor, a table or a shelf. Walk up and take them.
 - **Names**: see `NAMING.md` for the banned terms and the premise.

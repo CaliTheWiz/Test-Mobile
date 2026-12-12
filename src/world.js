@@ -236,7 +236,14 @@ export function buildWorld(scene) {
   const world = {
     cols, gateSolid: false, flames, moon, pls, stat,
     setFog(on) { gateTarget = on ? 1 : 0; },
-    setQuality(qv) { stat.castShadow = qv !== 'low'; const max = qv === 'low' ? 2 : qv === 'medium' ? 5 : 9; pls.forEach((p, i) => p.visible = i < max); motes.visible = qv !== 'low'; },
+    // Day or night. The old yard is a night place; the town is in daylight.
+    setDay(day) {
+      if (world.day === day) return; world.day = day;
+      scene.fog.color.set(day ? '#cfe2ee' : '#0b0c17'); scene.fog.density = day ? 0.0045 : 0.015; scene.background.set(day ? '#cfe2ee' : '#0b0c17');
+      hemi.color.set(day ? '#dfeeff' : '#8ea2dc'); hemi.groundColor.set(day ? '#7d8a5a' : '#3a2c22'); hemi.intensity = day ? 2.5 : 2.0;
+      moon.color.set(day ? '#fff1d6' : '#a9bdf2'); moon.intensity = day ? 3.0 : 2.3; motes.visible = !day && world.q !== 'low';
+    },
+    setQuality(qv) { world.q = qv; stat.castShadow = qv !== 'low'; const max = qv === 'low' ? 2 : qv === 'medium' ? 5 : 9; pls.forEach((p, i) => p.visible = i < max); motes.visible = qv !== 'low' && !world.day; },
     update(dt, t, cx, cz) {
       for (const f of flames) { const a = 0.85 + Math.sin(t * 11 + f.ph) * 0.12 + Math.sin(t * 23 + f.ph * 2) * 0.07; f.a.scale.set(1.25 * a, 1.1 + Math.sin(t * 9 + f.ph) * 0.25, 1.25 * a); f.b.scale.set(0.6 * a, 0.7 + Math.sin(t * 13 + f.ph) * 0.2, 0.6 * a); f.a.rotation.y = t * 3 + f.ph; }
       for (const p of pls) p.intensity = p.userData.i * (0.88 + Math.sin(t * 9 + p.userData.x) * 0.07 + Math.sin(t * 17.3 + p.userData.z) * 0.05);

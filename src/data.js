@@ -149,7 +149,21 @@ export const DROPS = {
 // a journal that gains a line as each stage is reached; quest points and rewards at the end. None are written yet.
 // { id, n, qp, hint: where it begins, steps: [journal line per stage], req: { skills: { mining: 5 }, quests: [id] },
 //   reward: { xp: { melee: 100 }, items: [['bone', 2]], coin: 50 } }
-export const QUESTS = [];
+export const QUESTS = [
+  // The tutorial: a round of the basic trades, taken up only if the player asks for work. The townspeople drive it (see game.js).
+  { id: 'jobs', n: 'Odd jobs', qp: 1, hint: 'The farmer by the west field has work.',
+    steps: ['The farmer wants 3 logs. Trees stand west of the inn.', 'The fisher at the pond wants 2 raw trout.', 'Cook a trout and show the innkeeper.', 'The miner at the rocks wants 2 copper ore.', 'Go back to the townsperson by the well.'],
+    reward: { coin: 30 } },
+];
+// What the townspeople say. Kept short. `who` is the role shown over the words; none of them is named yet.
+export const TALK = {
+  greeter: { who: 'Townsperson', first: ['Welcome. You came in on the carriage?', 'This is a farm town. We grow what the city eats.', 'The city and its castle are up the north road. We like it quieter here.', 'The inn is there, the store across from it. Stay as long as you like.', 'If you want work, the farmer by the west field could use a hand.'], again: ['The farmer by the west field could use a hand.'], busy: ['Keeping busy? Good.'], pay: ['I hear you have been useful. Here, for your trouble.'], after: ['Good to see you settling in.'] },
+  farmer: { who: 'Farmer', offer: ['Off the carriage, are you? I need firewood.', 'Three logs would do it. Trees stand west of the inn.'], wait: ['Three logs. You have a hatchet in your bag.'], done: ['That will keep the stove going.', 'The fisher at the pond was asking for help too.'], after: ['Wheat will not cut itself.'] },
+  fisher: { who: 'Fisher', idle: ['Mind the bank. It is slick.'], offer: ['Here, take this rod. Keep it.', 'Bring me two trout, raw.'], wait: ['Two trout. They bite if you wait.'], done: ['Good fish.', 'Catch one for yourself and cook it. Show the innkeeper, who thinks nobody else can.'], after: ['They are biting today.'] },
+  innkeeper: { who: 'Innkeeper', idle: ['Rooms are upstairs when you need one.'], wait: ['Cook a trout first. Logs and a tinderbox make a fire.'], done: ['Hm. Not bad.', 'The miner up at the rocks wants ore, if you have the arms for it.'], after: ['Rooms are upstairs when you need one.'] },
+  miner: { who: 'Miner', idle: ['Watch your feet up here.'], offer: ['Take this pickaxe. It is yours.', 'Two lumps of copper ore and we are square.'], wait: ['Two copper ore. Swing from the shoulder.'], done: ['Good copper.', 'Tell the townsperson by the well you have earned your keep.'], after: ['Watch your feet up here.'] },
+  shopkeeper: { who: 'Shopkeeper', idle: ['Shelves are thin until the next cart comes.'] },
+};
 export const QSTATE = { NONE: 0, STARTED: 1, DONE: 2 };
 
 export const WEAPONS = ['sword', 'bow', 'magic'];

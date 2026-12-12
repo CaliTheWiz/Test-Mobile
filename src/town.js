@@ -1,0 +1,195 @@
+// Area 1: a small farm town outside the city. Everything here is still, and is baked down to a few meshes when built.
+// It stands well south of the old test yard, in the same world. Names are placeholders.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { treeModel } from './stations.js';
+
+export const TOWN = { x: 0, z: 120, x0: -34, x1: 34, z0: 94, z1: 149 };
+export const TOWN_SPAWN = { x: -1.6, z: 141.5 };
+export const inTown = z => z > 60;
+
+const mats = {};
+const mat = (c, e) => mats[c + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
+const put = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+const grp = (parent, x = 0, y = 0, z = 0, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (rt, rb, h, s = 8) => new THREE.CylinderGeometry(rt, rb, h, s);
+const lathe = (pts, seg = 12) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+const lump = (geo, amp, f = 9) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + amp * Math.sin(x * f + y * f * 0.7) * Math.cos(z * f * 1.3 + y); p.setXYZ(i, x * w, y * w, z * w); } geo.computeVertexNormals(); return geo; };
+
+const C = { plaster: '#d9cdb4', plaster2: '#cfc0a2', timber: '#4f3826', stone: '#8a857d', stone2: '#77726b', thatch: '#b79a55', tile: '#8a4a36', slate: '#5f6672', door: '#5c3d24', glass: '#33434f', wood: '#7a5a3a', wood2: '#65482e', dirt: '#8f7754', soil: '#5c4630', leaf: '#5f8f3e', wheat: '#d4b85a', hay: '#cdb267', red: '#8c3b2c', iron: '#44474c', cloth: '#b9483a', cream: '#ece4d2' };
+
+// ---- a house: stone footing, plastered walls in a timber frame, a pitched roof with a gable, door, shuttered windows, chimney.
+// The door is in the south wall (towards the camera). Returns the group; o.x/o.z is its centre.
+function house(root, o) {
+  const { x, z, w, d, h = 2.6, roof = C.thatch, rise = 1.7, wall = C.plaster, door = 0, wins = [], chimney = 1, upper = 0 } = o;
+  const g = grp(root, x, 0, z), T = mat(C.timber), W = mat(wall), top = 0.45 + h + upper;
+  put(g, lump(box(w + 0.16, 0.5, d + 0.16), 0.012, 3), mat(C.stone), 0, 0.25, 0);
+  put(g, box(w, h, d), W, 0, 0.45 + h / 2, 0);
+  if (upper) { put(g, box(w + 0.5, upper, d + 0.5), mat(C.plaster2), 0, 0.45 + h + upper / 2, 0); put(g, box(w + 0.56, 0.16, d + 0.56), T, 0, 0.45 + h, 0); for (let i = 0; i <= 5; i++) put(g, box(0.14, upper, 0.1), T, -w / 2 - 0.2 + i * (w + 0.4) / 5, 0.45 + h + upper / 2, d / 2 + 0.26); } // a jettied upper floor
+  for (const sx of [1, -1]) for (const sz of [1, -1]) put(g, box(0.2, h, 0.2), T, sx * (w / 2 - 0.02), 0.45 + h / 2, sz * (d / 2 - 0.02)); // corner posts
+  for (const sz of [1, -1]) { put(g, box(w + 0.1, 0.18, 0.12), T, 0, 0.45 + h - 0.09, sz * (d / 2 + 0.02)); put(g, box(w + 0.1, 0.14, 0.1), T, 0, 0.45 + h * 0.5, sz * (d / 2 + 0.02)); }
+  for (const sx of [1, -1]) { put(g, box(0.12, 0.18, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h - 0.09, 0); put(g, box(0.1, 0.14, d + 0.1), T, sx * (w / 2 + 0.02), 0.45 + h * 0.5, 0); }
+  for (const sx of [1, -1]) put(g, box(0.12, h * 0.72, 0.1), T, sx * (w / 2 - 0.55), 0.45 + h * 0.26, d / 2 + 0.02, 0, 0, sx * 0.62); // braces on the front
+  // roof: two slabs meeting at a ridge, with eaves; gables filled with plaster and a king post
+  const hw = w / 2 + 0.45, len = Math.hypot(hw, rise) + 0.25, ang = Math.atan2(rise, hw), R = mat(roof), R2 = mat(roof === C.thatch ? '#a58947' : roof === C.tile ? '#7a3f2e' : '#525863');
+  for (const s of [1, -1]) { const sl = put(g, box(len, 0.16, d + 0.9), R, s * (hw / 2 - 0.06), top + rise / 2 + 0.02, 0, 0, 0, -s * ang); for (let i = 1; i < 4; i++) put(sl, box(len * 0.98, 0.03, 0.05), R2, 0, 0.09, -(d + 0.9) / 2 + i * (d + 0.9) / 4); for (let i = 0; i < 5; i++) put(sl, box(0.05, 0.035, d + 0.86), R2, -len / 2 + 0.2 + i * (len - 0.3) / 4, 0.09, 0); } // courses and battens
+  put(g, box(0.22, 0.2, d + 1.0), R2, 0, top + rise + 0.06, 0);
+  const gable = new THREE.Shape(); gable.moveTo(-w / 2 - (upper ? 0.25 : 0), 0); gable.lineTo(w / 2 + (upper ? 0.25 : 0), 0); gable.lineTo(0, rise * (w / 2 + (upper ? 0.25 : 0)) / hw); gable.closePath();
+  for (const sz of [1, -1]) { put(g, new THREE.ShapeGeometry(gable), mat(C.plaster2), 0, top, sz * (d / 2 + (upper ? 0.25 : 0))); put(g, box(0.14, rise * 0.8, 0.08), T, 0, top + rise * 0.4, sz * (d / 2 + (upper ? 0.27 : 0.02))); put(g, box(w * 0.5, 0.12, 0.08), T, 0, top + rise * 0.38, sz * (d / 2 + (upper ? 0.27 : 0.02))); }
+  // door, with a frame, strap hinges, a handle and a step
+  const dz = d / 2 + 0.03; put(g, box(1.06, 1.96, 0.1), T, door, 0.45 + 0.98, dz); put(g, box(0.86, 1.8, 0.08), mat(C.door), door, 0.45 + 0.9, dz + 0.04);
+  for (const y of [0.9, 1.8]) put(g, box(0.5, 0.05, 0.02), mat(C.iron), door - 0.16, y, dz + 0.09); put(g, new THREE.SphereGeometry(0.04, 6, 5), mat(C.iron), door + 0.3, 1.35, dz + 0.1);
+  put(g, lump(box(1.3, 0.16, 0.6), 0.02, 4), mat(C.stone2), door, 0.08, dz + 0.3);
+  // windows: [x offset, side] where side is 's' south, 'e' east, 'w' west, 'u' upper south
+  for (const [wx, side = 's'] of wins) {
+    const wg = side === 's' || side === 'u' ? grp(g, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(g, side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
+    put(wg, box(0.8, 0.9, 0.08), T); put(wg, box(0.64, 0.74, 0.06), mat(C.glass, '#3a2f1a'), 0, 0, 0.03); put(wg, box(0.04, 0.74, 0.04), T, 0, 0, 0.06); put(wg, box(0.64, 0.04, 0.04), T, 0, 0, 0.06);
+    put(wg, box(0.92, 0.07, 0.16), T, 0, -0.48, 0.05); for (const s of [1, -1]) put(wg, box(0.34, 0.86, 0.04), mat(o.shutter || '#4d6b52'), s * 0.6, 0, 0.04, 0, s * 0.25, 0);
+  }
+  if (chimney) { const cx = chimney * (w / 2 - 0.9); put(g, lump(box(0.7, top + rise * 0.75, 0.7), 0.015, 3), mat(C.stone2), cx, (top + rise * 0.75) / 2, -d / 4); put(g, box(0.86, 0.14, 0.86), mat(C.stone), cx, top + rise * 0.75, -d / 4); for (const s of [1, -1]) put(g, cyl(0.1, 0.12, 0.3, 6), mat(C.tile), cx + s * 0.16, top + rise * 0.75 + 0.2, -d / 4); }
+  return g;
+}
+// a sign hanging from a bracket: `icon` builds the picture on the board
+function sign(g, x, y, z, icon) { const s = grp(g, x, y, z); put(s, box(0.08, 0.08, 1.0), mat(C.iron), 0, 0.35, 0.5); put(s, box(0.05, 0.4, 0.05), mat(C.iron), 0, 0.15, 0.9); put(s, box(0.72, 0.6, 0.06), mat(C.wood2), 0, -0.3, 0.9, 0, Math.PI / 2, 0); const b = grp(s, 0.045, -0.3, 0.9, Math.PI / 2); icon(b); const c = grp(s, -0.045, -0.3, 0.9, -Math.PI / 2); icon(c); }
+const mugIcon = b => { put(b, cyl(0.13, 0.11, 0.28, 10), mat(C.cream), 0, -0.02, 0.02); put(b, new THREE.TorusGeometry(0.08, 0.022, 5, 10, Math.PI), mat(C.cream), 0.13, -0.02, 0.02, 0, 0, -Math.PI / 2); put(b, cyl(0.14, 0.14, 0.05, 10), mat('#fff8e8'), 0, 0.14, 0.02); };
+const sackIcon = b => { put(b, lathe([[0, -0.17], [0.13, -0.15], [0.15, -0.02], [0.1, 0.1], [0.05, 0.13], [0.09, 0.19]], 10), mat(C.cream), 0, 0, 0.02).scale.z = 0.3; put(b, new THREE.TorusGeometry(0.055, 0.014, 4, 10), mat(C.cloth), 0, 0.125, 0.03); };
+
+function fence(root, cols, x0, z0, x1, z1, solid = true) {
+  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.6)), ry = Math.atan2(x1 - x0, z1 - z0), W = mat(C.wood), W2 = mat(C.wood2);
+  for (let i = 0; i <= n; i++) { const t = i / n; put(root, cyl(0.06, 0.075, 1.05 + 0.08 * Math.sin(i * 2.3), 6), W2, x0 + (x1 - x0) * t, 0.52, z0 + (z1 - z0) * t, 0, 0, 0.04 * Math.sin(i * 1.7)); }
+  for (const y of [0.42, 0.82]) put(root, box(0.07, 0.09, len), W, (x0 + x1) / 2, y, (z0 + z1) / 2, 0.012 * (y > 0.5 ? 1 : -1), ry, 0);
+  if (solid) cols.push({ t: 'b', x0: Math.min(x0, x1) - 0.12, x1: Math.max(x0, x1) + 0.12, z0: Math.min(z0, z1) - 0.12, z1: Math.max(z0, z1) + 0.12 });
+}
+function barrel(root, x, z, s = 1) { const g = grp(root, x, 0, z); g.scale.setScalar(s); put(g, lathe([[0, 0], [0.26, 0], [0.33, 0.25], [0.35, 0.45], [0.33, 0.65], [0.26, 0.9], [0, 0.9]], 12), mat(C.wood)); for (const y of [0.14, 0.45, 0.76]) put(g, new THREE.TorusGeometry(y === 0.45 ? 0.352 : 0.305, 0.018, 4, 14), mat(C.iron), 0, y, 0, Math.PI / 2); }
+function crate(root, x, z, s = 0.6, ry = 0) { const g = grp(root, x, 0, z, ry); put(g, box(s, s, s), mat(C.wood), 0, s / 2, 0); for (const k of [-1, 1]) { put(g, box(s + 0.04, 0.07, s + 0.04), mat(C.wood2), 0, s / 2 + k * (s / 2 - 0.05), 0); put(g, box(0.07, s, 0.07), mat(C.wood2), k * (s / 2), s / 2, s / 2); put(g, box(0.07, s, 0.07), mat(C.wood2), k * (s / 2), s / 2, -s / 2); } }
+function hay(root, x, z, ry = 0) { const g = grp(root, x, 0.45, z, ry); const b = cyl(0.45, 0.45, 0.9, 12), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), w = 1 + 0.03 * Math.sin(a * 9 + p.getY(i) * 7); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } b.computeVertexNormals(); put(g, b, mat(C.hay), 0, 0, 0, 0, 0, Math.PI / 2); for (const s of [-0.22, 0.22]) put(g, new THREE.TorusGeometry(0.46, 0.012, 4, 14), mat(C.wood2), s, 0, 0, 0, Math.PI / 2, 0); }
+
+// ---- the well at the town centre
+function well(root) {
+  const g = grp(root, TOWN.x, 0, TOWN.z);
+  put(g, lump(lathe([[0.72, 0], [0.98, 0], [1.0, 0.72], [0.9, 0.8], [0.74, 0.8], [0.7, 0.3]], 14), 0.03, 6), mat(C.stone));
+  put(g, cyl(0.7, 0.7, 0.02, 14), mat('#22384a', '#0a141c'), 0, 0.42, 0);
+  for (const s of [1, -1]) put(g, box(0.14, 2.1, 0.14), mat(C.timber), s * 0.92, 1.05, 0);
+  put(g, cyl(0.07, 0.07, 1.9, 8), mat(C.wood), 0, 1.72, 0, 0, 0, Math.PI / 2); put(g, cyl(0.12, 0.12, 0.9, 8), mat(C.wood2), 0, 1.72, 0, 0, 0, Math.PI / 2);
+  put(g, new THREE.TorusGeometry(0.16, 0.02, 4, 10, Math.PI * 1.5), mat(C.iron), 1.05, 1.72, 0, 0, Math.PI / 2, 0);
+  put(g, cyl(0.012, 0.012, 0.7, 4), mat(C.cream), 0.1, 1.33, 0); put(g, lathe([[0, 0], [0.13, 0], [0.16, 0.26], [0.15, 0.27]], 10), mat(C.wood), 0.1, 0.72, 0); put(g, new THREE.TorusGeometry(0.15, 0.012, 4, 10, Math.PI), mat(C.iron), 0.1, 0.98, 0);
+  for (const s of [1, -1]) put(g, box(1.35, 0.1, 1.3), mat(C.tile), s * 0.56, 2.4, 0, 0, 0, -s * 0.6); put(g, box(0.16, 0.14, 1.4), mat('#7a3f2e'), 0, 2.78, 0);
+}
+function noticeBoard(root, x, z, ry) { const g = grp(root, x, 0, z, ry); for (const s of [1, -1]) put(g, box(0.12, 2.0, 0.12), mat(C.timber), s * 0.8, 1.0, 0); put(g, box(1.7, 1.0, 0.07), mat(C.wood), 0, 1.35, 0); for (const s of [1, -1]) put(g, box(1.1, 0.07, 0.4), mat(C.tile), s * 0.46, 2.1, 0, 0, 0, -s * 0.4); for (const [px, py, r] of [[-0.5, 1.45, 0.06], [0.05, 1.3, -0.08], [0.5, 1.5, 0.04], [-0.2, 1.1, 0.1]]) put(g, box(0.3, 0.36, 0.01), mat(C.cream), px, py, 0.045, 0, 0, r); }
+export function signpost(root, x, z, ry = 0) { const g = grp(root, x, 0, z, ry); put(g, cyl(0.07, 0.09, 2.3, 7), mat(C.timber), 0, 1.15, 0); for (const [y, r, s] of [[2.0, 0.1, 1], [1.62, -0.25, -1]]) { const a = new THREE.Shape(); a.moveTo(-0.5, -0.13); a.lineTo(0.42, -0.13); a.lineTo(0.62, 0); a.lineTo(0.42, 0.13); a.lineTo(-0.5, 0.13); a.closePath(); const m = put(g, new THREE.ExtrudeGeometry(a, { depth: 0.05, bevelEnabled: false }), mat(C.wood), 0, y, 0.05, 0, r, 0); m.scale.x = s; } put(g, lump(new THREE.DodecahedronGeometry(0.26, 0), 0.15, 7), mat(C.stone2), 0, 0.1, 0).scale.y = 0.6; return g; }
+
+// ---- the carriage and its horse, standing at the south road
+function carriage(root, x, z) {
+  const g = grp(root, x, 0, z), W = mat('#5a3b28'), W2 = mat('#3e2a1c'), I = mat(C.iron);
+  const body = new THREE.Shape(); body.moveTo(-0.72, 0); body.lineTo(0.72, 0); body.lineTo(0.8, 0.55); body.lineTo(0.78, 1.2); body.quadraticCurveTo(0, 1.52, -0.78, 1.2); body.lineTo(-0.8, 0.55); body.closePath(); // sides lean out, roof is arched
+  put(g, new THREE.ExtrudeGeometry(body, { depth: 2.3, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 }), W, 0, 0.85, -1.15);
+  for (const s of [1, -1]) { put(g, box(0.04, 0.5, 0.62), mat(C.glass), s * 0.81, 1.72, 0.45); put(g, box(0.05, 1.05, 0.66), W2, s * 0.8, 1.4, -0.4); put(g, box(0.06, 0.06, 2.36), W2, s * 0.8, 1.42, 0); put(g, new THREE.SphereGeometry(0.035, 6, 5), I, s * 0.84, 1.4, -0.14); }
+  put(g, box(1.5, 0.1, 0.7), W2, 0, 1.35, -1.5); put(g, box(1.5, 0.5, 0.08), W2, 0, 1.6, -1.2); put(g, box(1.3, 0.08, 0.45), W2, 0, 0.95, -1.75); // the driver's bench and footboard
+  put(g, box(1.2, 0.5, 0.5), mat(C.wood), 0, 1.05, 1.42); for (const s of [-0.35, 0.35]) put(g, box(0.05, 0.52, 0.52), I, s, 1.05, 1.42); // a trunk strapped on behind
+  for (const [wz, r] of [[0.85, 0.62], [-1.05, 0.5]]) { put(g, cyl(0.045, 0.045, 1.9, 6), I, 0, r, wz, 0, 0, Math.PI / 2); for (const s of [1, -1]) { const wh = grp(g, s * 0.93, r, wz); put(wh, new THREE.TorusGeometry(r, 0.045, 5, 18), W2, 0, 0, 0, 0, Math.PI / 2); put(wh, cyl(0.1, 0.1, 0.16, 8), I, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 8; i++) put(wh, box(0.03, r * 2 - 0.06, 0.035), W, 0, 0, 0, i * Math.PI / 8, 0, 0); } }
+  for (const s of [1, -1]) put(g, cyl(0.035, 0.035, 2.5, 5), W2, s * 0.5, 0.95, -3.0, Math.PI / 2 - 0.06); // shafts
+  // the horse, in the shafts, facing north
+  const h = grp(g, 0, 0, -3.3), coat = mat('#6b4a32'), dark = mat('#2f221a');
+  put(h, lump(new THREE.SphereGeometry(0.5, 14, 10), 0.03, 4), coat, 0, 1.22, 0).scale.set(0.82, 0.86, 1.75);
+  put(h, new THREE.SphereGeometry(0.4, 10, 8), coat, 0, 1.3, 0.62).scale.set(0.84, 0.92, 0.9); put(h, new THREE.SphereGeometry(0.38, 10, 8), coat, 0, 1.3, -0.62).scale.set(0.8, 0.95, 0.9);
+  put(h, cyl(0.17, 0.26, 0.9, 8), coat, 0, 1.78, -0.98, -0.75); put(h, box(0.05, 0.8, 0.16), dark, 0, 1.92, -0.84, -0.75); // neck and mane
+  const head = grp(h, 0, 2.12, -1.3); put(head, cyl(0.1, 0.17, 0.62, 8), coat, 0, -0.12, -0.2, -1.95).scale.x = 0.8; put(head, new THREE.SphereGeometry(0.1, 8, 6), dark, 0, -0.26, -0.46).scale.set(0.9, 0.8, 1); for (const s of [1, -1]) { put(head, new THREE.ConeGeometry(0.045, 0.16, 5), coat, s * 0.08, 0.2, 0.02, -0.2, 0, s * -0.2); put(head, new THREE.SphereGeometry(0.025, 5, 4), mat('#0c0a09'), s * 0.085, 0, -0.16); }
+  for (const [lx, lz, f] of [[0.2, -0.62, 1], [-0.2, -0.62, 1], [0.2, 0.62, 0], [-0.2, 0.62, 0]]) { put(h, cyl(0.085, 0.065, 0.5, 6), coat, lx, 0.82, lz, f ? 0.06 : -0.12); put(h, cyl(0.055, 0.05, 0.5, 6), coat, lx, 0.36, lz + (f ? 0 : 0.04)); put(h, cyl(0.075, 0.085, 0.12, 6), dark, lx, 0.06, lz + (f ? 0 : 0.04)); }
+  put(h, cyl(0.05, 0.015, 0.75, 5), dark, 0, 1.05, 1.06, 0.45); // tail
+  for (const z2 of [-0.5, 0.2]) put(h, new THREE.TorusGeometry(0.44, 0.022, 4, 14), dark, 0, 1.24, z2).scale.set(0.84, 0.9, 1); // harness
+  return g;
+}
+
+// ---- crops: tilled ridges with plants along them (drawn as instances)
+function field(root, x0, z0, x1, z1, kind) {
+  const rows = Math.round((x1 - x0) / 1.1), g = grp(root), soil = mat(C.soil);
+  put(g, box(x1 - x0 + 0.6, 0.04, z1 - z0 + 0.6), mat('#6b5238'), (x0 + x1) / 2, 0.02, (z0 + z1) / 2);
+  const per = Math.floor((z1 - z0) / (kind === 'wheat' ? 0.34 : 0.8)), n = rows * per, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const geo = kind === 'wheat' ? new THREE.ConeGeometry(0.07, 0.9, 4).translate(0, 0.45, 0) : lump(new THREE.IcosahedronGeometry(0.22, 0), 0.25, 9).translate(0, 0.16, 0);
+  const inst = new THREE.InstancedMesh(geo, mat(kind === 'wheat' ? C.wheat : C.leaf), n * (kind === 'wheat' ? 2 : 1)); let k = 0;
+  for (let r = 0; r < rows; r++) { const x = x0 + 0.55 + r * (x1 - x0 - 1.1) / Math.max(1, rows - 1); put(g, box(0.6, 0.16, z1 - z0), soil, x, 0.08, (z0 + z1) / 2).scale.x = 1; for (let i = 0; i < per; i++) for (let j = 0; j < (kind === 'wheat' ? 2 : 1); j++) { const z = z0 + 0.3 + i * (z1 - z0 - 0.6) / Math.max(1, per - 1), s = 0.8 + 0.4 * Math.abs(Math.sin(r * 7.3 + i * 3.1 + j)); e.set(0.12 * Math.sin(i + r), i * 1.3 + r, 0.12 * Math.cos(i * 2 + j)); q.setFromEuler(e); m.compose(new THREE.Vector3(x + (j ? 0.16 : -0.02) + 0.06 * Math.sin(i * 5.1 + r), 0.14, z), q, new THREE.Vector3(s, s, s)); inst.setMatrixAt(k++, m); } }
+  inst.count = k; inst.castShadow = true; root.parent.add(inst); return g;
+}
+
+// ---- animals: each is a group whose legs (and head) can move; the game walks them about their pens
+function leg(g, m, x, z, len, r) { const p = grp(g, x, len, z); put(p, cyl(r, r * 0.8, len, 6), m, 0, -len / 2, 0); return p; }
+export function cowModel(spot = 0) {
+  const g = new THREE.Group(), hide = mat(spot % 2 ? '#e9e2d6' : '#7a5236'), patch = mat(spot % 2 ? '#3a2c24' : '#e9e2d6'), dark = mat('#2c221c');
+  put(g, lump(new THREE.SphereGeometry(0.5, 14, 10), 0.04, 4), hide, 0, 0.95, 0).scale.set(0.92, 0.84, 1.7);
+  for (const [x, y, z, s] of [[0.3, 1.15, 0.2, 0.3], [-0.34, 1.0, -0.35, 0.34], [0.1, 1.28, -0.5, 0.26]]) put(g, new THREE.SphereGeometry(s, 8, 6), patch, x, y, z).scale.set(0.5, 0.6, 1);
+  const head = grp(g, 0, 1.12, -0.95); put(head, new THREE.SphereGeometry(0.25, 10, 8), hide, 0, 0, -0.12).scale.set(0.9, 0.95, 1.25); put(head, new THREE.SphereGeometry(0.15, 8, 6), mat('#d9a9a0'), 0, -0.08, -0.4).scale.set(1.1, 0.75, 0.8);
+  for (const s of [1, -1]) { put(head, new THREE.ConeGeometry(0.04, 0.2, 5), mat(C.cream), s * 0.17, 0.24, -0.02, 0, 0, -s * 0.5); put(head, new THREE.SphereGeometry(0.08, 6, 5), hide, s * 0.26, 0.1, 0).scale.set(1.3, 0.5, 0.8); put(head, new THREE.SphereGeometry(0.028, 5, 4), dark, s * 0.17, 0.06, -0.3); }
+  const legs = [[0.26, -0.6], [-0.26, -0.6], [0.26, 0.6], [-0.26, 0.6]].map(([x, z]) => { const l = leg(g, hide, x, z, 0.62, 0.085); put(l, cyl(0.075, 0.08, 0.1, 6), dark, 0, -0.6, 0); return l; });
+  put(g, cyl(0.03, 0.02, 0.7, 5), hide, 0, 0.9, 0.9, 0.25); put(g, new THREE.SphereGeometry(0.06, 6, 5), dark, 0, 0.56, 0.99); put(g, new THREE.SphereGeometry(0.16, 8, 6), mat('#d9a9a0'), 0, 0.56, 0.35).scale.y = 0.7;
+  return { g, legs, head, step: 0.5, r: 0.75 };
+}
+export function sheepModel() {
+  const g = new THREE.Group(), wool = mat('#ece6d8'), dark = mat('#3a322c');
+  put(g, lump(new THREE.IcosahedronGeometry(0.42, 2), 0.09, 9), wool, 0, 0.62, 0).scale.set(0.95, 0.9, 1.35);
+  const head = grp(g, 0, 0.74, -0.58); put(head, new THREE.SphereGeometry(0.16, 8, 6), dark, 0, 0, -0.06).scale.set(0.85, 0.95, 1.25); put(head, lump(new THREE.IcosahedronGeometry(0.15, 1), 0.1, 11), wool, 0, 0.12, 0.06); for (const s of [1, -1]) put(head, new THREE.SphereGeometry(0.06, 6, 4), dark, s * 0.17, 0.02, 0.02).scale.set(1.4, 0.45, 0.8);
+  const legs = [[0.17, -0.34], [-0.17, -0.34], [0.17, 0.36], [-0.17, 0.36]].map(([x, z]) => leg(g, dark, x, z, 0.36, 0.05));
+  put(g, lump(new THREE.IcosahedronGeometry(0.1, 1), 0.1, 11), wool, 0, 0.66, 0.6);
+  return { g, legs, head, step: 0.4, r: 0.5 };
+}
+export function chickenModel(i = 0) {
+  const g = new THREE.Group(), f = mat(['#e8e0d0', '#a8683a', '#5c4636'][i % 3]), red = mat('#c23a2c'), yel = mat('#d9a43a');
+  put(g, new THREE.SphereGeometry(0.15, 10, 8), f, 0, 0.27, 0).scale.set(0.85, 0.9, 1.25);
+  const tail = new THREE.Shape(); tail.moveTo(0, 0); tail.quadraticCurveTo(0.02, 0.2, 0.16, 0.26); tail.quadraticCurveTo(0.14, 0.1, 0.1, 0); tail.closePath(); for (const r of [-0.35, 0, 0.35]) put(g, new THREE.ShapeGeometry(tail), f, 0, 0.3, 0.14, 0, -Math.PI / 2 + r, 0);
+  const head = grp(g, 0, 0.42, -0.14); put(head, new THREE.SphereGeometry(0.075, 8, 6), f, 0, 0.05, -0.02); put(head, new THREE.ConeGeometry(0.025, 0.07, 4), yel, 0, 0.04, -0.11, -Math.PI / 2); for (let k = 0; k < 3; k++) put(head, new THREE.SphereGeometry(0.028, 5, 4), red, 0, 0.13 - k * 0.012, -0.05 + k * 0.035); put(head, new THREE.SphereGeometry(0.022, 5, 4), red, 0, -0.02, -0.08).scale.y = 1.5;
+  const legs = [0.05, -0.05].map(x => { const l = leg(g, yel, x, 0, 0.16, 0.012); put(l, new THREE.ConeGeometry(0.035, 0.012, 3), yel, 0, -0.16, -0.02); return l; });
+  return { g, legs, head, step: 0.9, r: 0.2, peck: true };
+}
+
+// Bake every still mesh under `root` into one mesh per material, so the whole town costs a few dozen draws.
+function bake(root, scene) {
+  root.updateMatrixWorld(true); const by = new Map();
+  root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (o.matrixWorld.determinant() < 0) { const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 9) for (const a of [p, n]) for (let j = 0; j < 3; j++) { const t = a[i + 3 + j]; a[i + 3 + j] = a[i + 6 + j]; a[i + 6 + j] = t; } } (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); });
+  const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = mesh.receiveShadow = true; out.add(mesh); } scene.add(out); return out;
+}
+
+export function buildTown(scene, cols) {
+  const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root); // instanced crops are added beside root
+  const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
+  // ---- ground: grass, with the roads worn into it
+  const gg = new THREE.PlaneGeometry(150, 130, 60, 52).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27 + x * 0.11); cc.copy(c1).lerp(n > 0.5 ? c3 : c2, Math.abs(n - 0.5) * 1.6); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, T.z); ground.receiveShadow = true; scene.add(ground);
+  const road = (x0, z0, x1, z1, w) => { const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.1 * Math.sin(p.getZ(i) * 1.3 + x0)) + 0.12 * Math.sin(p.getZ(i) * 0.7)); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
+  road(0, 149, 0, 94, 3.4); road(-27, 120, 27, 120, 3.0); road(-11, 120, -11, 128.5, 1.6); road(13, 120, 13, 126.5, 1.8); road(-22, 120, -22, 104, 1.6); road(19.5, 120, 19.5, 115.5, 1.5);
+  put(root, lump(new THREE.CircleGeometry(4.3, 20), 0.04, 2), mat(C.dirt), T.x, 0.014, T.z, -Math.PI / 2);
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 2 + (i % 7) * 3.1, x = Math.sin(a) * r * 2.2, z = T.z + Math.cos(a * 1.3) * 22; put(root, lump(new THREE.DodecahedronGeometry(0.1 + 0.07 * Math.abs(Math.sin(i * 3)), 0), 0.2, 8), mat(i % 2 ? C.stone : C.stone2), Math.max(-30, Math.min(30, x)), 0.03, z).scale.y = 0.5; }
+  // ---- buildings
+  house(root, { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 1.9, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u'], [0, 'e']], chimney: -1 }); rect(-14.2, -4.8, 109.1, 115.9); // the inn
+  sign(root, -6.0, 3.4, 115.75, mugIcon); put(root, box(4.4, 0.14, 1.5), mat(C.wood2), -11.6, 0.3, 116.6); for (const s of [-2.05, 2.05]) put(root, box(0.14, 2.3, 0.14), mat(C.timber), -11.6 + s, 1.45, 117.2); put(root, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); rect(-13.8, -9.4, 115.9, 117.3); // its porch
+  house(root, { x: 9.5, z: 113, w: 7, d: 5.6, roof: C.slate, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1, shutter: '#7a4a3a' }); rect(5.9, 13.1, 110.1, 115.9); // the general store
+  sign(root, 6.2, 3.0, 115.85, sackIcon); const aw = put(root, box(3.2, 0.06, 1.5), mat(C.cloth), 10.9, 2.35, 116.5, 0.32); for (let i = 0; i < 4; i++) put(aw, box(0.4, 0.01, 1.5), mat(C.cream), -1.2 + i * 0.8, 0.035, 0); for (const s of [-1.5, 1.5]) put(root, cyl(0.04, 0.04, 2.1, 5), mat(C.timber), 10.9 + s, 1.05, 117.15);
+  barrel(root, 13.6, 116.6); barrel(root, 14.3, 116.1, 0.85); crate(root, 5.2, 116.5, 0.7, 0.2);  circle(13.9, 116.4, 0.7); circle(5.2, 116.5, 0.55);
+  house(root, { x: -12.5, z: 129.5, w: 6.6, d: 5.2, roof: C.thatch, rise: 1.9, door: 1.4, wins: [[-1.4], [0, 'e']], chimney: -1 }); rect(-15.9, -9.1, 126.8, 132.2); // the farmhouse
+  house(root, { x: 13, z: 130, w: 8.4, d: 6.2, h: 3.4, roof: C.tile, rise: 2.4, wall: '#8c4a3a', door: 0, wins: [], chimney: 0 }); rect(8.7, 17.3, 126.8, 133.2); // the barn
+  put(root, box(2.6, 2.7, 0.1), mat(C.wood2), 13, 1.8, 133.14); put(root, box(0.06, 2.7, 0.04), mat('#3a2a1c'), 13, 1.8, 133.2); for (const s of [-0.65, 0.65]) { put(root, box(0.1, 2.75, 0.04), mat(C.cream), 13 + s, 1.8, 133.2, 0, 0, s > 0 ? 0.42 : -0.42); for (const y of [0.6, 3.0]) put(root, box(1.2, 0.1, 0.04), mat(C.cream), 13 + s, y, 133.2); } put(root, box(1.0, 0.8, 0.1), mat('#2a1f18'), 13, 4.6, 133.14); // great doors, braced, and a loft hatch
+  hay(root, 18.2, 133.4, 0.3); hay(root, 18.4, 134.5, 1.2); hay(root, 7.8, 133.6, 1.6); circle(18.3, 134, 0.9); circle(7.8, 133.6, 0.6);
+  house(root, { x: 9, z: 142, w: 5.6, d: 4.6, h: 2.4, roof: C.thatch, rise: 1.6, door: -1.0, wins: [[1.1]], chimney: 1, shutter: '#5a5f7a' }); rect(6.1, 11.9, 139.6, 144.4); // a cottage
+  well(root); circle(T.x, T.z, 1.15); noticeBoard(root, -3.4, 117.4, 0.5); circle(-3.4, 117.4, 0.7);
+  carriage(root, 1.9, 144.6); rect(0.9, 2.9, 140.3, 146.2);
+  signpost(root, 2.3, 97.6, 0.3); circle(2.3, 97.6, 0.3);
+  // ---- fields and pens
+  field(root, -30, 123, -19, 139, 'wheat'); fence(root, cols, -30.6, 122.4, -18.4, 122.4); fence(root, cols, -30.6, 139.6, -18.4, 139.6); fence(root, cols, -30.6, 122.4, -30.6, 139.6); fence(root, cols, -18.4, 122.4, -18.4, 128); fence(root, cols, -18.4, 131, -18.4, 139.6);
+  field(root, -16, 135.5, -7, 146, 'greens'); fence(root, cols, -16.6, 135, -6.4, 135); fence(root, cols, -16.6, 146.6, -6.4, 146.6); fence(root, cols, -16.6, 135, -16.6, 146.6); fence(root, cols, -6.4, 135, -6.4, 139); fence(root, cols, -6.4, 142, -6.4, 146.6);
+  const pens = [{ x0: 20.5, x1: 30.5, z0: 123, z1: 131.5 }, { x0: 20.5, x1: 30.5, z0: 134, z1: 143 }];
+  for (const p of pens) { fence(root, cols, p.x0, p.z0, p.x1, p.z0); fence(root, cols, p.x0, p.z1, p.x1, p.z1); fence(root, cols, p.x1, p.z0, p.x1, p.z1); fence(root, cols, p.x0, p.z0, p.x0, (p.z0 + p.z1) / 2 - 0.9); fence(root, cols, p.x0, (p.z0 + p.z1) / 2 + 0.9, p.x0, p.z1); put(root, box(0.08, 0.9, 1.7), mat(C.wood), p.x0, 0.6, (p.z0 + p.z1) / 2); cols.push({ t: 'b', x0: p.x0 - 0.1, x1: p.x0 + 0.1, z0: (p.z0 + p.z1) / 2 - 0.9, z1: (p.z0 + p.z1) / 2 + 0.9 }); put(root, lathe([[0, 0], [0.5, 0], [0.56, 0.3], [0.5, 0.32], [0.46, 0.08], [0, 0.08]], 4), mat(C.wood2), p.x1 - 1.2, 0, p.z0 + 1.2, 0, Math.PI / 4).scale.z = 2; } // gates and troughs
+  // ---- the edge of town: a hedge-and-tree line, with gaps where the north and south roads run out
+  for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
+  rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); rect(-2.6, 2.6, T.z0 - 0.4, T.z0 + 0.1); // the roads go on, but not yet
+  for (let i = 0; i < 26; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; const tr = treeModel(i * 1.3).g; tr.position.set(x, 0, z); tr.scale.setScalar(1.1 + 0.3 * Math.sin(i * 2.1)); root.add(tr); }
+  for (let i = 0; i < 5; i++) { const tr = treeModel(i * 2.7 + 1).g; tr.position.set([-26, 26, -4.5, 5.5, 28][i], 0, [143.5, 104, 133, 124.5, 118][i]); root.add(tr); circle(tr.position.x, tr.position.z, 0.4); }
+  const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
+  return {
+    ground, baked, pens,
+    // where the working things, the townspeople and the animals go
+    trees: [[-27, 110], [-24.6, 107.4], [-27.6, 104.6], [-24, 113]], rocks: [[-20.4, 99.6], [-23, 98.2], [-18, 97.6]], pond: [24.5, 110.5],
+    table: [11.2, 118.3], shelf: [-12.8, 116.55],
+    people: { greeter: [1.9, 122.2, -2.4], farmer: [-17.2, 129.6, 1.2], fisher: [20.4, 113.6, 0.9], innkeeper: [-4.6, 118.4, -0.5], miner: [-19.6, 102.2, -0.6], shopkeeper: [8.2, 117.3, 0] },
+    inn: [-7.9, 116.3], north: [0.4, 97.2],
+  };
+}
