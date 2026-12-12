@@ -241,7 +241,7 @@ function frame() {
     previewLight.position.set(2.6 - 1.2, 2.4, 13.4 + 2.6);
     if (preview) { pst.t = t; preview.root.rotation.y = prevAng; animate(preview, pst, dt); }
   } else {
-    const a = Math.sin(t * 0.06) * 0.55; camera.position.set(Math.sin(a) * 15 + 3, 6.2, 5 + Math.cos(a) * 14); camera.lookAt(-2.5, 1.6, 0); cx = 0; cz = 4;
+    const a = Math.sin(t * 0.06) * 0.55; camera.position.set(Math.sin(a) * 17 + 2, 8.5, 126 + Math.cos(a) * 15); camera.lookAt(-1, 1.6, 117); cx = 0; cz = 124; world.setDay(true); // the title looks over the town
   }
   world.update(dt, t, cx, cz); fx.update(mode === 'pause' ? 0 : dt);
   renderer.render(scene, camera);

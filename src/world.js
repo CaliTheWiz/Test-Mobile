@@ -38,6 +38,7 @@ function fogTexture(R) {
 }
 
 export function buildWorld(scene) {
+  const before = scene.children.length; // everything added after this belongs to the old yard
   const R = rng(7741), geos = [], glow = [], cols = [], flames = [], lights = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
   const G = {
@@ -238,7 +239,7 @@ export function buildWorld(scene) {
     setFog(on) { gateTarget = on ? 1 : 0; },
     // Day or night. The old yard is a night place; the town is in daylight.
     setDay(day) {
-      if (world.day === day) return; world.day = day;
+      if (world.day === day) return; world.day = day; world.showYard(!day); gateG.visible = !day;
       scene.fog.color.set(day ? '#cfe2ee' : '#0b0c17'); scene.fog.density = day ? 0.0045 : 0.015; scene.background.set(day ? '#cfe2ee' : '#0b0c17');
       hemi.color.set(day ? '#dfeeff' : '#8ea2dc'); hemi.groundColor.set(day ? '#7d8a5a' : '#3a2c22'); hemi.intensity = day ? 2.5 : 2.0;
       moon.color.set(day ? '#fff1d6' : '#a9bdf2'); moon.intensity = day ? 3.0 : 2.3; motes.visible = !day && world.q !== 'low';
@@ -246,9 +247,9 @@ export function buildWorld(scene) {
     setQuality(qv) { world.q = qv; stat.castShadow = qv !== 'low'; const max = qv === 'low' ? 2 : qv === 'medium' ? 5 : 9; pls.forEach((p, i) => p.visible = i < max); motes.visible = qv !== 'low' && !world.day; },
     update(dt, t, cx, cz) {
       for (const f of flames) { const a = 0.85 + Math.sin(t * 11 + f.ph) * 0.12 + Math.sin(t * 23 + f.ph * 2) * 0.07; f.a.scale.set(1.25 * a, 1.1 + Math.sin(t * 9 + f.ph) * 0.25, 1.25 * a); f.b.scale.set(0.6 * a, 0.7 + Math.sin(t * 13 + f.ph) * 0.2, 0.6 * a); f.a.rotation.y = t * 3 + f.ph; }
-      for (const p of pls) p.intensity = p.userData.i * (0.88 + Math.sin(t * 9 + p.userData.x) * 0.07 + Math.sin(t * 17.3 + p.userData.z) * 0.05);
+      for (const p of pls) p.intensity = world.day ? 0 : p.userData.i * (0.88 + Math.sin(t * 9 + p.userData.x) * 0.07 + Math.sin(t * 17.3 + p.userData.z) * 0.05);
       ft.offset.y = -t * 0.12; ft.offset.x = Math.sin(t * 0.3) * 0.1; ft2.offset.y = -t * 0.21; ft2.offset.x = t * 0.04;
-      gateOpen += (gateTarget - gateOpen) * Math.min(1, dt * 2); gateG.visible = gateOpen > 0.02; fm1.opacity = 0.85 * gateOpen; fm2.opacity = 0.7 * gateOpen;
+      gateOpen += (gateTarget - gateOpen) * Math.min(1, dt * 2); gateG.visible = gateOpen > 0.02 && !world.day; fm1.opacity = 0.85 * gateOpen; fm2.opacity = 0.7 * gateOpen;
       const a = mg.attributes.position.array;
       for (let i = 0; i < MN; i++) { a[i * 3 + 1] += ms[i * 2] * dt; a[i * 3] += Math.sin(t * 0.7 + ms[i * 2 + 1]) * dt * 0.35; if (a[i * 3 + 1] > 6.5) { a[i * 3 + 1] = 0; a[i * 3] = cx + (Math.random() - .5) * 34; a[i * 3 + 2] = cz + (Math.random() - .5) * 28; } }
       mg.attributes.position.needsUpdate = true;
@@ -270,5 +271,7 @@ export function buildWorld(scene) {
       return hit;
     },
   };
+  const yard = scene.children.slice(before).filter(o => o !== hemi && o !== moon && o !== moon.target);
+  world.yardExtra = []; world.showYard = on => { for (const o of yard.concat(world.yardExtra)) if (!o.isLight) o.visible = on; };
   return world;
 }

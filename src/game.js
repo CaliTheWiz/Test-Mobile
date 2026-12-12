@@ -546,7 +546,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   for (const [x, z] of town.rocks) addNode('mine', x, z, 0.62, i => rockModel(i * 2.3));
   addNode('fish', town.pond[0], town.pond[1], 2.0, () => pondModel(2.1), 3.1);
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()), shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
-  signpost(scene, 2.4, 16.6, -0.4); world.cols.push({ t: 'c', x: 2.4, z: 16.6, r: 0.3 });
+  world.yardExtra.push(signpost(scene, 2.4, 16.6, -0.4)); world.cols.push({ t: 'c', x: 2.4, z: 16.6, r: 0.3 });
   const PORTALS = [{ x: town.north[0], z: town.north[1] + 1.2, tx: 0.6, tz: 15.4 }, { x: 2.4, z: 16.6, tx: town.north[0], tz: town.north[1] + 2.6 }]; // the north road stands in for the way to the old yard, for now
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
   const SET_OUT = [['loaf', 'bread', 2, table, 0.42, -0.05, 0], ['loaf2', 'bread', 1, table, -0.35, 0.05, 0], ['wood', 'logs', 2, shelf, 0, 0.02, 0], ['wood2', 'logs', 1, shelf, 0.1, 0.02, 1]];
