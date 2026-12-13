@@ -41,3 +41,4 @@ Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the u
 
 - Cooking ranges (`rangeModel` in `src/stations.js`, placed in `src/game.js`) stand in the bakery, in the farmhouse and outside beside the inn. They are always lit and cook like a fire.
 - Lighting a fire is an action (`lightTick` in `src/game.js`): the logs are laid, struck three times, and catch. Cooking first opens a card (`ui.cook` in `src/main.js`) to choose the food and how many; the hero crouches and turns the food at a fire, or stands and stirs at a range (`stir`, `stove`, `light` poses in `src/character.js`).
+- The town cape is cloth (`back === 'crest'` in `src/character.js`): a 12 by 16 grid that rests on the shoulders, pinned by two brooches, with the crest and trim painted on a canvas texture (`capeCloth`) and its motion worked out each frame (`flowCape`). The interact prompt names what or who it is for.

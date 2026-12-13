@@ -511,11 +511,22 @@ export function buildHumanoid(o) {
   }
   // back
   const sw = P.sw, cw = P.cw;
-  J.cape = grp(J.spine, 0, 0.62 * P.torso - 0.06, -cw * 0.6 - 0.02);
-  if (back === 'crest') { // the town's cape: green, gold trim down both edges and along the hem, and the crest (a sheaf of wheat on a shield) in the middle of the back
-    const cg = L('#2f5a3a'), gd = M.gold, w = sw * 2.15; mesh(J.cape, box(w, 0.98, 0.025), cg, 0, -0.49, 0); mesh(J.cape, box(w, 0.055, 0.032), gd, 0, -0.95, 0, false); for (const s of [1, -1]) mesh(J.cape, box(0.035, 0.98, 0.032), gd, s * (w / 2 - 0.018), -0.49, 0, false);
-    const cr = grp(J.cape, 0, -0.42, -0.016); mesh(cr, cyl(0.105, 0.105, 0.012, 5), gd, 0, 0, 0, false).rotation.x = Math.PI / 2; mesh(cr, cyl(0.088, 0.088, 0.014, 5), L('#234a2e'), 0, 0, -0.002, false).rotation.x = Math.PI / 2;
-    mesh(cr, box(0.01, 0.11, 0.008), gd, 0, -0.01, -0.01, false); for (let i = 0; i < 3; i++) for (const s of [1, -1]) { const e = mesh(cr, box(0.016, 0.04, 0.008), gd, s * 0.02, 0.01 + i * 0.022, -0.01, false); e.rotation.z = -s * 0.6; } mesh(cr, box(0.05, 0.01, 0.008), gd, 0, -0.045, -0.01, false);
+  J.cape = grp(J.spine, 0, 0.62 * P.torso - 0.06, -cw * 0.6 - 0.02); let cloth = null;
+  if (back === 'crest') { // the town's cape: a real cloak. It rests on the shoulders, is pinned at the collarbones, falls in pleats to the calf and moves as cloth does (flowCape).
+    const NX = 12, NY = 16, n = (NX + 1) * (NY + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), rest = new Float32Array(n * 3), idx = [], front = cw * 1.2 + 0.05;
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const u = i / NX * 2 - 1, v = j / NY, k = (j * (NX + 1) + i) * 3, au = Math.abs(u), top = Math.pow(1 - Math.min(1, v / 0.22), 2); // top: how much this part lies on the shoulders
+      const x = u * (sw * 1.04 + 0.24 * v) * (1 - 0.1 * top * au), pleat = Math.cos(u * Math.PI * 3.5) * 0.045 * Math.min(1, v * 2.2);
+      rest[k] = x; rest[k + 1] = -(0.0 + 1.06 * v) * (1 - 0.07 * au * au * v) - 0.05 * au * au * (1 - v) + 0.035 * top * (1 - au); rest[k + 2] = front * Math.pow(au, 2.4) * top - 0.02 - 0.09 * v - pleat;
+      uv[k / 3 * 2] = i / NX; uv[k / 3 * 2 + 1] = 1 - v;
+      if (i < NX && j < NY) { const p = j * (NX + 1) + i; idx.push(p, p + NX + 1, p + 1, p + 1, p + NX + 1, p + NX + 2); }
+    }
+    pos.set(rest); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const cm = new THREE.MeshLambertMaterial({ map: capeCloth(), side: THREE.DoubleSide }); mats.push(cm); const cl = new THREE.Mesh(geo, cm); cl.castShadow = true; cl.frustumCulled = false; J.cape.add(cl);
+    cloth = { geo, rest, NX, NY, f: 0 };
+    const gd = M.gold, roll = mesh(J.cape, new THREE.TorusGeometry(sw * 0.62, 0.04, 7, 16, Math.PI), L('#274d32'), 0, 0.03, 0.07); roll.rotation.set(Math.PI / 2, 0, Math.PI); roll.scale.set(1, 0.75, 0.8); // the rolled collar behind the neck
+    for (const s of [1, -1]) { const br = grp(J.cape, s * sw * 0.74, -0.075, front - 0.045); mesh(br, cyl(0.038, 0.038, 0.016, 10), gd, 0, 0, 0, false).rotation.x = Math.PI / 2; mesh(br, cyl(0.022, 0.022, 0.02, 8), L('#2f5a3a'), 0, 0, 0.004, false).rotation.x = Math.PI / 2; mesh(br, new THREE.TorusGeometry(0.038, 0.007, 5, 12), gd, 0, 0, 0.008, false); } // a brooch at each collarbone
+    const cord = mesh(J.cape, new THREE.TorusGeometry(sw * 0.74, 0.011, 5, 16, Math.PI), gd, 0, -0.075, front - 0.04, false); cord.rotation.z = Math.PI; cord.scale.y = 0.22; // and a cord between them
   }
   if (back === 'cape') { mesh(J.cape, box(sw * 2.1, 0.95, 0.025), M.dye, 0, -0.47, 0); mesh(J.cape, box(sw * 2.1, 0.05, 0.03), M.trim, 0, -0.92, 0, false); }
   if (back === 'tatter' || back === 'wcape') { const w = back === 'wcape' ? 1.25 : 0.62; for (let i = 0; i < 4; i++) { const c = mesh(J.cape, cone(sw * 0.62, w + (i % 2) * 0.16, 4), back === 'wcape' ? M.dye : M.cloth, (i - 1.5) * sw * 0.52, -(w + (i % 2) * 0.16) / 2, 0); c.rotation.x = Math.PI; c.scale.z = 0.14; } }
@@ -550,7 +561,7 @@ export function buildHumanoid(o) {
   }
   const T = {};
   for (const k of ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR', 'cape']) T[k] = new THREE.Vector3();
-  const ch = { root, J, T, W, M, mats, kind, lift: 0, weapon: 'sword', scale: 1, skin, hipY, liftK: P.leg };
+  const ch = { root, J, T, W, M, mats, kind, lift: 0, weapon: 'sword', scale: 1, skin, hipY, liftK: P.leg, cloth };
   setWeapon(ch, o.weapon || 'sword');
   return ch;
 }
@@ -571,6 +582,29 @@ function k(p, ...a) {
   return a[a.length - 1];
 }
 /* st: {t, speed(0..1), walk(phase), act, p, v, air, weapon} */
+// The cloth of the town cape, painted once: green wool with a weave, a gold border with a line of diamonds inside it, and the crest (a sheaf of wheat on a shield).
+let capeTex = null;
+function capeCloth() {
+  if (capeTex) return capeTex; const W = 256, H = 384, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), gold = '#d6a94a', gold2 = '#a8802f';
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#356443'); bg.addColorStop(1, '#274d32'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.globalAlpha = 0.1; for (let x = 0; x < W; x += 3) { g.fillStyle = x % 6 ? '#000' : '#fff'; g.fillRect(x, 0, 1, H); } for (let y = 0; y < H; y += 4) { g.fillStyle = '#000'; g.fillRect(0, y, W, 1); } g.globalAlpha = 1; // the weave
+  g.fillStyle = gold; g.fillRect(0, 0, 12, H); g.fillRect(W - 12, 0, 12, H); g.fillRect(0, H - 14, W, 14); g.fillStyle = gold2; g.fillRect(9, 0, 2, H - 14); g.fillRect(W - 11, 0, 2, H - 14); g.fillRect(9, H - 15, W - 18, 2);
+  g.strokeStyle = gold; g.lineWidth = 2; g.strokeRect(20, -4, W - 40, H - 22); g.fillStyle = gold; for (let x = 34; x < W - 26; x += 18) { g.save(); g.translate(x, H - 36); g.rotate(Math.PI / 4); g.fillRect(-4, -4, 8, 8); g.restore(); } // an inner line, and diamonds along the hem
+  g.save(); g.translate(W / 2, 168); g.beginPath(); g.moveTo(-46, -52); g.lineTo(46, -52); g.lineTo(46, 4); g.quadraticCurveTo(44, 46, 0, 66); g.quadraticCurveTo(-44, 46, -46, 4); g.closePath(); g.fillStyle = '#1f4029'; g.fill(); g.lineWidth = 5; g.strokeStyle = gold; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = gold2; g.stroke(); // the shield
+  g.strokeStyle = gold; g.lineWidth = 3; g.lineCap = 'round'; for (const a of [-0.32, 0, 0.32]) { g.save(); g.translate(0, 34); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -62); g.stroke(); g.fillStyle = gold; for (let i = 0; i < 4; i++) for (const s of [1, -1]) { g.save(); g.translate(s * 4.5, -34 - i * 8); g.rotate(-s * 0.55); g.beginPath(); g.ellipse(0, 0, 3, 6.5, 0, 0, Math.PI * 2); g.fill(); g.restore(); } g.beginPath(); g.ellipse(0, -68, 3, 6.5, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  g.fillStyle = gold2; g.fillRect(-13, 22, 26, 6); g.fillStyle = gold; g.fillRect(-13, 22, 26, 2); g.restore(); // the sheaf, tied
+  capeTex = new THREE.CanvasTexture(cv); capeTex.colorSpace = THREE.SRGBColorSpace; capeTex.anisotropy = 4; return capeTex;
+}
+// How the cape moves. It is pinned along the shoulders and freer the further down it hangs: it sways and breathes when
+// the wearer stands, and streams out behind with a ripple running down it when he runs, dashes or is in the air.
+function flowCape(c, t, flow, dt) {
+  c.f += (flow - c.f) * Math.min(1, dt * 5); const f = c.f, p = c.geo.attributes.position.array, r = c.rest, NX = c.NX, NY = c.NY;
+  for (let j = 0; j <= NY; j++) { const v = j / NY, w = v * v; for (let i = 0; i <= NX; i++) { const u = i / NX * 2 - 1, k = (j * (NX + 1) + i) * 3;
+    p[k] = r[k] * (1 - 0.14 * f * w) + 0.025 * w * Math.sin(t * 1.9 + v * 3);
+    p[k + 1] = r[k + 1] + f * 0.26 * w + 0.012 * w * Math.sin(t * 2.3 + u * 2);
+    p[k + 2] = r[k + 2] - f * 0.5 * w - 0.045 * w * Math.sin(t * 2.6 + u * 2 + v * 2.5) * (0.5 + f) + f * 0.055 * v * Math.sin(t * 11 - v * 8 + u * 2.2); } }
+  c.geo.attributes.position.needsUpdate = true; c.geo.computeVertexNormals();
+}
 export function animate(ch, st, dt) {
   const T = ch.T, J = ch.J; for (const n in T) T[n].set(0, 0, 0);
   const t = st.t, sp = st.speed || 0, ph = st.walk || 0, w = ch.weapon, act = st.act, p = st.p || 0;
@@ -598,6 +632,7 @@ export function animate(ch, st, dt) {
     T.spine.x += 0.22 * sp; T.spine.y += s * 0.26 * sp; T.hips.y += -s * 0.15 * sp; T.head.y += -s * 0.1 * sp; T.spine.z += c * 0.04 * sp; lift += (Math.abs(c) * 0.075 - 0.035) * sp;
     T.cape.x = 0.25 + 0.55 * sp + Math.sin(t * 7) * 0.06;
   } else T.cape.x = 0.08 + Math.sin(t * 1.7) * 0.03;
+  if (ch.cloth) { T.cape.x = 0; flowCape(ch.cloth, t, Math.max(sp, st.air ? 0.75 : 0, st.act === 'dash' ? 1 : 0), dt || 0.016); } // a cloth cape is not swung from a hinge: it flows
   if (st.block && !act) {
     if (w === 'sword') { T.armL.set(-1.25, -0.5, 0.1); T.foreL.set(-0.75, 0, -0.5); T.armR.x = -0.2; }
     else { T.armL.set(-1.3, 0, -0.5); T.foreL.x = -1.2; T.armR.set(-1.3, 0, 0.5); T.foreR.x = -1.2; }
