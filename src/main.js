@@ -31,6 +31,16 @@ const heroLight = new THREE.PointLight('#ffe9cf', 0, 9, 1.3); scene.add(heroLigh
 
 // ---------- ui helpers
 const ui = {
+  // The cooking card: which food, and how many. pick(id, n) is called when Cook is pressed.
+  cook(list, pick) {
+    const el = $('#cook'); let sel = 0, n = 1;
+    const draw = () => { n = Math.max(1, Math.min(list[sel].n, n)); el.querySelector('.foods').innerHTML = list.map((f, i) => `<button class="chip${i === sel ? ' on' : ''}" data-f="${i}"><span class="ic">${f.icon}</span>${f.name}<small>×${f.n}</small></button>`).join(''); el.querySelector('.qty b').textContent = n; };
+    el.onclick = e => { const t = e.target.closest('button'); if (!t) { if (e.target === el) el.classList.remove('on'); return; }
+      if (t.dataset.f != null) { sel = +t.dataset.f; n = Math.min(n, list[sel].n); } else if (t.dataset.c === '-') n--; else if (t.dataset.c === '+') n++; else if (t.dataset.c === 'all') n = list[sel].n;
+      else if (t.dataset.c === 'x') return el.classList.remove('on'); else if (t.dataset.c === 'go') { el.classList.remove('on'); return pick(list[sel].id, n); }
+      draw(); };
+    draw(); el.classList.add('on');
+  },
   say(who, text) { const e = $('#say'); e.classList.toggle('on', !!who); if (who) { e.firstElementChild.textContent = who; e.lastElementChild.textContent = text; } },
   toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; const box = $('#toast'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3000); },
   banner(t, p) { const b = $('#banner'); $('#banT').textContent = t; $('#banP').textContent = p || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); },

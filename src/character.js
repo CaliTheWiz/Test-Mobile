@@ -714,6 +714,16 @@ export function animate(ch, st, dt) {
         const tug = k(p, 0, 0, 0.74, 0, 0.82, 1, 0.92, 0.2, 1, 0), bob = 0.04 * Math.sin(st.t * 2.2);
         T.spine.x = 0.08 - 0.2 * tug; T.armR.set(-1.05 + bob - 0.7 * tug, 0, -0.1); T.foreR.x = -0.55 - 0.5 * tug; T.handR.x = 0.35;
         T.armL.set(-0.75 + bob - 0.5 * tug, 0, 0.3); T.foreL.x = -1.0; lift = -0.03; T.legL.x = -0.2; T.shinL.x = 0.25; T.legR.x = 0.15; T.shinR.x = 0.2;
+      } else if (st.v === 'light') { // kneeling low over the tinder: strike, strike, strike, then lean in and breathe on it
+        const s = p < 0.76 ? Math.max(0, Math.sin(p * Math.PI * 10 - 0.6)) : 0, blow = k(p, 0, 0, 0.76, 0, 0.86, 1, 1, 0.5);
+        lift = -0.5; T.legL.x = -1.55; T.shinL.x = 1.6; T.legR.x = 0.2; T.shinR.x = 1.55; T.spine.x = 0.55 + 0.28 * blow; T.head.x = 0.35 + 0.2 * blow;
+        T.armL.set(-0.8, 0, 0.38); T.foreL.x = -0.85; T.handL.x = 0.3; T.armR.set(-0.9 + 0.4 * s, 0, -0.32); T.foreR.x = -0.75 - 0.55 * s; T.handR.x = 0.5 * s;
+      } else if (st.v === 'stir') { // crouched at a fire, turning the food over it, with a flick of the wrist as it is done
+        const a = st.t * 4.5; lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.42 + 0.04 * Math.sin(a); T.head.x = 0.32;
+        T.armR.set(-1.1 + 0.1 * Math.sin(a), 0, -0.15 + 0.16 * Math.cos(a)); T.foreR.x = -0.4 + 0.14 * Math.sin(a + 1) - 0.5 * ht; T.handR.x = 0.3 * Math.cos(a) + 0.8 * ht; T.armL.set(-0.6, 0, 0.45); T.foreL.x = -1.2;
+      } else if (st.v === 'stove') { // standing at a range, stirring the pot, the other hand steadying it
+        const a = st.t * 4.5; T.spine.x = 0.16 + 0.03 * Math.sin(a); T.head.x = 0.3; T.armR.set(-0.95 + 0.07 * Math.sin(a), 0, -0.1 + 0.14 * Math.cos(a)); T.foreR.x = -0.75 + 0.12 * Math.sin(a + 1) - 0.3 * ht; T.handR.x = 0.25 * Math.cos(a);
+        T.armL.set(-0.6, 0, 0.3); T.foreL.x = -0.9; T.legL.x = -0.06; T.legR.x = 0.06;
       } else {
         lift = -0.46; T.legL.x = -1.5; T.shinL.x = 1.55; T.legR.x = 0.15; T.shinR.x = 1.5; T.spine.x = 0.35; T.head.x = 0.3;
         T.armR.set(-1.0 - 0.25 * wd, 0, -0.1); T.foreR.x = -0.5 - 0.3 * ht; T.armL.set(-0.5, 0, 0.3); T.foreL.x = -1.1;

@@ -296,7 +296,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const loot = !P.act && lootNear(); if (loot) return takeLoot(loot);
     if (G.say) return sayNext();
     const who = !P.act && npcNear(); if (who) return talk(who);
-    const job = !P.act && jobNear(); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'smelt' || job.kind === 'forge' || job.kind === 'mend')) return startCraft(job); if (job) return startWork(job);
+    const job = !P.act && jobNear(); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'smelt' || job.kind === 'forge' || job.kind === 'mend')) return startCraft(job); if (job && job.kind === 'cook') return askCook(job); if (job) return startWork(job);
     if (!P.act && bedNear()) { G.save.home = 'town'; rest(); return; }
     if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
@@ -592,11 +592,17 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     let b = null, bd = 1e9; for (const n of nodes) { const t = TRADE[n.kind]; if (!t || n.out > 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < n.reach && d < bd) { bd = d; b = n; } }
     return b ? { kind: b.kind, word: TRADE[b.kind].word, x: b.x, z: b.z, node: b } : null;
   }
+  // Before cooking, a card asks what to cook and how many.
+  function askCook(job) {
+    const list = Object.keys(RAW).filter(k => hasItem(k)).map(id => ({ id, name: ITEMS[id].n, icon: ITEMS[id].i, n: bagCount(G.save.bag, id) })); if (!list.length) return;
+    if (!ui.cook) { job.raw = list[0].id; job.left = list[0].n; return startWork(job); }
+    ui.cook(list, (id, n) => { if (P.act || !hasItem(id) || Math.hypot(job.x - P.x, job.z - P.z) > 2.4) return; job.raw = id; job.left = n; startWork(job); });
+  }
   function startWork(job) {
     const t = TRADE[job.kind]; if (t && t.tool && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
     if (job.node && job.node.tier && L.woodcutting < job.node.tier.lv) { sfx('nostam'); ui.toast(job.node.tier.n + ': woodcutting ' + job.node.tier.lv); return; } // some trees want more skill
     P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t && t.tool ? t.tool : 'none'; setWeapon(P.ch, P.tool);
-    startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 1.6 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind === 'pick' ? 'cook' : job.kind, job });
+    startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 2.0 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind === 'pick' ? 'cook' : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'stove' : 'stir') : job.kind, job });
   }
   // One stroke of work. Whether it yields anything is a roll against the skill's level; a full bag ends it.
   // Making a weapon: ore goes into the furnace and comes out a bar; the bar is beaten into a blade on the anvil, five blows.
@@ -608,7 +614,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     job.n = 0; P.tool = job.kind === 'forge' ? 'hammer' : 'none'; setWeapon(P.ch, P.tool); startAct('work', job.kind === 'forge' ? 1.0 : 2.2, { v: job.kind === 'forge' ? 'mine' : 'cook', job });
   }
   function workTick(act) {
-    const job = act.job, t = TRADE[job.kind];
+    const job = act.job, t = TRADE[job.kind]; if (job.kind === 'light') return lightTick(act);
     if (job.kind === 'mend') {
       if (once(act, 'hit', act.dur * 0.5)) {
         job.n++; fx.burst(job.x + (P.x - job.x) * 0.3, 0.6, job.z + (P.z - job.z) * 0.3, '#c9a878', 6, 2, 0.4); sfx(job.n > 3 ? 'block' : 'hit');
@@ -629,8 +635,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     if (once(act, 'hit', act.dur * (job.kind === 'fish' ? 0.8 : 0.5))) {
       if (job.kind === 'cook') {
-        const raw = rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !(fires.includes(job.fire) || job.fire.kind === 'range')) { P.act = null; return; }
-        const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? RAW[raw][0] : raw === 'trout' ? 'burnt' : 'burntmeat', 1); if (ok) addXp('cooking', RAW[raw][1]); sfx(ok ? 'pickup' : 'nostam');
+        const raw = job.raw && hasItem(job.raw) ? job.raw : rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !(fires.includes(job.fire) || job.fire.kind === 'range')) { P.act = null; return; }
+        const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? RAW[raw][0] : raw === 'trout' ? 'burnt' : 'burntmeat', 1); if (ok) addXp('cooking', RAW[raw][1]); sfx(ok ? 'pickup' : 'nostam'); fx.burst(job.x, 1.0, job.z, ok ? '#f2efe6' : '#3a342e', 7, 1.2, 0.8); if (job.left != null && --job.left <= 0) act.last = true; // a puff of steam, or of smoke
       } else {
         sfx(job.kind === 'fish' ? 'dash' : 'hit'); if (job.kind !== 'fish') fx.burst(job.x + (P.x - job.x) * 0.3, 1, job.z + (P.z - job.z) * 0.3, job.kind === 'chop' ? '#c9a878' : '#9a948c', 5, 2, 0.4);
         if (job.kind === 'clear') { if (Math.random() < tradeChance(t, L[t.skill])) { const n = job.node, i = rockfall.indexOf(n); G.save.flags['rock' + i] = 1; addXp(t.skill, t.xp); applyFlags(); sfx('slam'); G.shake = 0.3; fx.burst(n.x, 0.8, n.z, '#9a948c', 24, 4, 0.7); act.last = true; if (rockfall.every((q, k) => G.save.flags['rock' + k])) questEvent('cleared'); ui.persist(); } }
@@ -641,7 +647,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         }
       }
     }
-    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || rawHeld())) { act.t = 0; act.f = {}; } // and again, until stopped
+    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || (job.raw ? hasItem(job.raw) : rawHeld()))) { act.t = 0; act.f = {}; } // and again, until stopped
   }
   function openChest() {
     P.ang = Math.atan2(chest.x - P.x, chest.z - P.z);
@@ -651,10 +657,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // From the bag: eat food, or light logs with a tinderbox.
   G.bag.eat = i => { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.eat) return false; P.hp = Math.min(P.hpMax, P.hp + it.eat); if (--b.n <= 0) G.save.bag[i] = null; sfx('flask'); return true; };
   G.bag.light = i => {
-    const b = G.save.bag[i]; if (!b || !/logs$/.test(b.id) || !hasItem('tinderbox')) return false;
-    const x = P.x + Math.sin(P.ang) * 1.1, z = P.z + Math.cos(P.ang) * 1.1, q = { x, z, lv: P.lv }; world.resolve(q, 0.4); if (--b.n <= 0) G.save.bag[i] = null;
-    const f = Object.assign(fireModel(), { x: q.x, z: q.z, life: 90 }); f.g.position.set(q.x, world.groundY(q.x, q.z) + G.baseY, q.z); f.lv = P.lv; scene.add(f.g); fires.push(f); sfx('cast'); return true;
+    const b = G.save.bag[i]; if (!b || !/logs$/.test(b.id) || !hasItem('tinderbox') || P.act || P.y > 0.05) return false;
+    const x = P.x + Math.sin(P.ang) * 1.1, z = P.z + Math.cos(P.ang) * 1.1, q = { x, z, lv: P.lv }; world.resolve(q, 0.4);
+    P.ang = Math.atan2(q.x - P.x, q.z - P.z); P.tool = 'none'; setWeapon(P.ch, P.tool); startAct('work', 2.6, { v: 'light', job: { kind: 'light', x: q.x, z: q.z, lv: P.lv, slot: i } }); return true; // kneel, strike, and breathe on it
   };
+  let laid = null; // logs laid but not yet alight; if the hero is knocked off the job they are lost
+  function lightTick(act) {
+    const job = act.job, y = world.groundY(job.x, job.z) + G.baseY;
+    if (once(act, 'lay', act.dur * 0.08)) { const s = G.save.bag[job.slot]; if (!s || !/logs$/.test(s.id)) { P.act = null; return; } if (--s.n <= 0) G.save.bag[job.slot] = null; job.fire = Object.assign(fireModel(), { x: job.x, z: job.z, life: 90, lv: job.lv }); job.fire.g.position.set(job.x, y, job.z); job.fire.flames.forEach(m => m.scale.setScalar(0.001)); job.fire.light.intensity = 0; scene.add(job.fire.g); laid = job; sfx('pickup'); } // the logs are laid
+    for (const [key, at] of [['s1', 0.3], ['s2', 0.5], ['s3', 0.7]]) if (once(act, key, act.dur * at)) { sfx('block'); fx.burst(job.x, y + 0.25, job.z, '#ffd070', 7, 2.4, 0.25); }
+    if (act.t > act.dur * 0.72 && Math.random() < 0.3) fx.burst(job.x, y + 0.3, job.z, '#8a857c', 1, 0.8, 0.9);
+    if (once(act, 'lit', act.dur * 0.9) && job.fire) { job.lit = true; laid = null; fires.push(job.fire); sfx('cast'); fx.burst(job.x, y + 0.3, job.z, '#ff9a3c', 10, 2, 0.5); }
+    act.last = true;
+  }
 
   // ---------- the town's people and animals
   const homeSpot = () => G.save.home === 'town' ? { x: town.bed[0], z: town.bed[1] - 1.0, lv: 1 } : { ...TOWN_SPAWN, lv: 0 }; // a new arrival steps down from the carriage; after that, the bed last slept in
@@ -679,6 +694,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; town.ground.material.clippingPlanes = pit; town.ground.material.clipIntersection = true;
   const FADES = ['top', 'n', 's', 'e', 'w', 'un', 'us', 'ue', 'uw', 'f0', 'f1'];
   function updateBuildings(dt) {
+    if (laid && (!P.act || P.act.job !== laid)) { scene.remove(laid.fire.g); laid = null; }
     const B = at(P.x, P.z), y = floorY(B); G.baseY += (y - G.baseY) * Math.min(1, dt * 18); G.indoor = !!B;
     { let nb = null, nd = 1e9; for (const b of town.buildings) if (b.dn) { const q = Math.hypot(P.x - b.x, P.z - b.z); if (q < nd) { nd = q; nb = b; } } if (nb && nb !== pitB) { pitB = nb; pit[0].constant = nb.x - nb.rw; pit[1].constant = -(nb.x + nb.rw); pit[2].constant = nb.z - nb.rd; pit[3].constant = -(nb.z + nb.rd); } } // the pit is under the nearest cellar
     const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), NRM = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }, k = Math.min(1, dt * 8);

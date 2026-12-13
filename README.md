@@ -40,3 +40,4 @@ Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the u
 - Things left about the village to pick up (`SET_OUT` in `src/game.js`): hammer, saw, spade, sickle, bucket, bowls, mug, candle, rope. The hammer and saw lie by the hen run and are used to mend it (the `mend` job in `src/game.js`), which is the first step of the tutorial and teaches Construction, a new skill. The rest have no use yet.
 
 - Cooking ranges (`rangeModel` in `src/stations.js`, placed in `src/game.js`) stand in the bakery, in the farmhouse and outside beside the inn. They are always lit and cook like a fire.
+- Lighting a fire is an action (`lightTick` in `src/game.js`): the logs are laid, struck three times, and catch. Cooking first opens a card (`ui.cook` in `src/main.js`) to choose the food and how many; the hero crouches and turns the food at a fire, or stands and stirs at a range (`stir`, `stove`, `light` poses in `src/character.js`).
