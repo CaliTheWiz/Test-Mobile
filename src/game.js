@@ -732,16 +732,21 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     { let nb = null, nd = 1e9; for (const b of town.buildings) if (b.dn) { const q = Math.hypot(P.x - b.x, P.z - b.z); if (q < nd) { nd = q; nb = b; } } if (nb && nb !== pitB) { pitB = nb; pit[0].constant = nb.x - nb.rw; pit[1].constant = -(nb.x + nb.rw); pit[2].constant = nb.z - nb.rd; pit[3].constant = -(nb.z + nb.rd); } } // the pit is under the nearest cellar
     const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), NRM = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }, k = Math.min(1, dt * 8);
     for (const b of town.buildings) {
+      // a building the hero is not in, but which stands on the line from the hero to the camera below its own roof, goes thin as glass
+      let way = false; if (b !== B) { const cam = camera.position, dx = cam.x - P.x, dz = cam.z - P.z, hw = b.hw + 0.6, hd = b.hd + 0.6; let t0 = 0, t1 = 1;
+        if (Math.abs(dx) < 1e-6) { if (Math.abs(P.x - b.x) > hw) t0 = 2; } else { const u = (b.x - hw - P.x) / dx, v = (b.x + hw - P.x) / dx; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+        if (Math.abs(dz) < 1e-6) { if (Math.abs(P.z - b.z) > hd) t0 = 2; } else { const u = (b.z - hd - P.z) / dz, v = (b.z + hd - P.z) / dz; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+        const roof = (b.up || 0) + 5.2; way = (t0 < t1 && G.baseY + 0.9 + t0 * (cam.y - G.baseY - 0.9) < roof) || (cam.y < roof && Math.abs(cam.x - b.x) < b.hw + 2.2 && Math.abs(cam.z - b.z) < b.hd + 2.2); } // ...and so does one the camera is in or hard up against
       const on = b === B, hi = on && b.up && G.baseY > b.up - 1.5, low = on && G.baseY < -1.0, bc = Math.round(Math.cos(b.rot * Math.PI / 2)), bs = Math.round(Math.sin(b.rot * Math.PI / 2)); b.fade = b.fade || {};
       for (const p of FADES) {
         const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
         const nm = NRM[p[p.length - 1]] || NRM.s, near = (nm[0] * bc + nm[1] * bs) * cs + (-nm[0] * bs + nm[1] * bc) * cc > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
-        const want = !on ? 1 : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
+        const want = !on ? (!way ? 1 : p === 'f1' ? 0 : 0.13) : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
         const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a === was) continue;
         b.fade[p] = a; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
       }
     }
-    for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.5; } // those indoors go with their floor
+    for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.05; } // those indoors go with their floor
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
   const PLACES = [{ id: 'town', n: 'The farm town', x: 0, z: 123.4, mp: 30 }];
@@ -782,7 +787,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // The stock in the pens and the hens are living things like any other: they can be struck, they run, and they die and leave what they are made of.
   const LIVE = { cow: { hp: 60, r: 0.75, h: 1.7 }, sheep: { hp: 35, r: 0.5, h: 1.2 }, chicken: { hp: 8, r: 0.22, h: 0.7 } };
   function addLive(type, m, area, x, z) {
-    const mats = new Map(), b = LIVE[type]; m.g.traverse(o => { if (o.isMesh) { if (!mats.has(o.material)) mats.set(o.material, o.material.clone()); o.material = mats.get(o.material); } }); // its own materials, so that one can flash when struck
+    const mats = new Map(), b = LIVE[type]; m.g.traverse(o => { if (o.isMesh) { if (!mats.has(o.material)) { const c = o.material.clone(); c.defines = { NO_SEE: 1 }; mats.set(o.material, c); } o.material = mats.get(o.material); } }); // its own materials, so that one can flash when struck
     m.g.position.set(x, 0, z); m.g.rotation.y = Math.random() * TAU; scene.add(m.g);
     G.enemies.push({ type, live: true, beast: true, ch: { root: m.g, mats: [...mats.values()], legs: m.legs, head: m.head }, peck: m.peck, step: m.step, area, x, z, y: 0, ang: 0, tx: x, tz: z, wait: Math.random() * 4, ph: Math.random() * 6, fear: 0, hp: b.hp, hpMax: b.hp, r: b.r, h: b.h, state: 'idle', t: 0, poise: 999, poiseMax: 999, slow: 0, stun: 0, cool: 0, flash: 0, aggro: false, alive: true, blob: mkBlob(b.r + 0.1, true), bar: mkBar(''), coin: 0, st: { t: 0 }, pose: {} });
   }

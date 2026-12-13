@@ -353,7 +353,7 @@ vec3 bodyColour(vec3 p) {
 }
 `;
 function bodyMaterial(U) {
-  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }), uni = {}; for (const k in U) uni[k] = { value: U[k] };
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }), uni = {}; for (const k in U) uni[k] = { value: U[k] }; m.defines = { NO_SEE: 1 }; // people are never cut away from in front of the hero (sight.js)
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = 'varying vec3 vBind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBind = position;');
@@ -384,7 +384,7 @@ export function buildHumanoid(o) {
   const human = kind === 'human', build = human ? (BUILDS[app.build] ? app.build : 'average') : '';
   const bulk = kind === 'grunt' ? 0.72 : kind === 'brute' ? 1.32 : 1;
   const mats = [];
-  const L = (c, e) => { const m = new THREE.MeshLambertMaterial({ color: c }); if (e) { m.emissive = new THREE.Color(e); } mats.push(m); return m; };
+  const L = (c, e) => { const m = new THREE.MeshLambertMaterial({ color: c }); m.defines = { NO_SEE: 1 }; if (e) { m.emissive = new THREE.Color(e); } mats.push(m); return m; };
   const gid = s => human ? (GEAR[s][gear[s] || 0] || GEAR[s][0]).id : (gear[s] || 'none');
   const M = {
     skin: L(human ? SKIN[app.skin ?? 1] : kind === 'grunt' ? '#d6ceb4' : '#3a3540'),
@@ -522,7 +522,7 @@ export function buildHumanoid(o) {
       if (i < NX && j < NY) { const p = j * (NX + 1) + i; idx.push(p, p + NX + 1, p + 1, p + 1, p + NX + 1, p + NX + 2); }
     }
     pos.set(rest); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const cm = new THREE.MeshLambertMaterial({ map: capeCloth(), side: THREE.DoubleSide }); mats.push(cm); const cl = new THREE.Mesh(geo, cm); cl.castShadow = true; cl.frustumCulled = false; J.cape.add(cl);
+    const cm = new THREE.MeshLambertMaterial({ map: capeCloth(), side: THREE.DoubleSide }); cm.defines = { NO_SEE: 1 }; mats.push(cm); const cl = new THREE.Mesh(geo, cm); cl.castShadow = true; cl.frustumCulled = false; J.cape.add(cl);
     cloth = { geo, rest, NX, NY, f: 0 };
     const gd = M.gold, roll = mesh(J.cape, new THREE.TorusGeometry(sw * 0.62, 0.04, 7, 16, Math.PI), L('#274d32'), 0, 0.03, 0.07); roll.rotation.set(Math.PI / 2, 0, Math.PI); roll.scale.set(1, 0.75, 0.8); // the rolled collar behind the neck
     for (const s of [1, -1]) { const br = grp(J.cape, s * sw * 0.74, -0.075, front - 0.045); mesh(br, cyl(0.038, 0.038, 0.016, 10), gd, 0, 0, 0, false).rotation.x = Math.PI / 2; mesh(br, cyl(0.022, 0.022, 0.02, 8), L('#2f5a3a'), 0, 0, 0.004, false).rotation.x = Math.PI / 2; mesh(br, new THREE.TorusGeometry(0.038, 0.007, 5, 12), gd, 0, 0, 0.008, false); } // a brooch at each collarbone

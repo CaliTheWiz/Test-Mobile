@@ -103,3 +103,18 @@ For the owner: the citadel is only a shape. What is inside it and behind the gat
 and its look (towers, spire, crag) can be changed.
 
 Not done: painted textures, cloth for the cape (separate items from the same list), bloom.
+
+## Batch 57 (asked 2026-12-13): nothing in the way of the camera
+
+Asked for: with the camera dragged level with the ground, things should not get in the way of it.
+
+| Question | Decision |
+|---|---|
+| Move the camera, or open the view? | Open the view. The camera keeps its place, so the picture never jumps as you walk past a tree. |
+| Trees, rocks, walls, anything else that is scenery | Cut away along the line of sight from the camera to the hero (`src/sight.js`). Done where things are drawn, so it holds for all scenery, however it was built, at no extra pass. |
+| Buildings | A whole building in the way, or one the camera is inside or pressed against, fades to a ghost; the cut then opens it the rest of the way. |
+| What is never cut | The ground; anything waist-high or lower; the hero, people, beasts and livestock. |
+
+For the owner: how wide the gap is (1.7), how faint a ghosted building is (0.13) and the waist height (1.0) are single numbers and
+easy to change. Not done: a building beside the camera that is neither in the line nor touching it can still fill the side of the
+picture at the lowest tilt.

@@ -441,7 +441,7 @@ export function chestModel() {
 // The four-legged beast all the wild ones are built on. With nothing given it is a fox. o: coat, belly, scale, and the
 // build: bulk (girth), len (length), lw (leg thickness), snout ('boar' or 'bear'), ears ('round'), tail ('stub'), hump, mane.
 export function foxModel(o = {}) {
-  const coat = new THREE.MeshLambertMaterial({ color: o.coat || '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: o.belly || '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), ivory = new THREE.MeshLambertMaterial({ color: '#e8dfc8' }), mats = [coat, white, dark, ivory];
+  const coat = new THREE.MeshLambertMaterial({ color: o.coat || '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: o.belly || '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), ivory = new THREE.MeshLambertMaterial({ color: '#e8dfc8' }), mats = [coat, white, dark, ivory]; for (const m of mats) m.defines = { NO_SEE: 1 }; // beasts are never cut away from in front of the hero (sight.js)
   const B = o.bulk || 1, LN = o.len || 1, LW = o.lw || 1, sph = (r, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b);
   const root = new THREE.Group(), body = grp(root, 0, 0.5, 0), J = { body };
   put(body, lump(sph(0.2, 14, 10), 0.03, 6), coat, 0, 0, 0).scale.set(B, 0.95 * B, 2.1 * LN);

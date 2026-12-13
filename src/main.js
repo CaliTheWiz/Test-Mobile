@@ -1,6 +1,7 @@
 // Boot, render loop, camera, menus (title, saves, settings, pause) and persistence.
 import * as THREE from 'three';
 import './atmos.js'; // the haze and the grade; must come before anything is drawn
+import { sight, sightOff } from './sight.js'; // nothing between the camera and the hero; likewise
 import { createSky, DAY } from './sky.js';
 import { hillY } from './land.js';
 import { buildWorld, LANTERN } from './world.js';
@@ -251,7 +252,7 @@ function frame() {
     while (input.take('pause')) pause();
     game.update(dt); saveT += dt; if (saveT > 45) { saveT = 0; ui.persist(); }
   } else if (input.take('pause')) { if (mode === 'pause') resume(); }
-  let cx = 0, cz = 0;
+  let cx = 0, cz = 0; sightOff();
   if (game.active) {
     const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); // closer in when indoors cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
@@ -260,7 +261,7 @@ function frame() {
     heroLight.position.set(f.x + 2.2 * sy, 3.4, f.z + 2.2 * cy); heroLight.intensity = world.day ? 0 : 9;
     // the camera never goes under the hills: where the land rises between it and the hero it is lifted clear, so the hero stays in sight
     if (world.retired) { let need = camPos.y; for (const t of [0.4, 0.6, 0.8, 1]) { const g = hillY(look.x + (camPos.x - look.x) * t, look.z + (camPos.z - look.z) * t) + 1.1; need = Math.max(need, look.y + (g - look.y) / t); } camPos.y = need; }
-    camera.position.copy(camPos); camera.lookAt(look);
+    camera.position.copy(camPos); camera.lookAt(look); sight(camera, f.x, 1.1 + game.baseY, f.z, game.baseY + 1.0);
   } else if (mode === 'inspect') {
     camera.position.set(2.6, insp.y + 0.45 * insp.d / 4.5, 13.4 + insp.d); camera.lookAt(2.6, insp.y, 13.4); cx = 2; cz = 12;
     previewLight.position.set(2.6 - 1.2, 2.4, 13.4 + 2.6);

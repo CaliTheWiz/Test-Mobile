@@ -89,3 +89,10 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Colour grade** (also `src/atmos.js`): after the filmic curve, light is warmed, shade cooled a touch, and colour lifted a little by day.
 - **The castle** (`src/citadel.js`): a citadel on a crag behind the castle wall: curtain wall and towers, gatehouse, halls, a keep with a belfry and spire, and a watchtower. It is built once and is always there, so it stands on the skyline from the village, the road and the title screen. Lit windows glow at night and show as points of light from far off. It cannot be reached.
 - **Camera**: drag down to tilt the camera much lower than before; at the bottom it looks over the hero's shoulder to the skyline. The default view is unchanged. The far edge of what is drawn is now 900 m.
+
+## Nothing in the way of the camera (build 57)
+
+- **A tunnel along the line of sight** (`src/sight.js`): scenery between the camera and the hero is cut away where it is drawn: a tree's crown, a trunk, a rock face, a wall. The gap opens half a pace in front of the hero and is 1.7 wide, with a broken edge. The camera itself does not move for it. It holds at every tilt and matters most with the camera dragged down level with the ground.
+- **Left whole**: anything at or below the hero's waist (floors, roads, water, fences, boxes), and anything whose material carries `NO_SEE`: the ground, the hero, people, beasts, livestock. A new kind of living thing must set it, and set it again on any copy made with `clone()`, which drops it.
+- **Buildings in the way go thin as glass** (`updateBuildings` in `src/game.js`): a building the hero is not in fades to a ghost when it stands on the line from the hero to the camera below its own roof, or when the camera is inside it or hard against it.
+- Cut-away and ghosted things: the cut ones still cast their shadows; ghosted buildings do not.
