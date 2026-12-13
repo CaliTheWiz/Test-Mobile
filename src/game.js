@@ -828,7 +828,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const jobsAt = () => { const st = G.quest.state('jobs'); return st === QSTATE.NONE ? -1 : st === QSTATE.DONE ? 99 : G.quest.stage('jobs'); };
   const reward = id => { G.bag.add(id, 1); ui.toast(ITEMS[id].n); };
   // What each of them says depends on how far the odd jobs have got. Nothing starts unless the player asks the farmer.
-  // The store: what the shopkeeper sells, for coin.
+  // A store: what a shopkeeper sells, for coin. Nobody keeps one yet (the first village has no shop); this waits for the first place that trades.
   function openStore() { ui.cook(STORE.map(([id, price]) => ({ id, price, name: itemOf(id).n, icon: itemOf(id).i, n: Math.floor(G.save.coin / price), sub: price + ' coin' })), (id, n, row) => { const cost = row.price * n; if (G.save.coin < cost) return; G.save.coin -= cost; G.bag.add(id, n); sfx('pickup'); ui.toast(itemOf(id).n + (n > 1 ? ' ×' + n : '')); ui.persist(); }, 'Store · ' + G.save.coin + ' coin', 'Buy'); }
   function talk(n) {
     const T = TALK[n.id], Q = G.quest, s = jobsAt(), met = G.save.met || (G.save.met = {}), have = (id, k) => bagCount(G.save.bag, id) >= k;

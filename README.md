@@ -51,10 +51,10 @@ Decisions and briefs for this batch are in `docs/DESIGN.md`.
 - **Beasts** (`BEAST`, `updateFox` in `src/game.js`; the build is `foxModel` in `src/town.js`): fox, wolf, boar (charges), bear (heavy swipes). Elites are named on their bar: Great boar (forest), Great wolf (valley), Great bear (mountain). They drop gear (`DROPS` in `src/data.js`). No bosses.
 - **Making** (`MAKE` in `src/data.js`, `askMake` in `src/game.js`): one card for the anvil, the work table and the range. Greyed rows show what a thing needs.
 - **Weapons are bag items** (`w.sword`, `w.bow`, `w.staff`): Wield or Put away from the bag. No swap button.
-- **Store**: talk to the shopkeeper to buy (`STORE` in `src/data.js`).
+- **Store**: none yet. The first village has no shop and no bank (build 59): a bed at the inn and the first lessons, nothing more. The buying card and the `STORE` list in `src/data.js` are kept for the first place that trades.
 - **Tools**: a spade to dig cabbages, a sickle to reap wheat, a saw for woodwork at the table, a bucket for tonic.
 - **Loose items** wear a pale rim (`rimmed` in `src/game.js`).
-- **Village**: the hall and bakery face the inn and store across the well. Nine townsfolk walk between their cottage door and the lanes (`walkers` in `src/game.js`).
+- **Village**: the hall and bakery face the inn and the storehouse across the well. Nine townsfolk walk between their cottage door and the lanes (`walkers` in `src/game.js`).
 - **Quests**: none added. They are designed one at a time with the owner.
 
 ## Sky, weather and seasons (build 53)

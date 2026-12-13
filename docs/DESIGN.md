@@ -135,3 +135,20 @@ Kept from batch 56 unchanged: the haze, the colour grade, the lower camera tilt,
 
 For the owner: it is still only a backdrop. What is inside, who lives there and what is behind the gate are yours to decide.
 Roof colours, how many houses, how tall the keep is and whether there is a chapel are easy to change.
+
+## Batch 59 (asked 2026-12-13): no shops in the first area
+
+Asked for: maybe no shops in the first area, or a bank; just a place to sleep and the tutorial.
+
+| Question | Decision |
+|---|---|
+| The store | No longer a shop. The building stays as the village's storehouse (the street would have a gap without it); its sign, its awning and its shopkeeper are gone. |
+| The market stalls | Gone from both ends of the square. |
+| A bank | There never was one here, and none is added. |
+| A place to sleep | The inn, as before. |
+| The tutorial | Unchanged. Every tool it needs is handed over by the person who sets the task or lies in the world; nothing in it was bought. |
+| Buying, as a way to get gear (batch 52) | Still stands for the game as a whole. The buying card and the list of goods are kept in the code for the first place that trades. |
+
+For the owner, still open: the bakery and the smithy are left as they are. Neither sells anything (the smithy is where the
+tutorial has you smelt and forge; the bakery has a cooking range), but both read as trades. Say if they should go too.
+With no shop here, coin has nothing to be spent on until one exists; the tutorial still pays some out.
