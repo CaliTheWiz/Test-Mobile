@@ -68,3 +68,11 @@ lamps and windows that glow at night, wet ground in rain, lying snow.
 
 Not done: wind in the grass and trees; puddles and splashes; weather that changes play (slippery ground, beasts that only
 come out at night); a calendar screen.
+
+## Batch 54 (asked 2026-12-13)
+
+| Asked | Decision |
+|---|---|
+| Jump on things that look as if you could | Anything low gets a top height. Feet above it pass; landing on it stands you there. Hearths, shelves, hay stacks and the village's outer fence stay too tall. |
+| Foxes ran tail first | The beast model faces -z; it is now turned about. All beasts were affected. |
+| Never an unseen wall at an edge | Rule for all areas from now on: every edge is a thing you can see (gate, wall, fence, water, brush, rock, building). |

@@ -33,7 +33,7 @@ export function buildWild(scene, A) {
     gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b;
   }
   gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals(); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.012, mid); ground.receiveShadow = true; ground.userData.land = 1; scene.add(ground); objs.push(ground);
-  rect(-EDGE - 3, -EDGE, z0, z1); rect(EDGE, EDGE + 3, z0, z1); // the hills at the sides are not to be climbed
+  rect(-EDGE - 3, -EDGE, z0, z1); rect(EDGE, EDGE + 3, z0, z1); // the sides are shut; what shuts them is put up further down, where it can be seen
   // ---- the road: a ribbon of worn earth that follows roadX
   { const zs = []; for (let z = Math.min(z1, NORTH); z > Math.max(z0, GATE + 3) - 1.6; z -= 1.6) zs.push(z); const n = zs.length, pos = new Float32Array(n * 6), idx = [];
     zs.forEach((z, i) => { const w = 1.7 + 0.25 * Math.sin(z * 0.37), x = roadX(z), y = landY(x, z) + 0.016; pos.set([x - w, y, z, x + w, y, z], i * 6); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); });
@@ -47,10 +47,19 @@ export function buildWild(scene, A) {
     for (let i = 0; i < Math.ceil((ww + 1.6) / 0.42); i++) put(root, box(3.0, 0.1, 0.38), mat(i % 2 ? '#8a6a42' : '#7a5c38'), bx, 0.34, wz - ww / 2 - 0.7 + i * 0.42, 0, 0.03 * Math.sin(i * 7)); for (const s of [1, -1]) { put(root, box(0.12, 0.12, ww + 1.8), mat('#5a4230'), bx + s * 1.5, 1.0, wz); put(root, box(0.2, 0.3, ww + 1.8), mat('#5a4230'), bx + s * 1.2, 0.18, wz); for (let k = 0; k < 4; k++) put(root, box(0.14, 0.9, 0.14), mat('#5a4230'), bx + s * 1.5, 0.6, wz - ww / 2 - 0.6 + k * (ww + 1.2) / 3); }
     R.fish.push([bx + 6.5, wz + ww / 2 + 0.6]); R.fish.push([bx - 8, wz - ww / 2 - 0.6]); }
   const wet = (z, m) => waters.some(([wz, ww]) => Math.abs(z - wz) < ww / 2 + m);
-  // ---- openings at the sides, shut for now: a track leaves the road and ends at a barrier where another area will join
   const stubs = id === 'forest' ? [[52, 1], [-20, -1]] : id === 'valley' ? [[-95, -1], [-160, 1]] : id === 'mountain' ? [[-250, 1]] : [];
+  // ---- openings at the sides, shut for now: a track leaves the road and ends at a barrier where another area will join
   for (const [sz, s] of stubs) { const rx = roadX(sz), len = EDGE - s * rx, y = landY(0, sz); put(root, box(len, 0.02, 2.2), mat('#bfa676'), rx + s * len / 2, y + 0.012, sz);
     for (let i = 0; i < 5; i++) { if (id === 'forest') put(root, new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8), mat(i % 2 ? '#5a4230' : '#4e3a2a'), s * (EDGE - 1.2 + 0.3 * (i % 2)), y + 0.3 + i * 0.5 - (i > 2 ? 0.9 : 0), sz + (i > 2 ? 0.3 : 0), Math.PI / 2, 0.2 * Math.sin(i * 3)); else put(root, lump(new THREE.IcosahedronGeometry(0.9 + 0.4 * rnd(i, 70), 1), 0.2), mat(i % 2 ? '#8a857c' : '#7a756c'), s * (EDGE - 1 + 0.5 * rnd(i, 71)), y + 0.6 + (i % 2) * 0.8, sz - 2 + i); } }
+  // ---- the edges are things you can see, never an unseen wall: in the forest a bank of brush with close trunks behind
+  // it; elsewhere a face of rock. Where a side track ends, its own barrier stands instead.
+  for (const s of [1, -1]) for (let z = z0; z < z1; z += 2.1) {
+    const j = Math.round(z * 7) + (s > 0 ? 0 : 500), x = s * (EDGE + 0.9 + 0.7 * rnd(j, 90)), y = landY(x, z); if (stubs.some(([sz, sd]) => sd === s && Math.abs(z - sz) < 1.7)) continue;
+    if (id === 'forest') {
+      put(root, lump(new THREE.IcosahedronGeometry(1.3 + 0.4 * rnd(j, 91), 1), 0.22, 2.2), mat(j % 3 ? '#2f5230' : j % 2 ? '#3a6038' : '#27462a'), x, y + 0.7 + 0.3 * rnd(j, 92), z).scale.set(1, 1.0 + 0.3 * rnd(j, 93), 1.35);
+      if (j % 2) { const th = 5 + 2 * rnd(j, 94); put(root, new THREE.CylinderGeometry(0.2, 0.32, th, 7), mat('#4e3a2a'), x + s * 2.8, y + th / 2, z + 0.6); put(root, lump(new THREE.IcosahedronGeometry(2.3 + 0.6 * rnd(j, 95), 1), 0.2, 1.6), mat(j % 4 ? '#35542c' : '#40602f'), x + s * 2.8, y + th + 0.6, z + 0.6).scale.y = 0.75; }
+    } else { const h = 2.4 + 1.7 * rnd(j, 95) + (id === 'mountain' ? 0.9 : 0); /* high enough to be plainly a wall, low enough not to hide you much when the camera is behind it */ put(root, lump(new THREE.BoxGeometry(2.3 + rnd(j, 96), h, 3.0, 3, 4, 3), 0.1, 1.3), mat(j % 3 ? '#8a857c' : j % 2 ? '#7a756c' : '#96918a'), x + s * 0.7, y + h / 2 - 0.5, z, 0.05 * Math.sin(j), 0.3 * Math.sin(j * 1.7), -s * 0.12); }
+  }
   // ---- what grows
   const N = { forest: 340, valley: 34, mountain: 46, castle: 6 }[id], kinds = { forest: ['tree', 'tree', 'oak', 'tree', 'oak', 'maple', 'tree', 'willow', 'oak', 'yew'], valley: ['oak', 'maple', 'tree', 'maple', 'willow'], mountain: ['yew', 'yew', 'tree', 'yew'], castle: ['oak'] }[id];
   for (let i = 0; i < N; i++) { const x = (rnd(i, seed) * 2 - 1) * (EDGE - 2.5), z = z0 + 2 + rnd(i, seed + 9) * (L - 4); if (!offRoad(x, z, 3.4) || wet(z, 1.5) || stubs.some(([sz]) => Math.abs(z - sz) < 2.2) || (id === 'forest' && z > NORTH - 6)) continue;

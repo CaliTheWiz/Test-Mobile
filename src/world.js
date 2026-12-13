@@ -259,11 +259,14 @@ export function buildWorld(scene) {
     // push a circle of radius r out of all colliders; returns true if it touched something
     // How high the floor is at a spot: the ground, or the top of a raised slab.
     groundY(x, z) { if (world.retired) return landY(x, z); let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
+    // How high the top of whatever low thing is under these feet: a bed, a table, a fence rail. 0 on plain floor.
+    topAt(p) { let top = 0; const y = (p.y || 0) + 0.3, lv = p.lv || 0; for (const c of cols) { if (c.h == null || c.h <= top || c.h > y || (c.lv || 0) !== lv) continue; if (c.t === 'c' ? Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.1 : p.x > c.x0 - 0.1 && p.x < c.x1 + 0.1 && p.z > c.z0 - 0.1 && p.z < c.z1 + 0.1) top = c.h; } return top; },
     resolve(p, r) {
       let hit = false;
       for (let it = 0; it < 2; it++) {
         for (const c of cols) {
           if ((c.lv || 0) !== (p.lv || 0)) continue; // each floor of a building has its own walls
+          if (c.h != null && (p.y || 0) >= c.h - 0.06) continue; // a low thing does not stop feet that are above it
           if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m) { const k = d > 1e-4 ? (m - d) / d : 0; p.x += dx * k || m; p.z += dz * k; hit = true; } }
           else { const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1)), dx = p.x - nx, dz = p.z - nz, d2 = dx * dx + dz * dz; if (d2 < r * r) { hit = true; if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; } else { const l = p.x - c.x0, rr = c.x1 - p.x, t0 = p.z - c.z0, b = c.z1 - p.z, m = Math.min(l, rr, t0, b); if (m === l) p.x = c.x0 - r; else if (m === rr) p.x = c.x1 + r; else if (m === t0) p.z = c.z0 - r; else p.z = c.z1 + r; } } }
         }

@@ -68,3 +68,9 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Seasons**: spring, summer, autumn, winter, two days each. The land's colour and the leaves turn; snow lies in winter and after a snowfall; rain darkens the ground.
 - **Sound**: rain and wind (`weatherSound` in `src/audio.js`), thunder.
 - **HUD**: a small dial by the coin count shows the sky, the sun or moon, and the weather.
+
+## Jumping on things, and edges you can see (build 54)
+
+- **Low things have a height** (`h` on a collision box, `world.topAt` in `src/world.js`): beds, tables, stools, counters, chests, crates, barrels, sacks, benches, wood piles, carts, the well's rim, pews and fences. Jump and your feet clear them; land and you stand on top. The village's outer fence cannot be jumped.
+- **No unseen walls**: the south road is shut by a barred gate; the sides of the wilds are a bank of brush in the forest and faces of rock elsewhere (`src/wilds.js`).
+- **Beasts face the way they move** (they were drawn back to front).

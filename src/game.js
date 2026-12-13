@@ -130,7 +130,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- player actions
   // A jump: only from standing or running, never out of another action, and paid for in stamina. It clears a shockwave.
   const JUMP_ST = 14;
-  function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = 0.02; sfx('jump'); return true; }
+  function tryJump() { if (P.y > (P.top || 0) + 0.01 || P.vy > 0 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = 0.02; sfx('jump'); return true; }
   const RUN = 5.4; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
   const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110], boarmeat: ['roastboar', 120], bearmeat: ['roastbear', 150] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
@@ -278,15 +278,16 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     // knockback + gravity
     dx += P.kx * dt; dz += P.kz * dt; const kd = Math.exp(-dt * 9); P.kx *= kd; P.kz *= kd;
-    if (P.y > 0 && !(P.act && P.act.name === 'leap')) { P.vy -= 27 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; sfx('land'); fx.burst(P.x, 0.1, P.z, '#9a927e', 6, 2.5, 0.4); } }
+    // Jumping, falling and landing. What is underfoot may be the floor or the top of something low: a bed, a table, a fence.
+    { const top = P.top = world.topAt(P); if (!(P.act && P.act.name === 'leap')) { if (P.y > top + 0.001 || P.vy > 0) { P.vy -= 27 * dt; P.y += P.vy * dt; if (P.y <= top && P.vy <= 0) { const hard = P.vy < -3.5; P.y = top; P.vy = 0; if (hard) { sfx('land'); fx.burst(P.x, G.baseY + top + 0.1, P.z, '#9a927e', 6, 2.5, 0.4); } } } else P.y = top; } }
     P.x += dx; P.z += dz;
     for (const e of G.enemies) if (e.alive && P.y < 1.2 && !(P.act && (P.act.name === 'leap'))) { const ex = P.x - e.x, ez = P.z - e.z, d = Math.hypot(ex, ez), m = e.r + 0.4; if (d < m && d > 1e-3) { P.x += ex / d * (m - d); P.z += ez / d * (m - d); } }
     world.resolve(P, 0.4);
     const spd = Math.hypot(P.vx, P.vz) / RUN;
     const an = P.act ? P.act.name : null;
-    animate(P.ch, { t: G.time, speed: an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > 0.05 }, dt);
+    animate(P.ch, { t: G.time, speed: an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
     P.ch.root.position.set(P.x, P.y + G.baseY, P.z); P.ch.root.rotation.y = P.ang;
-    P.blob.position.set(P.x, 0.06 + G.baseY, P.z); P.blob.scale.setScalar(0.55 / (1 + P.y * 0.5));
+    P.blob.position.set(P.x, 0.06 + G.baseY + (P.top || 0), P.z); P.blob.scale.setScalar(0.55 / (1 + Math.max(0, P.y - (P.top || 0)) * 0.5));
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
@@ -429,7 +430,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (e.live) { if (updateLive(e, dt)) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
       if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
-        updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); { const gy = world.groundY(e.x, e.z); e.ch.root.position.set(e.x, gy, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, gy + 0.06, e.z); } continue;
+        updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); { const gy = world.groundY(e.x, e.z); e.ch.root.position.set(e.x, gy, e.z); e.ch.root.rotation.y = e.ang + Math.PI; e.blob.position.set(e.x, gy + 0.06, e.z); } continue; // (the beast is modelled with its head towards -z, so it is turned about to face the way it is going)
       }
       if (!e.alive) {
         e.t += dt; st.act = 'dead'; st.p = Math.min(1, e.t / 1.2); st.speed = 0; animate(e.ch, st, dt);
@@ -584,7 +585,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // Cooking ranges, always lit: one in the bakery and one out of doors beside the inn. They cook as a fire does.
   for (const [x, z, ry] of [[-15.4, 114.6, 0], [8.05, 127.5, Math.PI * 1.5]]) { const n = addNode('range', x, z, 0.55, () => rangeModel(), 1.75); n.g.rotation.y = ry; }
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
-  const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()), shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
+  const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()); table.col.h = 0.8; const shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
   const SET_OUT = [['loaf', 'bread', 2, table, 0.42, -0.05, 0], ['loaf2', 'bread', 1, table, -0.35, 0.05, 0], ['wood', 'logs', 2, shelf, 0, 0.02, 0], ['wood2', 'logs', 1, shelf, 0.1, 0.02, 1], ['key', 'key', 1, null, town.key[0], town.key[1]],
     // things left about the village, as they would be: a number in place of a table is the height the thing rests at
