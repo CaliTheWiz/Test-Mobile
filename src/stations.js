@@ -52,6 +52,19 @@ export function plantModel(kind, seed = 0) {
   }
   const full = fuse(top); g.add(fuse(base)); g.add(full); return { g, full };
 }
+// A cooking range: a brick body with an iron top and two hobs, a fire door glowing below, a flue up the back, a pot on the boil.
+export function rangeModel() {
+  const g = new THREE.Group(), brick = mat('#8a5a48'), brick2 = mat('#7a4c3c'), iron = mat('#3a3d42'), iron2 = mat('#55595f');
+  put(g, lump(new THREE.BoxGeometry(1.2, 0.8, 0.7, 4, 3, 3), 0.012, 7), brick, 0, 0.4, 0); for (let r = 0; r < 4; r++) put(g, new THREE.BoxGeometry(1.22, 0.02, 0.72), brick2, 0, 0.1 + r * 0.2, 0); // courses
+  put(g, new THREE.BoxGeometry(1.3, 0.06, 0.78), iron, 0, 0.83, 0); for (const s of [-0.3, 0.3]) { put(g, new THREE.TorusGeometry(0.15, 0.02, 6, 18), iron2, s, 0.865, 0.02, Math.PI / 2); put(g, new THREE.CylinderGeometry(0.13, 0.13, 0.012, 14), mat('#2a2c30'), s, 0.862, 0.02); }
+  put(g, new THREE.BoxGeometry(0.44, 0.3, 0.04), iron, -0.25, 0.36, 0.36); put(g, new THREE.BoxGeometry(0.34, 0.2, 0.03), mat('#ff9a3c', '#ff7a1c'), -0.25, 0.36, 0.375); for (let i = 0; i < 4; i++) put(g, new THREE.BoxGeometry(0.02, 0.2, 0.035), iron, -0.37 + i * 0.08, 0.36, 0.385); // the fire door, barred, with the fire behind it
+  put(g, new THREE.BoxGeometry(0.4, 0.3, 0.04), iron, 0.3, 0.36, 0.36); put(g, new THREE.TorusGeometry(0.05, 0.012, 5, 10, Math.PI), iron2, 0.3, 0.4, 0.385, 0, 0, Math.PI); // the oven door and its handle
+  put(g, new THREE.CylinderGeometry(0.012, 0.012, 1.2, 6), iron2, 0, 0.72, 0.42, 0, 0, Math.PI / 2); for (const s of [-0.55, 0.55]) put(g, new THREE.CylinderGeometry(0.012, 0.012, 0.08, 5), iron2, s, 0.72, 0.39, Math.PI / 2); // a rail along the front
+  put(g, new THREE.CylinderGeometry(0.09, 0.1, 1.5, 10), iron, 0.42, 1.6, -0.22); put(g, new THREE.CylinderGeometry(0.13, 0.13, 0.05, 10), iron2, 0.42, 0.9, -0.22); put(g, new THREE.ConeGeometry(0.17, 0.14, 10), iron2, 0.42, 2.42, -0.22); // the flue and its cap
+  put(g, lathe([[0, 0], [0.13, 0], [0.16, 0.05], [0.165, 0.16], [0.15, 0.17], [0.15, 0.03], [0, 0.03]], 14), iron2, -0.3, 0.87, 0.02); put(g, new THREE.CylinderGeometry(0.145, 0.145, 0.01, 14), mat('#b98a4a'), -0.3, 1.0, 0.02); for (const s of [-1, 1]) put(g, new THREE.TorusGeometry(0.03, 0.008, 4, 8, Math.PI), iron2, -0.3 + s * 0.17, 1.0, 0.02, 0, 0, -s * Math.PI / 2); // the pot
+  put(g, new THREE.SphereGeometry(0.05, 6, 5), mat('#f2efe6', '#000000', 0.35), -0.3, 1.2, 0.02).scale.y = 1.6;
+  return { g };
+}
 // An ore rock: a heap of broken stone. `ore` is the copper showing in it, gone once it is mined out.
 export function rockModel(seed = 0) {
   const g = new THREE.Group(), ore = new THREE.Group(), stone = [mat('#6f6a66'), mat('#7d7873'), mat('#5f5b58')];

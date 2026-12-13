@@ -5,7 +5,7 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { lootModel } from './loot.js';
-import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel } from './stations.js';
+import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
 
 const $ = s => document.querySelector(s);
@@ -127,8 +127,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- player actions
   // A jump: only from standing or running, never out of another action, and paid for in stamina. It clears a shockwave.
   const JUMP_ST = 14;
-  function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8; P.y = 0.02; sfx('jump'); return true; }
-  const RUN = 5.0; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
+  function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = 0.02; sfx('jump'); return true; }
+  const RUN = 5.4; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
   const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
@@ -189,7 +189,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function tryDash(aim) {
     if ((P.act && P.act.name === 'dash') || P.dashCd > 0) return false;
     const ang = aim ? Math.atan2(aim.x, aim.z) : moving() ? stickAng() : null, back = ang == null;
-    if (!spend(back ? 18 : 28)) return false; P.dashCd = back ? 0.6 : 0.65; // a breath before the next one
+    if (!spend(back ? 10 : 16)) return false; P.dashCd = back ? 0.6 : 0.65; // a breath before the next one
     if (back) { startAct('backstep', 0.36, { ang: P.ang + Math.PI }); P.iframe = Math.max(P.iframe, 0.3); }
     else { P.ang = ang; startAct('dash', 0.3, { ang }); P.iframe = Math.max(P.iframe, 0.42); fx.ring(P.x, P.z, 0.3, 1.2, 0.2, '#cfe0ff'); } // a quick, upright burst of speed that slips through attacks
     sfx('dash'); return true;
@@ -266,7 +266,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         case 'leap': { const u = Math.min(1, act.t / 0.7), s = u * u * (3 - 2 * u); const nx = act.sx + (act.tx - act.sx) * s, nz = act.sz + (act.tz - act.sz) * s; dx = nx - P.x; dz = nz - P.z; P.y = Math.sin(u * Math.PI) * 2.6; P.vy = 0;
           if (once(act, 'hit', 0.7)) { P.y = 0; sfx('slam'); G.shake = 0.6; vibrate(50); fx.ring(P.x, P.z, 0.6, 3.2, 0.35, '#ffd27a'); fx.disc(P.x, P.z, 2.8, '#ffb050', 0.35); fx.burst(P.x, 0.3, P.z, '#c8b890', 30, 7, 0.6); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 2.8 + e.r) { const c = calc('melee', 2.2); damageEnemy(e, c.d, c.crit, 'melee', 50); } }
           break; }
-        case 'dash': { const v = p < 0.75 ? 19 : 5; dx = Math.sin(act.ang) * v * dt; dz = Math.cos(act.ang) * v * dt; fx.burst(P.x, 0.9, P.z, '#cfe0ff', 2, 1.2, 0.3, 0); if (Math.random() < 0.5) fx.burst(P.x, 0.2, P.z, '#9a927e', 1, 1.2, 0.4); break; }
+        case 'dash': { const v = p < 0.75 ? 13.5 : 4; dx = Math.sin(act.ang) * v * dt; dz = Math.cos(act.ang) * v * dt; fx.burst(P.x, 0.9, P.z, '#cfe0ff', 2, 1.2, 0.3, 0); if (Math.random() < 0.5) fx.burst(P.x, 0.2, P.z, '#9a927e', 1, 1.2, 0.4); break; }
         case 'backstep': { const v = p < 0.6 ? 12 : 3; dx = Math.sin(act.ang) * v * dt; dz = Math.cos(act.ang) * v * dt; break; }
         case 'tumble': { if (act.t < 0.32) { dx = -Math.sin(act.ang) * 15 * dt; dz = -Math.cos(act.ang) * 15 * dt; } if (once(act, 'fire', 0.36)) { sfx('bow'); shoot('arrow', act.ang, 1.5, { poise: 20 }); } break; }
         case 'flask': if (act.t > 0.6 && act.t < 1.4) { const h = act.heal * dt / 0.8; P.hp = Math.min(P.hpMax, P.hp + h); if (Math.random() < 0.5) fx.burst(P.x, 1.2, P.z, '#8fff9a', 1, 1.2, 0.6, 1.5); } break;
@@ -565,6 +565,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('fish', town.pool[0], town.pool[1], 0.9, () => pondModel(1.0), 2.0).bonus = 1.6; // a small pool by the west hedge, where they bite more
   const props = buildQuestProps(scene, world.cols, town); let propsAt = null;
   addNode('smelt', town.furnace[0], town.furnace[1], 0.85, () => furnaceModel(), 2.1); addNode('forge', town.anvil[0], town.anvil[1], 0.4, () => anvilModel(), 1.6);
+  // Cooking ranges, always lit: in the bakery, in the farmhouse, and one out of doors beside the inn. They cook as a fire does.
+  for (const [x, z, ry] of [[-23.55, 126.5, Math.PI * 1.5], [-22.55, 131.4, Math.PI / 2], [-15.4, 114.6, 0]]) { const n = addNode('range', x, z, 0.55, () => rangeModel(), 1.75); n.g.rotation.y = ry; }
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()), shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
@@ -583,6 +585,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function jobNear() {
     if (P.lv) return null;
     for (const f of fires) if ((f.lv || 0) === P.lv && Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && rawHeld()) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
+    for (const n of nodes) if (n.kind === 'range' && !P.lv && Math.hypot(n.x - P.x, n.z - P.z) < n.reach && rawHeld()) return { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n };
     if (chest.out === 0 && Math.hypot(chest.x - P.x, chest.z - P.z) < chest.reach) return { kind: 'chest', word: 'Open', x: chest.x, z: chest.z };
     for (const n of nodes) if (n.kind === 'mend' && jobsAt() === 0 && !G.save.flags.mended && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n };
     for (const n of nodes) if ((n.kind === 'smelt' || n.kind === 'forge') && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: n.kind, word: n.kind === 'smelt' ? 'Smelt' : 'Forge', x: n.x, z: n.z, node: n };
@@ -626,7 +629,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     if (once(act, 'hit', act.dur * (job.kind === 'fish' ? 0.8 : 0.5))) {
       if (job.kind === 'cook') {
-        const raw = rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !fires.includes(job.fire)) { P.act = null; return; }
+        const raw = rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !(fires.includes(job.fire) || job.fire.kind === 'range')) { P.act = null; return; }
         const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? RAW[raw][0] : raw === 'trout' ? 'burnt' : 'burntmeat', 1); if (ok) addXp('cooking', RAW[raw][1]); sfx(ok ? 'pickup' : 'nostam');
       } else {
         sfx(job.kind === 'fish' ? 'dash' : 'hit'); if (job.kind !== 'fish') fx.burst(job.x + (P.x - job.x) * 0.3, 1, job.z + (P.z - job.z) * 0.3, job.kind === 'chop' ? '#c9a878' : '#9a948c', 5, 2, 0.4);
