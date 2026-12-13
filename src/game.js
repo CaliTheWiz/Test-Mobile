@@ -6,6 +6,7 @@ import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
 import { landY, roadX } from './land.js';
+import { buildGround } from './ground.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
@@ -130,7 +131,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- player actions
   // A jump: only from standing or running, never out of another action, and paid for in stamina. It clears a shockwave.
   const JUMP_ST = 14;
-  function tryJump() { if (P.y > (P.top || 0) + 0.01 || P.vy > 0 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = 0.02; sfx('jump'); return true; }
+  function tryJump() { if (P.y > (P.top || 0) + 0.01 || P.vy > 0 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = (P.top || 0) + 0.02; sfx('jump'); return true; }
   const RUN = 5.4; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
   const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110], boarmeat: ['roastboar', 120], bearmeat: ['roastbear', 150] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
@@ -220,7 +221,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (I.atk && !P.buf) { P.buf = 'atk'; P.bufT = 0.05; }
     P.bufT -= dt; if (P.bufT <= 0) P.buf = null;
     const free = !a || (a.chain && a.t >= a.chain), canDash = !a || (a.name !== 'hurt' && a.name !== 'dash' && a.name !== 'leap' && a.name !== 'tumble' && a.name !== 'backstep' && (a.name === 'rest' || a.name === 'flask' || a.t >= (a.hitAt || 0.2)));
-    if (P.buf && P.y < 0.01) {
+    if (P.buf && P.y < (P.top || 0) + 0.01) {
       const b = P.buf; let done = false;
       if (b === 'dash') { if (canDash) { done = tryDash(P.bufAim); if (!done) P.buf = null; } }
       else if (a && a.name === 'rest') { P.act = null; }
@@ -232,7 +233,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.tool && !(P.act && P.act.name === 'work')) { P.tool = null; setWeapon(P.ch, P.weapon); }
     if (I.take('interact')) interact();
     // movement
-    const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > 0.01 ? 0.9 : 1);
+    const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > (P.top || 0) + 0.01 ? 0.9 : 1);
     if (act) sp *= act.move || 0;
     if (moving() && sp > 0) { const m = Math.min(1, Math.hypot(I.mx, I.my)); mvx = I.mx * sp; mvz = I.my * sp; if (!act || act.move >= 1) { const to = I.aim && !act ? Math.atan2(I.aim.x, I.aim.z) : G.lock && G.lock.alive && !act ? Math.atan2(G.lock.x - P.x, G.lock.z - P.z) : stickAng(); turn(P, to, dt * 16); } P.walk += dt * m * sp * 1.75; }
     else if (!act && I.aim) turn(P, Math.atan2(I.aim.x, I.aim.z), dt * 14); // while you aim, the hero turns to face it: that is the only aiming feedback
@@ -484,7 +485,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = KIT[P.weapon];
     I.show('atk', { off: P.st <= 0 });
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
-    I.show('dash', { off: P.st <= 0 }); I.show('jump', { off: P.st < JUMP_ST || P.y > 0.01 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock });
+    I.show('dash', { off: P.st <= 0 }); I.show('jump', { off: P.st < JUMP_ST || P.y > (P.top || 0) + 0.01 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock });
     // prompt
     let pr = ''; const free = !P.dead && !P.act && !lootNear(), job = free && !npcNear() && jobNear(); if (G.say) pr = 'Next'; else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss && !world.retired) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     // and what, or who, it is
@@ -569,7 +570,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const nodes = G.nodes = [], fires = [];
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
-  world.retire(); const town = buildTown(scene, world.cols);
+  world.retire(); const land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
   const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
@@ -688,7 +689,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // From the bag: eat food, or light logs with a tinderbox.
   G.bag.eat = i => { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.eat) return false; P.hp = Math.min(P.hpMax, P.hp + it.eat); if (--b.n <= 0) G.save.bag[i] = null; sfx('flask'); return true; };
   G.bag.light = i => {
-    const b = G.save.bag[i]; if (!b || !/logs$/.test(b.id) || !hasItem('tinderbox') || P.act || P.y > 0.05) return false;
+    const b = G.save.bag[i]; if (!b || !/logs$/.test(b.id) || !hasItem('tinderbox') || P.act || P.y > (P.top || 0) + 0.05) return false;
     const x = P.x + Math.sin(P.ang) * 1.1, z = P.z + Math.cos(P.ang) * 1.1, q = { x, z, lv: P.lv }; world.resolve(q, 0.4);
     P.ang = Math.atan2(q.x - P.x, q.z - P.z); P.tool = 'none'; setWeapon(P.ch, P.tool); startAct('work', 2.6, { v: 'light', job: { kind: 'light', x: q.x, z: q.z, lv: P.lv, slot: i } }); return true; // kneel, strike, and breathe on it
   };
@@ -722,7 +723,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     }
     return lvY(B, P.lv);
   }
-  const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; town.ground.material.clippingPlanes = pit; town.ground.material.clipIntersection = true;
+  const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; land.material.clippingPlanes = pit; land.material.clipIntersection = true;
   const FADES = ['top', 'n', 's', 'e', 'w', 'un', 'us', 'ue', 'uw', 'f0', 'f1'];
   function updateBuildings(dt) {
     if (laid && (!P.act || P.act.job !== laid)) { scene.remove(laid.fire.g); laid = null; }

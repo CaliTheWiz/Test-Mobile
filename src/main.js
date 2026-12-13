@@ -1,6 +1,7 @@
 // Boot, render loop, camera, menus (title, saves, settings, pause) and persistence.
 import * as THREE from 'three';
 import { createSky, DAY } from './sky.js';
+import { hillY } from './land.js';
 import { buildWorld, LANTERN } from './world.js';
 import { createFx } from './fx.js';
 import { createInput } from './input.js';
@@ -256,6 +257,8 @@ function frame() {
     const D = Math.hypot(11.3, 7.9) * z, el = input.elev, sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
     camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, game.baseY + D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9 + game.baseY, f.z);
     heroLight.position.set(f.x + 2.2 * sy, 3.4, f.z + 2.2 * cy); heroLight.intensity = world.day ? 0 : 9;
+    // the camera never goes under the hills: where the land rises between it and the hero it is lifted clear, so the hero stays in sight
+    if (world.retired) { let need = camPos.y; for (const t of [0.4, 0.6, 0.8, 1]) { const g = hillY(look.x + (camPos.x - look.x) * t, look.z + (camPos.z - look.z) * t) + 1.1; need = Math.max(need, look.y + (g - look.y) / t); } camPos.y = need; }
     camera.position.copy(camPos); camera.lookAt(look);
   } else if (mode === 'inspect') {
     camera.position.set(2.6, insp.y + 0.45 * insp.d / 4.5, 13.4 + insp.d); camera.lookAt(2.6, insp.y, 13.4); cx = 2; cz = 12;

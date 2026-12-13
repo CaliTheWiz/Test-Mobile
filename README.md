@@ -74,3 +74,11 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Low things have a height** (`h` on a collision box, `world.topAt` in `src/world.js`): beds, tables, stools, counters, chests, crates, barrels, sacks, benches, wood piles, carts, the well's rim, pews and fences. Jump and your feet clear them; land and you stand on top. The village's outer fence cannot be jumped.
 - **No unseen walls**: the south road is shut by a barred gate; the sides of the wilds are a bank of brush in the forest and faces of rock elsewhere (`src/wilds.js`).
 - **Beasts face the way they move** (they were drawn back to front).
+
+## One piece of ground (build 55)
+
+- **The ground is one mesh for the whole country** (`src/ground.js`, shaped by `hillY` in `src/land.js`). It is made once and never unloaded; chunks now load only what stands on it (trees, rocks, beasts, the castle). There are no joins between areas, and the colour and the slope come from one function, so light and grass run straight across where the joins used to be.
+- **It has no end you can see**: beyond the hills at the sides it runs on into far ranges on both sides, behind the castle and far down the south road.
+- **The camera stays above the land** (`src/main.js`): where a hill stands between the camera and the hero, the camera is lifted clear of it.
+- **Cloud shadows** lie on the hills too and thin out at the rim of their sheet, so the sheet has no edge.
+- **Fixes**: the store and making lists scroll under a finger; standing on a bench, table or box counts as standing, so you can jump, dash and strike from it.

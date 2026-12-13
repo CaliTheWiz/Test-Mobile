@@ -76,3 +76,13 @@ come out at night); a calendar screen.
 | Jump on things that look as if you could | Anything low gets a top height. Feet above it pass; landing on it stands you there. Hearths, shelves, hay stacks and the village's outer fence stay too tall. |
 | Foxes ran tail first | The beast model faces -z; it is now turned about. All beasts were affected. |
 | Never an unseen wall at an edge | Rule for all areas from now on: every edge is a thing you can see (gate, wall, fence, water, brush, rock, building). |
+
+## Batch 55 (asked 2026-12-13)
+
+| Asked | Decision |
+|---|---|
+| The splits between chunks can be seen; the ground curls up at the sides and the void shows under it | The ground stops being part of a chunk. It is one mesh for the whole country, always there, with far ranges on every side. Chunks load only what stands on the ground. The camera is kept above the land. |
+| The shop and the making table cannot be scrolled | The list takes a finger's drag (it was being swallowed by the rule that stops the page itself from moving). |
+| On top of a thing the game thinks you are in the air | "On the ground" now means on whatever is under your feet. |
+
+Rule from now on: new areas add to `hillY` and stand things on the one ground; no area brings ground of its own.

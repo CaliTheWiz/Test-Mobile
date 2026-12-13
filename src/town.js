@@ -249,10 +249,8 @@ const FLOOR = 2.9; // the height of one storey
 export function buildTown(scene, cols) {
   const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root); // instanced crops are added beside root
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
-  // ---- ground: grass, with the streets worn into it
-  const gg = new THREE.PlaneGeometry(170, 116, 68, 46).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
-  BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + 137, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, 137); ground.receiveShadow = true; ground.userData.land = 1; scene.add(ground); // from just outside the north fence southward; the forest's own ground takes over there
+  // ---- the ground is the country's own (ground.js); here the streets are worn into it
+  BARE.length = 0;
   const lowTop = (h, n) => { for (let i = 1; i <= n; i++) cols[cols.length - i].h = h; }; // the last n things put down are low enough to jump on to: their tops are this high
   const trees = [], RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
@@ -378,7 +376,7 @@ export function buildTown(scene, cols) {
     for (let i = 0; i < N; i++) { const x = T.x0 + (T.x1 - T.x0) * rnd(i, 21), z = T.z0 + (T.z1 - T.z0) * rnd(i, 22); if (!clear(x, z)) continue; const s = 0.6 + 0.8 * rnd(i, 23); e.set(0.2 * rnd(i, 24), i, 0.2 * rnd(i, 25)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); }
     grass.count = gk; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass); }
   return {
-    ground, baked, pens, buildings, FLOOR,
+    baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go
     trees: trees.concat([[-43, 105, 'tree'], [-41, 109, 'tree'], [-43.5, 112.5, 'oak'], [-41.2, 116, 'oak']]),
     plants: [[-17, 143.2, 'cabbage'], [-15, 143.3, 'cabbage'], [-13, 143.1, 'cabbage'], [-11, 143.3, 'cabbage'], [-9, 143.2, 'cabbage'], [-38, 143, 'wheat'], [-35, 143.1, 'wheat'], [-32, 142.9, 'wheat'], [-29, 143.1, 'wheat'], [-26, 143, 'wheat'], [-30, 87, 'berries'], [20, 87.2, 'berries'], [-58.5, 141, 'berries'], [58.5, 141, 'berries'], [10, 87, 'herb'], [-12, 87.3, 'herb'], [-58.5, 100, 'herb']], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
