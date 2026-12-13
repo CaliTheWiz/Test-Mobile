@@ -118,3 +118,20 @@ Asked for: with the camera dragged level with the ground, things should not get 
 For the owner: how wide the gap is (1.7), how faint a ghosted building is (0.13) and the waist height (1.0) are single numbers and
 easy to change. Not done: a building beside the camera that is neither in the line nor touching it can still fill the side of the
 picture at the lowest tilt.
+
+## Batch 58 (asked 2026-12-13): the castle, redone to match the game
+
+The owner did not ask for the castle of batch 56 (a pale, many-spired castle on an overhanging crag). Asked for: review what
+that batch added and make it look like what is being made.
+
+| Question | Decision |
+|---|---|
+| Keep a castle on the skyline at all? | Yes: the premise already has the village standing outside a large city and castle, and the long wall and shut gate at the end of the road were there before. |
+| What it should look like | The same hand as everything else. Stone, crenellations and low slate caps as on the wall and gate towers in front of it; plaster, dark timber and tile as on the village's houses. No needle spires, no overhanging rock. |
+| What stands there | A town on a hill: rows of houses behind the long wall, two terraces of houses round a rocky spur of the mountain, a stair street up the middle, and the castle on top (curtain wall, towers, gatehouse, square keep, great hall, chapel, round tower). |
+| Size | Lower and broader than before (its highest point is about 75 above the gate, where the spire was about 125), so from the village it is a far town on a hill and no longer towers over the picture. |
+
+Kept from batch 56 unchanged: the haze, the colour grade, the lower camera tilt, the lit windows at night.
+
+For the owner: it is still only a backdrop. What is inside, who lives there and what is behind the gate are yours to decide.
+Roof colours, how many houses, how tall the keep is and whether there is a chapel are easy to change.
