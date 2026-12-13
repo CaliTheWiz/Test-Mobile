@@ -1,5 +1,6 @@
 // Boot, render loop, camera, menus (title, saves, settings, pause) and persistence.
 import * as THREE from 'three';
+import { createSky, DAY } from './sky.js';
 import { buildWorld, LANTERN } from './world.js';
 import { createFx } from './fx.js';
 import { createInput } from './input.js';
@@ -20,9 +21,10 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch || devicePixelRatio < 2.5, powerPreference: 'high-performance' }); }
 catch (e) { $('#loadtxt').textContent = 'This device could not start 3D graphics (WebGL). Try another browser.'; throw e; }
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.localClippingEnabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.5, 140);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.5, 620);
 $('#loadbar').style.width = '35%';
 const world = buildWorld(scene);
+const sky = createSky({ scene, camera, world }); let skySave = null; window.__sky = sky;
 $('#loadbar').style.width = '80%';
 const fx = createFx(scene, camera, $('#world'));
 const input = createInput(S);
@@ -31,6 +33,7 @@ const heroLight = new THREE.PointLight('#ffe9cf', 0, 9, 1.3); scene.add(heroLigh
 
 // ---------- ui helpers
 const ui = {
+  sleep() { sky.sleep(); }, // a night in a bed: on to the next morning
   // The cooking card: which food, and how many. pick(id, n) is called when Cook is pressed.
   cook(list, pick, title = 'Cook', verb = 'Cook') { // also the making card and the store: a list to choose from, and how many
     const el = $('#cook'); let sel = Math.max(0, list.findIndex(f => f.n > 0)), n = 1; el.querySelector('header b').textContent = title; el.querySelector('[data-c="go"]').textContent = verb;
@@ -262,6 +265,8 @@ function frame() {
     const a = Math.sin(t * 0.06) * 0.55; camera.position.set(Math.sin(a) * 17 + 2, 8.5, 126 + Math.cos(a) * 15); camera.lookAt(-1, 1.6, 117); cx = 0; cz = 124; world.setDay(true); // the title looks over the town
   }
   world.update(dt, t, cx, cz); fx.update(mode === 'pause' ? 0 : dt);
+  if (game.active && game.save) { if (skySave !== game.save) { skySave = game.save; sky.clock = game.save.clock != null ? game.save.clock : DAY * 0.375; } game.save.clock = sky.clock; } // the hour is kept with the save
+  sky.update(mode === 'pause' ? 0 : dt, game.active ? game.focus.x : cx, game.active ? game.baseY : 0, game.active ? game.focus.z : cz);
   renderer.render(scene, camera);
   if (portDirty && mode === 'pause') { portDirty = false; drawPortrait(); }
   // fps + automatic quality

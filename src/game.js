@@ -203,7 +203,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function toggleLock() { if (G.lock) { G.lock = null; sfx('uiBack'); return; } const t = nearest(18, 2.6, P.ang) || nearest(18); if (t) { G.lock = t; sfx('ui'); } }
   function rest() {
     startAct('rest', 99, {}); P.hp = P.hpMax; P.mp = P.mpMax; P.st = P.stMax; P.flasks = G.save.flasks; sfx('rest'); if (!inTown(P.z)) { G.save.home = 'yard'; fx.ring(LANTERN.x, LANTERN.z, 0.5, 5, 0.9, '#ffd27a'); fx.burst(LANTERN.x + 0.6, 2.3, LANTERN.z, '#ffd27a', 30, 3, 1.4, 1, 2); }
-    resetEnemies(); questEvent('rest'); ui.persist(); ui.toast('Rested');
+    if (ui.sleep) ui.sleep(); resetEnemies(); questEvent('rest'); ui.persist(); ui.toast('Rested');
   }
 
   function updatePlayer(dt) {

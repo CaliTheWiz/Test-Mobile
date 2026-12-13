@@ -96,6 +96,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .b em{position:absolute;inset:0;font-style:normal;font-size:11px;line-height:12px;text-align:center;font-weight:800;text-shadow:0 1px 2px #000}
 #flaskInfo{font-size:12px;color:var(--dim)}
 #topr{position:absolute;right:var(--sr);top:var(--st0);display:flex;gap:8px;align-items:center}
+#sky{position:relative;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;overflow:hidden;background:#5b9fe0}#sky i{position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:50%}#sky i.sun{background:#ffe9a0;box-shadow:0 0 6px #ffd070}#sky i.moon{background:#e8ecf5;box-shadow:0 0 5px #9fb4e8}#sky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:9px;background:#3d5a36}#sky[data-w=rain]::before,#sky[data-w=snow]::before,#sky[data-w=cloud]::before,#sky[data-w=mist]::before{content:'';position:absolute;left:5px;right:5px;top:6px;height:9px;border-radius:5px;background:rgba(235,238,242,.85);z-index:1}#sky[data-w=rain]::before{background:rgba(120,130,145,.92);box-shadow:-5px 9px 0 -3px #9fc4ee,2px 11px 0 -3px #9fc4ee,8px 9px 0 -3px #9fc4ee}#sky[data-w=snow]::before{box-shadow:-5px 9px 0 -3px #fff,2px 11px 0 -3px #fff,8px 9px 0 -3px #fff}#sky[data-w=mist]::before{top:9px;height:14px;left:0;right:0;border-radius:0;background:rgba(220,226,230,.6)}
 #emb{display:flex;align-items:center;gap:6px;padding:0 12px;height:36px;border:1px solid var(--line);border-radius:18px;background:rgba(8,6,10,.7);font-weight:800;font-variant-numeric:tabular-nums}
 #emb i{width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff2b0,#ff8a1e 60%,#8a2a00);box-shadow:0 0 8px #ff8a1e}
 #pauseBtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(8,6,10,.75);display:grid;place-items:center}
@@ -215,7 +216,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <canvas id="mini" width="192" height="192"></canvas>
   <div id="stat"><div class="por"><span id="clvl">3</span></div>
     <div class="bars"><div class="b hp"><u></u><i></i><em id="hpt"></em></div><div class="b st"><i></i></div><div class="b mp"><i></i></div><div id="flaskInfo"></div></div></div>
-  <div id="topr"><div id="emb"><i></i><span id="embn">0</span></div><button id="pauseBtn" class="pe" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="1" width="4" height="16" fill="#e9d6a6"/><rect x="10" y="1" width="4" height="16" fill="#e9d6a6"/></svg></button></div>
+  <div id="topr"><div id="sky" role="img"><i></i></div><div id="emb"><i></i><span id="embn">0</span></div><button id="pauseBtn" class="pe" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="1" width="4" height="16" fill="#e9d6a6"/><rect x="10" y="1" width="4" height="16" fill="#e9d6a6"/></svg></button></div>
   <div id="fps"></div>
   <div id="world"></div>
   <div id="bossbar"><div class="bn">Boss</div><div class="bb"><u></u><i></i></div></div>

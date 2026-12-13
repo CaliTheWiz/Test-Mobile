@@ -1,6 +1,6 @@
 # Design notes
 
-Decisions are written here when they are made, then built. Newest batch first.
+Decisions are written here when they are made, then built.
 Names in the game are plain, literal placeholders (see NAMING.md); story and names are the owner's to decide.
 
 ## Batch 52 (decided 2026-12-12)
@@ -48,3 +48,23 @@ loose items; the making card and recipes; weapons as bag items; the store; tool 
 hint; the square; walking townsfolk.
 
 Left for later: named villagers do not yet go home; the mug and candle have no use; selling to the store; no quests.
+
+## Batch 53 (asked 2026-12-13): sky and weather
+
+Asked for: a skybox; day and night on 60-minute days; clouds, sun and moon; weather (rain, lightning, snow); seasons; mist and fog.
+No quests yet.
+
+Decided while building (the owner may overrule any of these):
+| Question | Decision |
+|---|---|
+| How dark is night | Blue and dim, but always bright enough to fight in. No torch is needed. |
+| Length of a season | Two days (two hours of play); a year is eight hours. |
+| Sleeping | A bed takes you to the next morning. |
+| Where the hour is shown | A small dial by the coin count; no text. |
+| Does weather change play | Not yet. It is seen and heard only. |
+
+Added beyond what was asked: stars, moon phases, cloud shadows on the ground, dawn mist, wind and rain sound, thunder,
+lamps and windows that glow at night, wet ground in rain, lying snow.
+
+Not done: wind in the grass and trees; puddles and splashes; weather that changes play (slippery ground, beasts that only
+come out at night); a calendar screen.

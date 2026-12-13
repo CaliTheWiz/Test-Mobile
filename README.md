@@ -56,3 +56,15 @@ Decisions and briefs for this batch are in `docs/DESIGN.md`.
 - **Loose items** wear a pale rim (`rimmed` in `src/game.js`).
 - **Village**: the hall and bakery face the inn and store across the well. Nine townsfolk walk between their cottage door and the lanes (`walkers` in `src/game.js`).
 - **Quests**: none added. They are designed one at a time with the owner.
+
+## Sky, weather and seasons (build 53)
+
+All in `src/sky.js` (`createSky`), which owns the world's light, fog and background.
+
+- **The day**: one hour of play (`DAY`). The hour is kept in the save (`clock`). Sleeping in a bed moves on to the next morning.
+- **The sky**: a dome whose colours follow the sun; the sun with a halo; a moon that waxes and wanes over eight days; stars; lit clouds drifting on the wind. Best seen with the camera tilted down to the horizon.
+- **Light**: the sun by day and the moon by night light the world and throw the shadows; dusk is warm, night is blue and dim. Windows and lamps glow brighter at night.
+- **Weather** (`KINDS`, chosen by season from `ODDS`): clear, cloudy, overcast, rain, storm (lightning and thunder), snow, mist. It changes every five to ten minutes and eases from one to the next. Clouds throw moving shadows on the ground. Above the snowline rain falls as snow. Dawn brings mist.
+- **Seasons**: spring, summer, autumn, winter, two days each. The land's colour and the leaves turn; snow lies in winter and after a snowfall; rain darkens the ground.
+- **Sound**: rain and wind (`weatherSound` in `src/audio.js`), thunder.
+- **HUD**: a small dial by the coin count shows the sky, the sun or moon, and the weather.

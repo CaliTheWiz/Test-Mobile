@@ -236,11 +236,11 @@ export function buildWorld(scene) {
 
   let gateOpen = 1, gateTarget = 1; // 1 visible fog
   const world = {
-    cols, gateSolid: false, flames, moon, pls, stat,
+    cols, gateSolid: false, flames, moon, hemi, pls, stat,
     setFog(on) { gateTarget = on ? 1 : 0; },
     // Day or night. The old yard is a night place; the town is in daylight.
     setDay(day) {
-      if (world.day === day) return; world.day = day; world.showYard(!day); gateG.visible = !day;
+      if (world.day === day) return; world.day = day; world.showYard(!day); gateG.visible = !day; if (world.retired) return; // the sky owns colour and light
       scene.fog.color.set(day ? '#cfe2ee' : '#0b0c17'); scene.fog.density = day ? 0.0045 : 0.015; scene.background.set(day ? '#cfe2ee' : '#0b0c17');
       hemi.color.set(day ? '#dfeeff' : '#8ea2dc'); hemi.groundColor.set(day ? '#7d8a5a' : '#3a2c22'); hemi.intensity = day ? 2.5 : 2.0;
       moon.color.set(day ? '#fff1d6' : '#a9bdf2'); moon.intensity = day ? 3.0 : 2.3; motes.visible = !day && world.q !== 'low';
@@ -254,7 +254,7 @@ export function buildWorld(scene) {
       const a = mg.attributes.position.array;
       for (let i = 0; i < MN; i++) { a[i * 3 + 1] += ms[i * 2] * dt; a[i * 3] += Math.sin(t * 0.7 + ms[i * 2 + 1]) * dt * 0.35; if (a[i * 3 + 1] > 6.5) { a[i * 3 + 1] = 0; a[i * 3] = cx + (Math.random() - .5) * 34; a[i * 3 + 2] = cz + (Math.random() - .5) * 28; } }
       mg.attributes.position.needsUpdate = true;
-      moon.position.set(cx - 9, 18, cz + 7); moon.target.position.set(cx, 0, cz);
+      if (!world.retired) { moon.position.set(cx - 9, 18, cz + 7); moon.target.position.set(cx, 0, cz); } // the sky sets the light now
     },
     // push a circle of radius r out of all colliders; returns true if it touched something
     // How high the floor is at a spot: the ground, or the top of a raised slab.

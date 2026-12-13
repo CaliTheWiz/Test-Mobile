@@ -252,7 +252,7 @@ export function buildTown(scene, cols) {
   // ---- ground: grass, with the streets worn into it
   const gg = new THREE.PlaneGeometry(170, 116, 68, 46).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
   BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + 137, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, 137); ground.receiveShadow = true; scene.add(ground); // from just outside the north fence southward; the forest's own ground takes over there
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, 137); ground.receiveShadow = true; ground.userData.land = 1; scene.add(ground); // from just outside the north fence southward; the forest's own ground takes over there
   const trees = [], RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
@@ -370,7 +370,7 @@ export function buildTown(scene, cols) {
       for (const [x0, z0, x1, z1, w] of RD) { const dx = x1 - x0, dz = z1 - z0, u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - x0 - dx * u, z - z0 - dz * u) < w / 2 + 0.7) return false; }
       for (const c of cols) { if (c.lv) continue; if (c.t === 'c' ? Math.hypot(x - c.x, z - c.z) < c.r + 0.5 : x > c.x0 - 0.4 && x < c.x1 + 0.4 && z > c.z0 - 0.4 && z < c.z1 + 0.4) return false; } return Math.hypot(x - T.x, z - T.z) > 9; };
     for (let i = 0; i < N; i++) { const x = T.x0 + (T.x1 - T.x0) * rnd(i, 21), z = T.z0 + (T.z1 - T.z0) * rnd(i, 22); if (!clear(x, z)) continue; const s = 0.6 + 0.8 * rnd(i, 23); e.set(0.2 * rnd(i, 24), i, 0.2 * rnd(i, 25)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); }
-    grass.count = gk; grass.instanceMatrix.needsUpdate = true; scene.add(grass); }
+    grass.count = gk; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass); }
   return {
     ground, baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go
@@ -476,7 +476,7 @@ export function buildRoad(scene) {
   const rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
   const gg = new THREE.PlaneGeometry(130, 70, 40, 24).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6a9446'), c2 = new THREE.Color('#57823c'), c3 = new THREE.Color('#8aa85a'), cc = new THREE.Color();
   for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i), gp.getZ(i) + 55, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.03, 55); ground.receiveShadow = true; scene.add(ground);
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.03, 55); ground.receiveShadow = true; ground.userData.land = 1; scene.add(ground);
   // the road, winding; a stream across it with a plank bridge
   const P = [[0, 85], [2.6, 76], [-3, 67], [-1.5, 57], [2, 47], [0, 36]];
   for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], len = Math.hypot(x1 - x0, z1 - z0) + 1.2, g = new THREE.PlaneGeometry(3.2, len, 3, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) * (1 + 0.1 * Math.sin(p.getZ(k) * 1.4 + i))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); put(root, lump(new THREE.CircleGeometry(1.7, 10), 0.05, 3), mat(C.dirt), x1, 0.013, z1, -Math.PI / 2); }

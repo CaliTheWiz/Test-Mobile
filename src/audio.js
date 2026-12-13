@@ -30,7 +30,15 @@ function tone(type, f0, f1, dur, peak, dest = sfxG, delay = 0, attack = 0.005) {
   const t = ctx.currentTime + delay, o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   const g = ctx.createGain(); env(g, t, attack, dur, peak); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + attack + 0.05);
 }
+// The weather's own sound: rain as a hiss of noise, wind as a low moan under it. Both run all the time at the loudness asked.
+let rainG = null, windG = null;
+export function weatherSound(rain, wind) {
+  if (!ctx) return;
+  if (!rainG) { const mk = (type, freq, q) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfxG); s.start(); return g; }; rainG = mk('highpass', 2600, 0.4); windG = mk('bandpass', 320, 0.7); }
+  rainG.gain.setTargetAtTime(0.16 * rain, ctx.currentTime, 0.6); windG.gain.setTargetAtTime(0.12 * wind, ctx.currentTime, 1.2);
+}
 const FX = {
+  thunder: () => { noise(2.6, 220, 40, 0.9, 'lowpass', 0.6); noise(0.5, 900, 120, 0.5, 'lowpass', 0.5); tone('sine', 70, 30, 1.8, 0.5); },
   swing: () => noise(0.18, 500, 2600, 0.35, 'bandpass', 1.2),
   heavy: () => { noise(0.3, 300, 1800, 0.45, 'bandpass', 1); tone('sine', 120, 60, 0.25, 0.3); },
   hit: () => { noise(0.09, 2200, 500, 0.5, 'bandpass', 0.8); tone('square', 190, 70, 0.1, 0.22); },

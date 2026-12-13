@@ -12,6 +12,7 @@ const bark = (geo, amp, n) => { const p = geo.attributes.position; for (let i = 
 // A tree: a trunk that flares into roots and leans a little, boughs, and a crown of several masses of leaf.
 // `full` is the part that goes when it is felled; the stump stays.
 // Kinds: tree, oak (broad and heavy), willow (pale, weeping), maple (red), yew (dark, in tiers).
+export const LEAVES = []; // every leaf material, with the colour it has in summer, for the seasons to turn
 const TREE_LOOK = {
   tree: { wood: '#4e3a2a', leaf: ['#3c5a34', '#48683a', '#34502e'], w: 1, h: 1, crown: 1 },
   oak: { wood: '#43342a', leaf: ['#35542c', '#2f4a28', '#40602f'], w: 1.55, h: 0.95, crown: 1.45 },
@@ -22,7 +23,7 @@ const TREE_LOOK = {
 // Many small meshes made into one for each material, so that a wood full of trees is cheap to draw.
 export function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
 export function treeModel(seed = 0, kind = 'tree') {
-  const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h;
+  const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h; for (const m of leaf) if (!m.userData.leaf) { m.userData.leaf = 1; LEAVES.push({ m, base: m.color.clone(), ever: kind === 'yew', red: kind === 'maple' }); }
   const lean = 0.06 * Math.sin(seed * 3.1);
   put(base, bark(lathe([[0.42, 0], [0.3, 0.12], [0.24, 0.35], [0.23, 0.55], [0, 0.56]], 12), 0.1, 5), wood).scale.set(K.w, 1, K.w); // the stump, with root flare
   const trunk = bark(lathe([[0.23, 0.5], [0.2, 1.2], [0.17, 2.0], [0.12, 2.7], [0.06, 3.2]], 10), 0.06, 4), tp = trunk.attributes.position; for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + lean * tp.getY(i) * tp.getY(i)); trunk.computeVertexNormals();
