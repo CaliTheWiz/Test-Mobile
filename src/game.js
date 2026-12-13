@@ -7,6 +7,7 @@ import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
 import { landY, roadX } from './land.js';
 import { buildGround } from './ground.js';
+import { buildCitadel } from './citadel.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
@@ -570,7 +571,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const nodes = G.nodes = [], fires = [];
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
-  world.retire(); const land = buildGround(scene), town = buildTown(scene, world.cols);
+  world.retire(); buildCitadel(scene); const land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
   const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };

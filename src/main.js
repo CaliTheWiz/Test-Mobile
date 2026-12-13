@@ -1,5 +1,6 @@
 // Boot, render loop, camera, menus (title, saves, settings, pause) and persistence.
 import * as THREE from 'three';
+import './atmos.js'; // the haze and the grade; must come before anything is drawn
 import { createSky, DAY } from './sky.js';
 import { hillY } from './land.js';
 import { buildWorld, LANTERN } from './world.js';
@@ -22,7 +23,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch || devicePixelRatio < 2.5, powerPreference: 'high-performance' }); }
 catch (e) { $('#loadtxt').textContent = 'This device could not start 3D graphics (WebGL). Try another browser.'; throw e; }
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.localClippingEnabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.45; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.5, 620);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.5, 900);
 $('#loadbar').style.width = '35%';
 const world = buildWorld(scene);
 const sky = createSky({ scene, camera, world }); let skySave = null; window.__sky = sky;
@@ -241,7 +242,7 @@ $('#rotate').insertAdjacentHTML('beforeend', '<button class="btn" data-act="port
 
 // ---------- loop
 const clock = new THREE.Clock(); let t = 0, fpsA = 60, fpsT = 0, lowT = 0, shake = 0, saveT = 0;
-const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+const camPos = new THREE.Vector3(), look = new THREE.Vector3(), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const pst = { t: 0, speed: 0, walk: 0 };
 function frame() {
   requestAnimationFrame(frame);
@@ -254,8 +255,8 @@ function frame() {
   if (game.active) {
     const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); // closer in when indoors cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
-    const D = Math.hypot(11.3, 7.9) * z, el = input.elev, sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
-    camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, game.baseY + D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9 + game.baseY, f.z);
+    const el = input.elev, low = ss(0.58, 0.14, el), D = Math.hypot(11.3, 7.9) * z * (1 - 0.2 * low), sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
+    camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, game.baseY + D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9 + game.baseY + 1.7 * low, f.z); // tilted low, it looks over the hero's head, so he stands in the lower part of the picture and the skyline is above him
     heroLight.position.set(f.x + 2.2 * sy, 3.4, f.z + 2.2 * cy); heroLight.intensity = world.day ? 0 : 9;
     // the camera never goes under the hills: where the land rises between it and the hero it is lifted clear, so the hero stays in sight
     if (world.retired) { let need = camPos.y; for (const t of [0.4, 0.6, 0.8, 1]) { const g = hillY(look.x + (camPos.x - look.x) * t, look.z + (camPos.z - look.z) * t) + 1.1; need = Math.max(need, look.y + (g - look.y) / t); } camPos.y = need; }
@@ -265,7 +266,7 @@ function frame() {
     previewLight.position.set(2.6 - 1.2, 2.4, 13.4 + 2.6);
     if (preview) { pst.t = t; preview.root.rotation.y = prevAng; animate(preview, pst, dt); }
   } else {
-    const a = Math.sin(t * 0.06) * 0.55; camera.position.set(Math.sin(a) * 17 + 2, 8.5, 126 + Math.cos(a) * 15); camera.lookAt(-1, 1.6, 117); cx = 0; cz = 124; world.setDay(true); // the title looks over the town
+    const a = Math.sin(t * 0.06) * 0.55; camera.position.set(Math.sin(a) * 17 + 2, 8.5, 126 + Math.cos(a) * 15); camera.lookAt(-1, 6.4, 117); cx = 0; cz = 124; world.setDay(true); // the title looks over the town to the castle on the skyline
   }
   world.update(dt, t, cx, cz); fx.update(mode === 'pause' ? 0 : dt);
   if (game.active && game.save) { if (skySave !== game.save) { skySave = game.save; sky.clock = game.save.clock != null ? game.save.clock : DAY * 0.375; } game.save.clock = sky.clock; } // the hour is kept with the save

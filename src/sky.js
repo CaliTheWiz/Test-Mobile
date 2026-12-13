@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { landY, hillY } from './land.js';
 import { LEAVES } from './stations.js';
 import { weatherSound, sfx } from './audio.js';
+import { AIR } from './atmos.js';
 
 export const DAY = 3600, SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'], SEASON_DAYS = 2, MOON_DAYS = 8;
 const col = h => new THREE.Color(h), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -17,7 +18,7 @@ const LAND = [col('#f6fff0'), col('#ffffff'), col('#ffe9b0'), col('#d6dde2')], L
 export function createSky({ scene, camera, world }) {
   const R = camera.far * 0.88, S = { clock: DAY * 0.375, w: { cloud: 0.12, rain: 0, snow: 0, fog: 0, storm: 0 }, kind: 'clear', next: 200, wind: 0.6, cover: 0, wet: 0, flash: 0 };
   // ---- the dome
-  const U = { top: { value: col('#5b9fe0') }, hor: { value: col('#cfe2ee') }, sunC: { value: col('#fff1d6') }, sunD: { value: new THREE.Vector3(0, 1, 0) } };
+  const U = { top: { value: col('#5b9fe0') }, hor: { value: col('#cfe2ee') }, sunC: { value: col('#fff1d6') }, sunD: { value: new THREE.Vector3(0, 1, 0) }, gradeP: { value: AIR.grade } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 18), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sunC; uniform vec3 sunD; varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = clamp(d.y * 1.15 + 0.03, 0.0, 1.0); vec3 c = mix(hor, top, pow(h, 0.5)); float s = max(dot(d, sunD), 0.0); c += sunC * (pow(s, 90.0) * 0.5 + pow(s, 9.0) * 0.16); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
@@ -46,8 +47,8 @@ export function createSky({ scene, camera, world }) {
   const bolt = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3)), new THREE.LineBasicMaterial({ color: '#f4f8ff', fog: false })); bolt.frustumCulled = false; bolt.visible = false; scene.add(bolt); let boltT = 0, strikeIn = 6;
   // ---- things that glow: brighter by night (windows, lamps), found once the village is built
   let glow = null; const findGlow = () => { glow = []; const seen = new Set(); scene.traverse(o => { const m = o.material; if (o.isMesh && m && m.emissive && !seen.has(m) && m.emissive.r + m.emissive.g + m.emissive.b > 0.12 && m.emissive.r > m.emissive.b) { seen.add(m); glow.push(m); } }); };
-  const dial = document.getElementById('sky'), tmp = new THREE.Color(), tmp2 = new THREE.Color(), sunDir = new THREE.Vector3(), key = new THREE.Vector3();
-  const cTopD = col('#4f96de'), cTopN = col('#060917'), cTopS = col('#3d4f96'), cHorD = col('#cfe2ee'), cHorN = col('#121830'), cHorS = col('#f0a060'), cGrey = col('#8f98a2'), cSunD = col('#fff1d6'), cSunS = col('#ffb070'), cMoon = col('#8fa6e0'), hD = col('#dfeeff'), hN = col('#7088c8'), gD = col('#7d8a5a'), gN = col('#343a4c'), white = col('#ffffff');
+  const dial = document.getElementById('sky'), tmp = new THREE.Color(), tmp2 = new THREE.Color(), sunDir = new THREE.Vector3(), key = new THREE.Vector3(), mDir = new THREE.Vector3();
+  const cTopD = col('#4f96de'), cTopN = col('#060917'), cTopS = col('#3d4f96'), cHorD = col('#c6ddef'), cHorN = col('#121830'), cHorS = col('#f0a060'), cGrey = col('#8f98a2'), cSunD = col('#ffeacb'), cSunS = col('#ffb070'), cMoon = col('#8fa6e0'), hD = col('#dfeeff'), hN = col('#7088c8'), gD = col('#7d8a5a'), gN = col('#343a4c'), white = col('#ffffff');
   let tintT = 0, dialT = 0, landC = new THREE.Color(1, 1, 1);
   const pickWeather = () => { const o = ODDS[sky.season], keys = Object.keys(o); let t = Math.random() * keys.reduce((a, k) => a + o[k], 0); for (const k of keys) if ((t -= o[k]) <= 0) return k; return 'clear'; };
   const sky = {
@@ -66,7 +67,17 @@ export function createSky({ scene, camera, world }) {
       if (S.flash > 0) { S.flash = Math.max(0, S.flash - dt * 5); top.lerp(white, S.flash * 0.5); hor.lerp(white, S.flash * 0.6); }
       U.sunD.value.copy(e > -0.1 ? sunDir : tmp.set(0, 0, 0) && sunDir.clone().negate()); U.sunC.value.copy(e > -0.1 ? cSunD : cMoon).lerp(cSunS, dusk).multiplyScalar((e > -0.1 ? 1 : 0.35) * (1 - 0.85 * W.cloud));
       scene.background.copy(hor); scene.fog.color.copy(hor); const dawnMist = Math.max(0, 1 - Math.abs(f - 0.26) / 0.07) * 0.5;
-      scene.fog.density = 0.0042 + 0.022 * Math.max(W.fog, dawnMist * (1 - W.rain)) + 0.004 * W.rain + 0.006 * W.snow + 0.0015 * (1 - dayK);
+      // the haze (atmos.js): thin and blue on a clear day, so the far hills and the castle show as paler and paler shapes;
+      // thick and close in mist, rain and snow. It lies thickest at the hero's own level and thins going up.
+      const thick = Math.max(W.fog, dawnMist * (1 - W.rain)), wet = Math.max(W.rain, W.snow);
+      scene.fog.density = 0.0046 + 0.034 * thick + 0.007 * W.rain + 0.009 * W.snow + 0.0025 * W.cloud + 0.002 * (1 - dayK);
+      AIR.start.x = 20 * (1 - 0.75 * Math.max(thick, wet * 0.6));
+      AIR.shape.x = fy - 2; AIR.shape.y = 46 - 24 * W.fog; AIR.shape.z = 0.86 + 0.1 * Math.max(thick, wet, W.cloud * 0.6, 1 - dayK);
+      { const sd = e > -0.1 ? sunDir : mDir.copy(sunDir).negate(), g = (e > -0.1 ? 0.3 + 1.1 * dusk : 0.1) * (1 - 0.85 * W.cloud) * (1 - thick * 0.5), sc = e > -0.1 ? tmp2.copy(cSunD).lerp(cSunS, Math.min(1, dusk * 1.3)) : tmp2.copy(cMoon);
+        AIR.sunDir.x = sd.x; AIR.sunDir.y = sd.y; AIR.sunDir.z = sd.z; AIR.sunCol.x = sc.r * g; AIR.sunCol.y = sc.g * g; AIR.sunCol.z = sc.b * g; }
+      AIR.lamps = ss(0.35, 0.9, 1 - dayK) * (1 - 0.85 * thick) * (1 - 0.5 * wet);
+      // the grade: warm and a little richer by day, neutral under heavy cloud, cooler by night
+      AIR.grade.x = (0.25 + 0.75 * dayK + 0.5 * dusk) * (1 - 0.55 * W.cloud); AIR.grade.y = (0.04 + 0.1 * dayK) * (1 - 0.6 * W.cloud);
       dome.position.copy(camera.position); stars.position.copy(camera.position); stars.material.opacity = (1 - dayK) * (1 - 0.85 * W.cloud); stars.rotation.y = f * 6.2832 * 0.2;
       sun.position.copy(camera.position).addScaledVector(sunDir, R * 0.93); sun.lookAt(camera.position); sun.visible = e > -0.12; sun.children.forEach((m, i) => { m.material.opacity = [1, 0.28, 0.1][i] * (1 - 0.92 * W.cloud); m.material.transparent = true; if (!i) m.material.color.copy(cSunD).lerp(cSunS, dusk); });
       moon.position.copy(camera.position).addScaledVector(sunDir, -R * 0.93); moon.lookAt(camera.position); moon.visible = e < 0.12; const ph = (S.clock / DAY / MOON_DAYS) % 1; moonDark.position.x = (ph < 0.5 ? ph * 4 - 0 : (ph - 0.5) * 4 - 2) * R * 0.0285 * (ph < 0.5 ? 1 : 1); moonDark.material.color.copy(top); moon.children.forEach(m => { if (m !== moonDark) { m.material.transparent = true; m.material.opacity = (m.material.blending === THREE.AdditiveBlending ? 0.12 : 1) * (1 - dayK * 0.6) * (1 - 0.9 * W.cloud); } });

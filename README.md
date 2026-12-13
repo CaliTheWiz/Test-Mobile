@@ -82,3 +82,10 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **The camera stays above the land** (`src/main.js`): where a hill stands between the camera and the hero, the camera is lifted clear of it.
 - **Cloud shadows** lie on the hills too and thin out at the rim of their sheet, so the sheet has no edge.
 - **Fixes**: the store and making lists scroll under a finger; standing on a bench, table or box counts as standing, so you can jump, dash and strike from it.
+
+## Haze, colour and the castle on the skyline (build 56)
+
+- **Haze** (`src/atmos.js`): far things fade into the sky's colour, thicker with distance and thinner with height, so the far hills and the castle show as paler and paler shapes, and valleys look hazy from above. It glows warm towards a low sun. Mist, rain and snow close it in. It replaces three.js's fog in every material's shader, so it costs no extra pass. `src/sky.js` sets it each frame (`AIR`).
+- **Colour grade** (also `src/atmos.js`): after the filmic curve, light is warmed, shade cooled a touch, and colour lifted a little by day.
+- **The castle** (`src/citadel.js`): a citadel on a crag behind the castle wall: curtain wall and towers, gatehouse, halls, a keep with a belfry and spire, and a watchtower. It is built once and is always there, so it stands on the skyline from the village, the road and the title screen. Lit windows glow at night and show as points of light from far off. It cannot be reached.
+- **Camera**: drag down to tilt the camera much lower than before; at the bottom it looks over the hero's shoulder to the skyline. The default view is unchanged. The far edge of what is drawn is now 900 m.

@@ -47,14 +47,15 @@ export function createInput(S) {
   };
   function restJoy() { joy.style.left = joy.style.right = 'auto'; joy.style[I.home.side] = `calc(${I.home.ov} + ${I.home.x - 65 * cs}px)`; joy.style.marginLeft = '0'; joy.style.top = 'auto'; joy.style.bottom = `calc(var(--sb) + ${I.home.y - 65 * cs}px)`; joy.style.marginTop = '0'; knob.style.transform = ''; joy.classList.remove('act'); }
   function ev(e) { e.preventDefault(); e.stopPropagation(); }
-  // ---- the camera: drag on any empty part of the screen to turn it round the hero (left and right) or tilt it (up and down)
+  // ---- the camera: drag on any empty part of the screen to turn it round the hero (left and right) or tilt it (up and down).
+  // Tilted all the way down it looks out over the hero's shoulder to the skyline.
   const ELEV = Math.atan2(11.3, 7.9); I.yaw = 0; I.elev = ELEV; I.sx = I.sy = 0;
   // A direction on the screen (right, down) as a direction on the ground, given which way the camera faces.
   I.rot = (x, y) => { const c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [x * c + y * s, -x * s + y * c]; };
   I.turn = () => { [I.mx, I.my] = I.rot(I.sx, I.sy); };
   let cid = null, cx0 = 0, cy0 = 0; const canvas = $('#c');
   canvas.addEventListener('pointerdown', e => { if (!I.enabled || cid != null) return; ev(e); cid = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; try { canvas.setPointerCapture(cid); } catch (x) { } });
-  addEventListener('pointermove', e => { if (e.pointerId !== cid) return; ev(e); I.yaw -= (e.clientX - cx0) * 0.0065; I.elev = Math.max(0.58, Math.min(1.3, I.elev + (e.clientY - cy0) * 0.0045)); cx0 = e.clientX; cy0 = e.clientY; I.turn(); }, true);
+  addEventListener('pointermove', e => { if (e.pointerId !== cid) return; ev(e); I.yaw -= (e.clientX - cx0) * 0.0065; I.elev = Math.max(0.14, Math.min(1.3, I.elev + (e.clientY - cy0) * 0.0045)); cx0 = e.clientX; cy0 = e.clientY; I.turn(); }, true);
   const cend = e => { if (e.pointerId === cid) cid = null; }; addEventListener('pointerup', cend, true); addEventListener('pointercancel', cend, true);
   // joystick
   zone.addEventListener('pointerdown', e => {

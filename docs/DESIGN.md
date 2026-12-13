@@ -86,3 +86,20 @@ come out at night); a calendar screen.
 | On top of a thing the game thinks you are in the air | "On the ground" now means on whatever is under your feet. |
 
 Rule from now on: new areas add to `hillY` and stand things on the one ground; no area brings ground of its own.
+
+## Batch 56 (asked 2026-12-13): atmosphere and a landmark
+
+Asked for: the look of a reference shot (a cycling game on a sunny road to a castle on a crag): haze that makes far things
+fade, a warm colour grade, and one landmark seen from the village.
+
+| Question | Decision |
+|---|---|
+| How far things fade | A haze that starts 20 m out, thickens with distance and thins with height: valleys are hazy, hilltops and the castle stand out as paler shapes. A clear day never hides the far hills completely; mist, rain and snow close it in. It glows warm looking towards a low sun. (`src/atmos.js`, set by `src/sky.js`) |
+| Colour | A grade after the filmic curve: warm light, slightly cool shade, a little more colour by day; neutral under heavy cloud. Costs nothing extra to draw (it is part of every material's shader, no extra pass). |
+| The landmark | The castle itself: a citadel on a crag behind the castle wall at the end of the road, always built, so it is on the skyline from the village and the title screen. Its windows are lit at night and show as points of light from afar. (`src/citadel.js`) |
+| Seeing the skyline | The camera can now tilt much lower (drag down): it ends up over the hero's shoulder with the sky above. The default camera is unchanged. |
+
+For the owner: the citadel is only a shape. What is inside it and behind the gate is still yours to decide (see batch 52),
+and its look (towers, spire, crag) can be changed.
+
+Not done: painted textures, cloth for the cape (separate items from the same list), bloom.
