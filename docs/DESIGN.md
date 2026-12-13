@@ -1,0 +1,50 @@
+# Design notes
+
+Decisions are written here when they are made, then built. Newest batch first.
+Names in the game are plain, literal placeholders (see NAMING.md); story and names are the owner's to decide.
+
+## Batch 52 (decided 2026-12-12)
+
+### Decisions
+| Question | Decision |
+|---|---|
+| Where gear comes from | All three, as in old-school RuneScape: crafted, bought at the store, and dropped by foes. |
+| What lives in the wilds | Wild beasts only (boar, bear, wolves, fox). No outlaws, monsters or undead. |
+| Bosses | None yet. Elites: bigger, tougher beasts worth farming. |
+| Quests | Designed one at a time, with the owner. Kinds: short one-offs, storylines (short and long), main quests. Anyone can give one. None are added without being chosen. |
+| Changing weapon | No button. Weapons are bag items; wield one from the bag. To be revisited. |
+| Things you can pick up | A very light outline, seen from a distance. To be judged on a phone. |
+
+### The world north of the village
+One winding road from the village's north gate to the front of the castle, in four stretches, each a square-grid area
+loaded by the chunk grid (`AREAS` in `src/game.js`):
+
+1. **Forest** - close trees of every kind, a stream. Fox, wolves, boar.
+2. **Valley** - open ground between hills, a river with a bridge, standing stones. Boar, wolves, bear.
+3. **Mountain** - the road climbs; pines, scree, snow near the top. Bear, wolves.
+4. **Castle front** - the wall and the shut gate.
+
+Each stretch has openings on its sides, blocked for now, where side areas will join. The whole grid will be filled in time.
+
+### Brief for each piece of work (what "done" means)
+- **Outline**: every item lying in the world has a pale rim visible well before the Take prompt. Does not hide the item.
+- **Fox**: comes at you, winds up, bites, backs off, repeats; never stands turned away.
+- **Beasts**: each kind has its own build (not a recoloured fox) and its own wind-up. Elites are larger, named on their bar, hit harder and drop gear.
+- **Making things**: one card, used everywhere, to choose what to make and how many. Every gathered thing and every tool has at least one use.
+- **Gear**: bow, staff and armour can be crafted, bought and dropped. Wield or wear from the bag.
+- **Store**: the shopkeeper sells goods for coin.
+- **Villagers**: every named villager has a home; other townsfolk walk the streets between their door and the lanes.
+- **Village centre**: a square round the well with buildings facing it from both sides.
+- **Polish**: a saw in the hand when sawing; a range tells you when you have nothing to cook.
+
+### Open, for the owner
+- The first quests (which, from whom).
+- What is behind the castle gate, and what the side areas are.
+- How weapon changing should finally work.
+
+### Built in batch 52, and what was left
+Built: the four stretches of wilds and the road; boar and bear and three elites; the beast fight rework; the rim on
+loose items; the making card and recipes; weapons as bag items; the store; tool uses; the saw in the hand; the range
+hint; the square; walking townsfolk.
+
+Left for later: named villagers do not yet go home; the mug and candle have no use; selling to the store; no quests.

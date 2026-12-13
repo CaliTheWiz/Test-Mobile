@@ -1,0 +1,96 @@
+// The wilds: the country between the village and the castle. Four stretches, each built when the hero comes near
+// (see the chunk grid in game.js) and thrown away when he is far off. One road runs through them all.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grassTint } from './town.js';
+import { treeModel, fuse } from './stations.js';
+import { NORTH, FOREST_END, VALLEY_END, PEAK, GATE, TOP, EDGE, ss, landY, roadX } from './land.js';
+
+export const WILDS = [
+  { id: 'forest', z0: FOREST_END, z1: NORTH + 0.5 },
+  { id: 'valley', z0: VALLEY_END, z1: FOREST_END },
+  { id: 'mountain', z0: PEAK, z1: VALLEY_END },
+  { id: 'castle', z0: GATE - 8, z1: PEAK },
+];
+const mats = {}, mat = (c, e) => mats[c + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
+const put = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+const lump = (geo, amp, f = 5) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + amp * Math.sin(x * f + y * f * 0.7) * Math.cos(z * f * 0.9 + x); p.setXYZ(i, x * w, y * w, z * w); } geo.computeVertexNormals(); return geo; };
+const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+export function buildWild(scene, A) {
+  const { id, z0, z1 } = A, L = z1 - z0, mid = (z0 + z1) / 2, cols = [], objs = [], root = new THREE.Group(), R = { cols, objs, chop: [], rocks: [], pick: [], fish: [], dens: [] };
+  const rect = (x0, x1, za, zb) => cols.push({ t: 'b', x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(za, zb), z1: Math.max(za, zb) }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r });
+  const seed = { forest: 1, valley: 2, mountain: 3, castle: 4 }[id], rise = { forest: 5, valley: 20, mountain: 30, castle: 26 }[id];
+  // ---- the ground: level (or climbing) where you walk, rising into hills at the sides
+  const gg = new THREE.PlaneGeometry(200, L, 72, Math.max(8, Math.round(L / 2.6))).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), cc = new THREE.Color(), rock = new THREE.Color('#8a857c'), snow = new THREE.Color('#eef0f2'), litter = new THREE.Color('#5a6a3a'), dry = new THREE.Color('#9aa85e');
+  for (let i = 0; i < gp.count; i++) {
+    const x = gp.getX(i), z = gp.getZ(i) + mid, ax = Math.abs(x), side = ss(EDGE - 4, EDGE + 30, ax), y = landY(x, z), bump = side * (rise + 4 * Math.sin(z * 0.11 + x * 0.05) + 3 * Math.sin(z * 0.043));
+    gp.setY(i, y + bump); grassTint(x, z, cc);
+    if (id === 'forest') { const deep = ss(NORTH, NORTH - 26, z); cc.multiplyScalar(1 - 0.3 * deep); cc.lerp(litter, 0.5 * deep * (0.6 + 0.4 * Math.sin(x * 0.4 + z * 0.3))); } // under the trees the ground is darker, with leaf litter
+    if (id === 'valley') cc.lerp(dry, 0.35 * ss(FOREST_END, FOREST_END - 30, z) * ss(VALLEY_END, VALLEY_END + 30, z));
+    const stone = Math.max(ss(2, 12, y) * (0.55 + 0.45 * Math.sin(x * 0.23 + z * 0.31) ** 2), side * (id === 'forest' ? 0.25 : 0.8)); cc.lerp(rock, stone * (0.75 + 0.25 * Math.sin(x * 0.7 + z * 0.9))); cc.lerp(snow, ss(14, 21, y + bump * 0.4) * (0.45 + 0.55 * Math.sin(x * 0.17 - z * 0.21) ** 2)); // snow lies in drifts, with rock showing between
+    gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b;
+  }
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals(); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(0, -0.012, mid); ground.receiveShadow = true; scene.add(ground); objs.push(ground);
+  rect(-EDGE - 3, -EDGE, z0, z1); rect(EDGE, EDGE + 3, z0, z1); // the hills at the sides are not to be climbed
+  // ---- the road: a ribbon of worn earth that follows roadX
+  { const zs = []; for (let z = Math.min(z1, NORTH); z > Math.max(z0, GATE + 3) - 1.6; z -= 1.6) zs.push(z); const n = zs.length, pos = new Float32Array(n * 6), idx = [];
+    zs.forEach((z, i) => { const w = 1.7 + 0.25 * Math.sin(z * 0.37), x = roadX(z), y = landY(x, z) + 0.016; pos.set([x - w, y, z, x + w, y, z], i * 6); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); });
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals(); const rd = new THREE.Mesh(rg, mat('#c9ae7e')); rd.receiveShadow = true; scene.add(rd); objs.push(rd); }
+  const offRoad = (x, z, m) => Math.abs(x - roadX(z)) > m;
+  // ---- water across the way, with a bridge where the road meets it
+  const waters = id === 'forest' ? [[28, 3.2]] : id === 'valley' ? [[-128, 7]] : [];
+  for (const [wz, ww] of waters) { const bx = roadX(wz);
+    put(root, box(2 * EDGE + 60, 0.05, ww), mat('#4f93b8', '#0c2230'), 0, 0.03, wz); for (let i = 0; i < 60; i++) { const sx = -EDGE + rnd(i, seed + 60) * 2 * EDGE, s = i % 2 ? 1 : -1; if (Math.abs(sx - bx) < 3) continue; put(root, lump(new THREE.IcosahedronGeometry(0.28 + 0.3 * rnd(i, 61), 1), 0.2), mat(i % 3 ? '#8a857c' : '#a39d92'), sx, 0.1, wz + s * (ww / 2 + 0.1 + 0.3 * rnd(i, 62))); }
+    rect(-EDGE, bx - 1.5, wz - ww / 2, wz + ww / 2); rect(bx + 1.5, EDGE, wz - ww / 2, wz + ww / 2);
+    for (let i = 0; i < Math.ceil((ww + 1.6) / 0.42); i++) put(root, box(3.0, 0.1, 0.38), mat(i % 2 ? '#8a6a42' : '#7a5c38'), bx, 0.34, wz - ww / 2 - 0.7 + i * 0.42, 0, 0.03 * Math.sin(i * 7)); for (const s of [1, -1]) { put(root, box(0.12, 0.12, ww + 1.8), mat('#5a4230'), bx + s * 1.5, 1.0, wz); put(root, box(0.2, 0.3, ww + 1.8), mat('#5a4230'), bx + s * 1.2, 0.18, wz); for (let k = 0; k < 4; k++) put(root, box(0.14, 0.9, 0.14), mat('#5a4230'), bx + s * 1.5, 0.6, wz - ww / 2 - 0.6 + k * (ww + 1.2) / 3); }
+    R.fish.push([bx + 6.5, wz + ww / 2 + 0.6]); R.fish.push([bx - 8, wz - ww / 2 - 0.6]); }
+  const wet = (z, m) => waters.some(([wz, ww]) => Math.abs(z - wz) < ww / 2 + m);
+  // ---- openings at the sides, shut for now: a track leaves the road and ends at a barrier where another area will join
+  const stubs = id === 'forest' ? [[52, 1], [-20, -1]] : id === 'valley' ? [[-95, -1], [-160, 1]] : id === 'mountain' ? [[-250, 1]] : [];
+  for (const [sz, s] of stubs) { const rx = roadX(sz), len = EDGE - s * rx, y = landY(0, sz); put(root, box(len, 0.02, 2.2), mat('#bfa676'), rx + s * len / 2, y + 0.012, sz);
+    for (let i = 0; i < 5; i++) { if (id === 'forest') put(root, new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8), mat(i % 2 ? '#5a4230' : '#4e3a2a'), s * (EDGE - 1.2 + 0.3 * (i % 2)), y + 0.3 + i * 0.5 - (i > 2 ? 0.9 : 0), sz + (i > 2 ? 0.3 : 0), Math.PI / 2, 0.2 * Math.sin(i * 3)); else put(root, lump(new THREE.IcosahedronGeometry(0.9 + 0.4 * rnd(i, 70), 1), 0.2), mat(i % 2 ? '#8a857c' : '#7a756c'), s * (EDGE - 1 + 0.5 * rnd(i, 71)), y + 0.6 + (i % 2) * 0.8, sz - 2 + i); } }
+  // ---- what grows
+  const N = { forest: 340, valley: 34, mountain: 46, castle: 6 }[id], kinds = { forest: ['tree', 'tree', 'oak', 'tree', 'oak', 'maple', 'tree', 'willow', 'oak', 'yew'], valley: ['oak', 'maple', 'tree', 'maple', 'willow'], mountain: ['yew', 'yew', 'tree', 'yew'], castle: ['oak'] }[id];
+  for (let i = 0; i < N; i++) { const x = (rnd(i, seed) * 2 - 1) * (EDGE - 2.5), z = z0 + 2 + rnd(i, seed + 9) * (L - 4); if (!offRoad(x, z, 3.4) || wet(z, 1.5) || stubs.some(([sz]) => Math.abs(z - sz) < 2.2) || (id === 'forest' && z > NORTH - 6)) continue;
+    const near = waters.some(([wz]) => Math.abs(z - wz) < 7); R.chop.push([x, z, near ? 'willow' : landY(x, z) > 17 ? 'yew' : kinds[i % kinds.length], 0.95 + 0.5 * rnd(i, seed + 3)]); }
+  const free = (x, z, m) => offRoad(x, z, m) && !wet(z, 1) && !R.chop.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.6);
+  // the woods beyond the edge, which cannot be reached: one drawn piece
+  { const far = new THREE.Group(), M = { forest: 110, valley: 30, mountain: 44, castle: 10 }[id]; for (let i = 0; i < M; i++) { const s = i % 2 ? 1 : -1, x = s * (EDGE + 3 + rnd(i, seed + 20) * 24), z = z0 + rnd(i, seed + 21) * L, t = treeModel(i * 1.3 + seed, id === 'mountain' ? 'yew' : kinds[i % kinds.length]).g, gy = landY(x, z) + ss(EDGE - 4, EDGE + 30, Math.abs(x)) * rise; t.position.set(x, gy - 0.3, z); t.scale.setScalar(1.2 + 0.7 * rnd(i, seed + 22)); far.add(t); } const f = fuse(far); scene.add(f); objs.push(f); }
+  // long grass, flowers of the field, and stones
+  { const G = { forest: 900, valley: 2200, mountain: 500, castle: 150 }[id], tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat(id === 'forest' ? '#6a9446' : '#84a655'), G), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let k = 0;
+    for (let i = 0; i < G; i++) { const x = (rnd(i, seed + 30) * 2 - 1) * (EDGE + 6), z = z0 + rnd(i, seed + 31) * L, y = landY(x, z); if (!offRoad(x, z, 2.3) || wet(z, 0.4) || y > 13 || Math.abs(x) > EDGE) continue; const s = 0.6 + 0.9 * rnd(i, seed + 32); e.set(0.2 * rnd(i, 33), i, 0.2 * rnd(i, 34)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(k++, m4); }
+    grass.count = k; grass.instanceMatrix.needsUpdate = true; scene.add(grass); objs.push(grass); }
+  { const S = { forest: 40, valley: 70, mountain: 130, castle: 30 }[id]; for (let i = 0; i < S; i++) { const x = (rnd(i, seed + 40) * 2 - 1) * (EDGE + 14), z = z0 + rnd(i, seed + 41) * L, big = rnd(i, seed + 42) > 0.8 && Math.abs(x) < EDGE - 3; if (!free(x, z, big ? 4 : 2.4)) continue; const r = big ? 1 + rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43), gy = landY(x, z) + ss(EDGE - 4, EDGE + 30, Math.abs(x)) * rise; put(root, lump(new THREE.IcosahedronGeometry(r, 1), 0.22, 2 + 3 / r), mat(i % 3 ? '#8a857c' : i % 2 ? '#7a756c' : '#9a958b'), x, gy + r * 0.25, z, 0, i).scale.y = 0.7; if (big) circle(x, z, r * 0.9); } }
+  // ---- what each stretch has of its own
+  const den = (type, z, off, elite) => { const x = Math.max(-EDGE + 6, Math.min(EDGE - 6, roadX(z) + off)); R.dens.push([type, x, z, elite]); };
+  const herb = (z, off, kind) => { const x = Math.max(-EDGE + 4, Math.min(EDGE - 4, roadX(z) + off)); if (free(x, z, 2.5)) R.pick.push([x, z, kind]); };
+  if (id === 'forest') {
+    for (const [z, o] of [[70, 9], [44, -12]]) den('fox', z, o); for (const [z, o] of [[10, 16], [6, 19], [-34, -15], [-38, -18]]) den('wolf', z, o); for (const [z, o] of [[58, -22], [-8, 24], [-50, 14]]) den('boar', z, o); den('boar', -22, -34, 'Great boar');
+    for (let i = 0; i < 16; i++) herb(76 - i * 8.6, (i % 2 ? 1 : -1) * (6 + 14 * rnd(i, 81)), i % 3 ? 'berries' : 'herb');
+    for (const [z, o] of [[18, -9], [-44, 8]]) { const x = roadX(z) + o; put(root, new THREE.CylinderGeometry(0.34, 0.4, 0.5, 9), mat('#5a4230'), x, 0.25, z); put(root, new THREE.CylinderGeometry(0.3, 0.3, 3.4, 8), mat('#4e3a2a'), x + 2.1, 0.3, z + 0.4, Math.PI / 2, 0, 0.5); circle(x, z, 0.4); } // a felled trunk and its stump
+  }
+  if (id === 'valley') {
+    for (const [z, o] of [[-78, 18], [-82, 21], [-150, -16]]) den('boar', z, o); for (const [z, o] of [[-104, -20], [-108, -23], [-112, -19]]) den('wolf', z, o); den('wolf', -110, -27, 'Great wolf'); for (const [z, o] of [[-142, 26], [-176, -22]]) den('bear', z, o);
+    for (let i = 0; i < 12; i++) herb(-66 - i * 10, (i % 2 ? 1 : -1) * (7 + 20 * rnd(i, 82)), i % 2 ? 'herb' : 'berries');
+    { const cx = Math.min(EDGE - 12, roadX(-98) + 30), cz = -98; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, h = 2.6 + 0.9 * rnd(i, 83); put(root, lump(new THREE.BoxGeometry(0.9, h, 0.55, 3, 6, 2), 0.05, 3), mat(i % 2 ? '#8a857c' : '#9a958b'), cx + Math.cos(a) * 5, h / 2 - 0.1, cz + Math.sin(a) * 5, 0.06 * Math.sin(i * 5), -a, 0.05 * Math.cos(i * 3)); circle(cx + Math.cos(a) * 5, cz + Math.sin(a) * 5, 0.5); } put(root, lump(new THREE.BoxGeometry(2.4, 0.5, 1.2, 4, 2, 3), 0.05, 3), mat('#9a958b'), cx, 0.25, cz); circle(cx, cz, 1.0); } // standing stones
+    for (let i = 0; i < 5; i++) R.rocks.push([Math.max(-EDGE + 5, roadX(-170) - 30 + i * 2.6), -170 + (i % 2) * 2.4]);
+  }
+  if (id === 'mountain') {
+    for (const [z, o] of [[-214, -18], [-262, 20], [-300, -16]]) den('bear', z, o); for (const [z, o] of [[-236, 17], [-240, 20], [-282, -19]]) den('wolf', z, o); den('bear', -306, 22, 'Great bear');
+    for (let i = 0; i < 9; i++) R.rocks.push([Math.max(-EDGE + 5, Math.min(EDGE - 5, roadX(-200 - i * 13) + (i % 2 ? 9 : -10))), -200 - i * 13]);
+    for (let i = 0; i < 6; i++) herb(-200 - i * 18, (i % 2 ? -1 : 1) * 12, 'herb');
+    { const z = -312, x = roadX(z) + 6, y = landY(x, z); for (let i = 0; i < 9; i++) put(root, lump(new THREE.IcosahedronGeometry(0.5 - i * 0.04, 1), 0.2, 6), mat(i % 2 ? '#8a857c' : '#a39d92'), x + 0.15 * Math.sin(i * 4), y + 0.25 + i * 0.36, z + 0.15 * Math.cos(i * 3)).scale.y = 0.6; circle(x, z, 0.6); } // a cairn at the top of the pass
+  }
+  if (id === 'castle') { // the front of the castle: the wall, two towers and the shut gate
+    const y = TOP, wz = GATE, S1 = mat('#8f8a80'), S2 = mat('#7d786f'), S3 = mat('#a39d92');
+    for (const s of [1, -1]) { put(root, lump(new THREE.BoxGeometry(90, 11, 3.4, 30, 5, 2), 0.004, 2), S1, s * 48.5, y + 5.5, wz); for (let i = 0; i < 26; i++) put(root, box(1.6, 1.3, 3.6), S2, s * (5 + i * 3.4), y + 11.6, wz); for (let i = 0; i < 9; i++) put(root, box(89, 0.06, 3.46), S2, s * 48.5, y + 1.1 + i * 1.15, wz);
+      const tw = new THREE.Group(); tw.position.set(s * 6.2, y, wz + 1); put(tw, lump(new THREE.CylinderGeometry(3.3, 3.7, 16, 16, 6), 0.008, 3), S1, 0, 8, 0); put(tw, new THREE.CylinderGeometry(3.9, 3.3, 1.2, 16), S2, 0, 16.4, 0); for (let i = 0; i < 10; i++) put(tw, box(1.2, 1.3, 0.8), S3, Math.cos(i / 10 * 6.283) * 3.6, 17.6, Math.sin(i / 10 * 6.283) * 3.6, 0, -i / 10 * 6.283 + Math.PI / 2); put(tw, new THREE.ConeGeometry(4.3, 5.5, 16), mat('#525863'), 0, 20.8, 0); for (let i = 0; i < 3; i++) put(tw, box(0.3, 1.3, 0.2), mat('#1b1814'), Math.sin(i - 1) * 3.4, 6 + i * 3.4, Math.cos(i - 1) * 3.5, 0, i - 1); root.add(tw); circle(s * 6.2, wz + 1, 3.8); }
+    put(root, box(8.6, 4, 3.4), S1, 0, y + 9, wz); put(root, new THREE.CylinderGeometry(3.1, 3.1, 3.5, 20, 1, false, 0, Math.PI), S2, 0, y + 7, wz, Math.PI / 2, Math.PI / 2); put(root, box(6.0, 7.2, 0.5), mat('#3a2a1c'), 0, y + 3.6, wz + 0.9); for (let i = 0; i < 7; i++) put(root, box(0.14, 7.2, 0.6), mat('#2a2c30'), -2.7 + i * 0.9, y + 3.6, wz + 1.0); for (let i = 0; i < 5; i++) put(root, box(6.0, 0.14, 0.62), mat('#2a2c30'), 0, y + 0.9 + i * 1.4, wz + 1.0);
+    rect(-EDGE - 40, EDGE + 40, wz - 2, wz + 2.4);
+    put(root, new THREE.CylinderGeometry(15, 15, 0.05, 40), mat('#b9ad98'), 0, y + 0.02, wz + 17); for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const bx = s * 9.5, bz = wz + 8 + i * 8; put(root, new THREE.CylinderGeometry(0.09, 0.12, 4.2, 8), mat('#2a2c30'), bx, y + 2.1, bz); put(root, box(0.5, 0.6, 0.5), mat('#ffd98a', '#c98a2a'), bx, y + 4.3, bz); put(root, new THREE.ConeGeometry(0.5, 0.4, 4), mat('#2a2c30'), bx, y + 4.8, bz, 0, Math.PI / 4); circle(bx, bz, 0.2); } // a paved court and its lamps
+  }
+  root.updateMatrixWorld(true); const baked = fuse(root); baked.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); scene.add(baked); objs.push(baked);
+  return R;
+}

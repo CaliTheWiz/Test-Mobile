@@ -555,6 +555,7 @@ export function buildHumanoid(o) {
     mesh(hat, box(0.026, 0.1, 0.1), M.metal, 0, -0.045, 0.43); mesh(hat, box(0.012, 0.19, 0.08), M.blade, 0, -0.13, 0.43); mesh(hat, cyl(0.022, 0.022, 0.07, 6), M.dleather, 0, 0, -0.04).rotation.x = Math.PI / 2;
     const pk = W.pickaxe = grp(J.handR, 0, -0.07, 0); mesh(pk, cyl(0.018, 0.022, 0.72, 6), M.wood, 0, 0, 0.27).rotation.x = Math.PI / 2;
     mesh(pk, box(0.05, 0.07, 0.06), M.dmetal, 0, 0, 0.6); for (const s of [1, -1]) { const t = mesh(pk, cyl(0.004, 0.026, 0.3, 5), M.dmetal, 0, s * 0.17, 0.585); t.rotation.x = s > 0 ? -0.18 : Math.PI + 0.18; }
+    { const sw2 = W.saw = grp(J.handR, 0, -0.07, 0), bl = new THREE.Shape(); bl.moveTo(0, 0.05); bl.lineTo(0.46, 0.075); bl.lineTo(0.46, 0.1); bl.lineTo(0, 0.15); bl.closePath(); const b2 = mesh(sw2, new THREE.ExtrudeGeometry(bl, { depth: 0.006, bevelEnabled: false }), M.metal, -0.003, -0.1, 0.06); b2.rotation.y = -Math.PI / 2; for (let i = 0; i < 12; i++) { const t = mesh(sw2, cone(0.012, 0.022, 3), M.metal, 0, -0.05 + i * 0.002, 0.09 + i * 0.036, false); t.rotation.x = Math.PI; } mesh(sw2, box(0.03, 0.13, 0.1), M.wood, 0, 0, 0.02); sw2.visible = false; } // a hand saw, for mending
     const ham = W.hammer = grp(J.handR, 0, -0.07, 0); mesh(ham, cyl(0.016, 0.019, 0.42, 6), M.wood, 0, 0, 0.14).rotation.x = Math.PI / 2; mesh(ham, box(0.07, 0.16, 0.075), M.dmetal, 0, 0, 0.34);
     const rod = W.rod = grp(J.handR, 0, -0.07, 0); mesh(rod, cyl(0.006, 0.014, 1.9, 5), M.wood, 0, 0.12, 0.85).rotation.x = Math.PI / 2 - 0.13;
     mesh(rod, cyl(0.0025, 0.0025, 1.5, 3), M.trim, 0, -0.5, 1.8, false); mesh(rod, sph(0.022, 6, 4), M.trim, 0, -1.25, 1.8, false);
@@ -569,6 +570,7 @@ export function setWeapon(ch, w) {
   ch.weapon = w; const W = ch.W;
   if (W.sword) W.sword.visible = w === 'sword'; if (W.shield) W.shield.visible = false; // no shield for now
   if (W.hammer) W.hammer.visible = w === 'hammer';
+  if (W.saw) W.saw.visible = w === 'saw';
   if (W.bow) W.bow.visible = w === 'bow'; if (W.staff) W.staff.visible = w === 'magic';
   for (const k of ['hatchet', 'pickaxe', 'rod']) if (W[k]) W[k].visible = w === k;
 }

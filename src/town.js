@@ -6,7 +6,7 @@ import { treeModel, tableModel, shelfModel } from './stations.js';
 
 export const TOWN = { x: 0, z: 120, x0: -62, x1: 62, z0: 84, z1: 172 };
 export const TOWN_SPAWN = { x: -1.6, z: 149.5 };
-export const inTown = z => z > 25; // everything north of the old test yard
+export const inTown = z => true; // the old test yard is retired: the whole world is day country now
 
 const mats = {};
 const mat = (c, e) => mats[c + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
@@ -250,9 +250,9 @@ export function buildTown(scene, cols) {
   const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root); // instanced crops are added beside root
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
   // ---- ground: grass, with the streets worn into it
-  const gg = new THREE.PlaneGeometry(170, 150, 68, 60).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
-  BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + T.z, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, T.z); ground.receiveShadow = true; scene.add(ground);
+  const gg = new THREE.PlaneGeometry(170, 116, 68, 46).rotateX(-Math.PI / 2), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3), c1 = new THREE.Color('#6f9a4a'), c2 = new THREE.Color('#5d8a40'), c3 = new THREE.Color('#84a655'), cc = new THREE.Color();
+  BARE.length = 0; for (let i = 0; i < gp.count; i++) { grassTint(gp.getX(i) + T.x, gp.getZ(i) + 137, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; }
+  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.position.set(T.x, -0.01, 137); ground.receiveShadow = true; scene.add(ground); // from just outside the north fence southward; the forest's own ground takes over there
   const trees = [], RD = []; const road = (x0, z0, x1, z1, w) => { RD.push([x0, z0, x1, z1, w]); const len = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, len, 4, Math.ceil(len / 1.5)).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + 0.08 * Math.sin(p.getZ(i) * 1.3 + x0 + z0))); put(root, g, mat(C.dirt), (x0 + x1) / 2, 0.012, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0), 0); };
   // Streets: the main road north to south, and three lanes across it. Every door has a path straight to its lane.
   const NORTH = 102, HIGH = 120, SOUTH = 138;
@@ -299,7 +299,7 @@ export function buildTown(scene, cols) {
     B.floors[0] = own(g0);
   };
   // the high street, north side
-  build('hall', { x: -24, z: 113, w: 7, d: 5.6, h: 2.8, upper: 2.3, roof: C.slate, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1, shutter: '#5a5f7a' }, HIGH, 'hall', 'study');
+  build('hall', { x: -8, z: 126.9, rot: 2, w: 7, d: 5.6, h: 2.8, upper: 2.3, roof: C.slate, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1, shutter: '#5a5f7a', path: 2.5 }, 0, 'hall', 'study'); // on the south side of the square, facing the inn across the well
   build('inn', { x: -9.5, z: 112.5, w: 9, d: 6.4, h: 2.7, upper: 2.4, roof: C.tile, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u']], chimney: -1 }, HIGH, 'inn', 'innup', true, sh => { sign(sh, -6.0, 3.4, 115.75, mugIcon); put(sh, box(4.6, 0.12, 1.7), mat(C.tile), -11.6, 2.62, 116.7, 0.16); });
   put(root, box(4.4, 0.14, 1.5), mat(C.wood2), -11.6, 0.3, 116.6); for (const s of [-2.05, 2.05]) put(root, box(0.14, 2.3, 0.14), mat(C.timber), -11.6 + s, 1.45, 117.2); rect(-13.8, -9.4, 115.9, 117.3); // its porch
   build('store', { x: 9.5, z: 113, w: 7, d: 5.6, roof: C.slate, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1, shutter: '#7a4a3a' }, HIGH, 'store', null, true, sh => sign(sh, 6.2, 3.0, 115.85, sackIcon));
@@ -321,7 +321,7 @@ export function buildTown(scene, cols) {
   const SH = ['#4d6b52', '#5a5f7a', '#7a4a3a'], RF = [C.thatch, C.tile, C.slate]; let hn = 8;
   const home = (x, z, rot, door = 1, path = 0.7) => build('cottage' + hn, { x, z, rot, w: 5.6, d: 4.6, h: 2.4, roof: RF[hn % 3], rise: 1.6, door, wins: [[-door * 1.1]], chimney: door > 0 ? -1 : 1, shutter: SH[hn++ % 3], path }, 0, 'home');
   for (const x of [-36, -27, -8, 8, 24]) home(x, 106.2, 2, x > 0 ? 1 : -1);
-  home(-36, 125.7, 2, 1, 1.9); build('bakery', { x: -26, z: 125.9, rot: 2, w: 6.4, d: 5.0, roof: C.tile, rise: 1.7, door: 1.2, wins: [[-1.4]], chimney: 1, shutter: '#7a4a3a', path: 1.9 }, 0, 'bakery'); home(24, 125.7, 2, 1, 1.9); home(34, 125.7, 2, -1, 1.9);
+  home(-36, 125.7, 2, 1, 1.9); build('bakery', { x: 5.6, z: 126.9, rot: 2, w: 6.4, d: 5.0, roof: C.tile, rise: 1.7, door: -1.2, wins: [[1.4]], chimney: 1, shutter: '#7a4a3a', path: 2.8 }, 0, 'bakery'); home(-26, 125.7, 2, -1, 1.9); home(-24, 113.4, 0, 1, 2.6); home(24, 125.7, 2, 1, 1.9); home(34, 125.7, 2, -1, 1.9);
   for (const z of [107.5, 114.6, 126, 132.8]) home(-56.1, z, 1, z < 120 ? 1 : -1);
   for (const z of [126, 132.8]) { home(-47.9, z, 3); home(47.9, z, 1); }
   build('chapel', { x: 56.7, z: 109, rot: 3, w: 6.6, d: 6.4, h: 3.2, roof: C.slate, rise: 2.6, wall: '#c9c2b2', door: 0, wins: [[-2.2], [2.2], [0, 'e'], [0, 'w']], chimney: 0, shutter: '#5a5f7a', path: 0.7, local: true }, 0, 'chapel', null, false, P => { put(P.top, box(1.0, 2.2, 1.0), mat('#c9c2b2'), 0, 0.45 + 3.2 + 2.6 + 0.6, 2.0); put(P.top, new THREE.ConeGeometry(0.9, 1.5, 4), mat(C.slate), 0, 0.45 + 3.2 + 2.6 + 2.4, 2.0, 0, Math.PI / 4, 0); put(P.top, lathe([[0, 0], [0.22, 0.02], [0.26, 0.2], [0.14, 0.42], [0.05, 0.46]], 10), mat('#b08d3c'), 0, 0.45 + 3.2 + 2.6 + 0.2, 2.0); });
@@ -334,12 +334,12 @@ export function buildTown(scene, cols) {
   for (const [lx, lz] of [[-50.4, 121.9], [50.4, 118.1], [-50.4, 104], [50.4, 104], [-50.4, 136.2], [50.4, 136.2], [2.6, 160], [-2.6, 168]]) { lamp(root, lx, lz); circle(lx, lz, 0.15); }
   // ---- the square and the streets
   well(root); circle(T.x, T.z, 1.15); noticeBoard(root, -3.6, 116.9, 0.5); circle(-3.6, 116.9, 0.7);
-  stall(root, -5.2, 124.6, C.cloth, ['#d8483c', '#e8a040', '#7fae3a']); rect(-6.5, -3.9, 124.0, 125.2); stall(root, 5.2, 124.6, '#3f6f8a', ['#e8d9a8', '#b98a5a', '#ece4d2']); rect(3.9, 6.5, 124.0, 125.2);
+  stall(root, -15.6, 123.4, C.cloth, ['#d8483c', '#e8a040', '#7fae3a']); rect(-16.9, -14.3, 122.8, 124.0); stall(root, 15.6, 123.4, '#3f6f8a', ['#e8d9a8', '#b98a5a', '#ece4d2']); rect(14.3, 16.9, 122.8, 124.0); // the market stalls stand at the two ends of the square
   bench(root, -3.6, 121.9, Math.PI); bench(root, 3.6, 121.9, Math.PI); bench(root, -16.5, 117.6); bench(root, 16.4, 117.6); bench(root, -2.6, 135.6, Math.PI / 2); for (const [bx, bz] of [[-3.6, 121.9], [3.6, 121.9], [-16.5, 117.6], [16.4, 117.6]]) rect(bx - 0.75, bx + 0.75, bz - 0.3, bz + 0.3);
   for (const [lx, lz] of [[-2.6, 117.6], [2.6, 122.4], [-18, 121.9], [18, 118.1], [-33, 118.1], [33, 121.9], [-2.6, 104], [2.6, 100.2], [-24, 103.8], [15, 103.8], [34, 103.8], [-2.6, 139.8], [2.6, 136.2], [-27, 136.2], [23, 136.2], [39, 139.8], [2.6, 147]]) { lamp(root, lx, lz); circle(lx, lz, 0.15); }
-  for (const [fx, fz, fw] of [[-26, 116.3, 1.6], [-22, 116.3, 1.6], [11.6, 116.2, 1.4], [-35.6, 135.0, 1.2], [-8, 135.0, 1.2], [31.6, 135.0, 1.2], [-31.6, 98.4, 1.2], [-15.4, 98.4, 1.2], [9.6, 98.4, 1.2], [19, 98.4, 1.6]]) flowers(root, fx, fz, fw);
+  for (const [fx, fz, fw] of [[-26, 116.3, 1.6], [-20.4, 116.3, 1.6], [11.6, 116.2, 1.4], [-35.6, 135.0, 1.2], [-8, 135.0, 1.2], [31.6, 135.0, 1.2], [-31.6, 98.4, 1.2], [-15.4, 98.4, 1.2], [9.6, 98.4, 1.2], [19, 98.4, 1.6]]) flowers(root, fx, fz, fw);
   woodpile(root, -28.6, 110.6, 0.2); woodpile(root, 17.6, 110.8, Math.PI / 2); woodpile(root, -37.6, 131.6, Math.PI / 2); woodpile(root, 26.4, 131.4, Math.PI / 2); woodpile(root, -12.4, 95.2, Math.PI / 2); for (const [wx, wz] of [[-28.6, 110.6], [17.6, 110.8], [-37.6, 131.6], [26.4, 131.4], [-12.4, 95.2]]) circle(wx, wz, 0.6);
-  washing(root, -31, 127.5, 0.2); washing(root, 16, 107.2, 0.15); cart(root, 4.6, 128.6, 1.1); circle(4.6, 128.6, 0.9); cart(root, -42, 122.8, -0.5); circle(-42, 122.8, 0.9);
+  washing(root, -31, 127.5, 0.2); washing(root, 16, 107.2, 0.15); cart(root, 12.2, 124.8, 1.1); circle(12.2, 124.8, 0.9); cart(root, -42, 122.8, -0.5); circle(-42, 122.8, 0.9);
   barrel(root, -4.6, 109.6); barrel(root, -20.2, 110.4, 0.9); crate(root, 24.6, 117.0, 0.6, 0.3); crate(root, -27.4, 135.2, 0.6, 0.5); barrel(root, 33.4, 134.9, 0.9); for (const [bx, bz] of [[-4.6, 109.6], [-20.2, 110.4], [24.6, 117.0], [-27.4, 135.2], [33.4, 134.9]]) circle(bx, bz, 0.4);
   carriage(root, 1.9, 152.4); rect(0.9, 2.9, 148.1, 154.0);
   signpost(root, 2.3, 87.6, 0.3); circle(2.3, 87.6, 0.3);
@@ -361,7 +361,7 @@ export function buildTown(scene, cols) {
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1);
   rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); // the south road goes on, but not yet; the north road leads out
   for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; trees.push([x, z, i % 5 === 2 ? 'oak' : 'tree', 1.1 + 0.3 * Math.sin(i * 2.1)]); }
-  for (const [tx, tz, i] of [[-11, 126, 4], [43, 146, 5], [43, 118, 8], [-44, 146, 2], [12, 126, 6]]) trees.push([tx, tz, i % 2 ? 'oak' : 'tree', 1.1]);
+  for (const [tx, tz, i] of [[43, 146, 5], [43, 118, 8], [-44, 146, 2], [-18.5, 127, 6], [18.5, 127.5, 4]]) trees.push([tx, tz, i % 2 ? 'oak' : 'tree', 1.1]);
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
@@ -434,20 +434,25 @@ export function chestModel() {
   return { g, lid };
 }
 // The fox: a lean body, a long brush of a tail, legs that bend at the knee. Every part is a joint the game can pose.
+// The four-legged beast all the wild ones are built on. With nothing given it is a fox. o: coat, belly, scale, and the
+// build: bulk (girth), len (length), lw (leg thickness), snout ('boar' or 'bear'), ears ('round'), tail ('stub'), hump, mane.
 export function foxModel(o = {}) {
-  const coat = new THREE.MeshLambertMaterial({ color: o.coat || '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: o.belly || '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), mats = [coat, white, dark];
+  const coat = new THREE.MeshLambertMaterial({ color: o.coat || '#c4622d' }), white = new THREE.MeshLambertMaterial({ color: o.belly || '#efe8da' }), dark = new THREE.MeshLambertMaterial({ color: '#2b211c' }), ivory = new THREE.MeshLambertMaterial({ color: '#e8dfc8' }), mats = [coat, white, dark, ivory];
+  const B = o.bulk || 1, LN = o.len || 1, LW = o.lw || 1, sph = (r, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b);
   const root = new THREE.Group(), body = grp(root, 0, 0.5, 0), J = { body };
-  put(body, lump(new THREE.SphereGeometry(0.2, 14, 10), 0.03, 6), coat, 0, 0, 0).scale.set(1, 0.95, 2.1);
-  put(body, new THREE.SphereGeometry(0.17, 12, 8), white, 0, -0.05, -0.28).scale.set(0.95, 1, 1.05); // chest
-  const neck = grp(body, 0, 0.06, -0.38); put(neck, cyl(0.1, 0.14, 0.26, 8), coat, 0, 0.1, -0.06, -0.7);
-  const head = J.head = grp(neck, 0, 0.2, -0.13); put(head, new THREE.SphereGeometry(0.13, 12, 9), coat, 0, 0, 0).scale.set(1.05, 0.9, 1);
-  for (const s of [1, -1]) put(head, new THREE.SphereGeometry(0.07, 8, 6), white, s * 0.07, -0.05, -0.04).scale.set(0.8, 0.8, 1.2); // cheeks
-  put(head, new THREE.ConeGeometry(0.07, 0.24, 8).rotateX(-Math.PI / 2), coat, 0, -0.02, -0.2).scale.y = 0.75;
-  put(head, new THREE.SphereGeometry(0.022, 6, 5), dark, 0, 0, -0.32);
-  const jaw = J.jaw = grp(head, 0, -0.05, -0.05); put(jaw, new THREE.ConeGeometry(0.05, 0.22, 6).rotateX(-Math.PI / 2), white, 0, -0.01, -0.14).scale.y = 0.5;
-  for (const s of [1, -1]) { const ear = J['ear' + (s > 0 ? 'R' : 'L')] = grp(head, s * 0.075, 0.08, 0.02); put(ear, new THREE.ConeGeometry(0.055, 0.17, 4), coat, 0, 0.08, 0).scale.z = 0.45; put(ear, new THREE.ConeGeometry(0.03, 0.08, 4), dark, 0, 0.14, 0.004).scale.z = 0.45; put(head, new THREE.SphereGeometry(0.018, 6, 5), dark, s * 0.06, 0.035, -0.1); }
-  J.legs = [[0.1, -0.3, 1], [-0.1, -0.3, 1], [0.1, 0.3, 0], [-0.1, 0.3, 0]].map(([x, z, front]) => { const hip = grp(body, x, front ? -0.08 : 0, z); put(hip, cyl(0.055, 0.04, 0.24, 6), coat, 0, -0.12, 0); const knee = grp(hip, 0, -0.24, 0); put(knee, cyl(0.032, 0.026, 0.22, 6), dark, 0, -0.11, 0); put(knee, new THREE.SphereGeometry(0.035, 6, 4), dark, 0, -0.22, -0.02).scale.set(1, 0.6, 1.4); return { hip, knee, front }; });
-  J.tail = []; let parent = grp(body, 0, 0.06, 0.4); for (let i = 0; i < 4; i++) { const seg = grp(parent, 0, 0, i ? 0.15 : 0); put(seg, new THREE.SphereGeometry(0.1 - (i === 3 ? 0.03 : 0) + (i === 1 || i === 2 ? 0.02 : 0), 8, 6), i === 3 ? white : coat, 0, 0, 0.08).scale.set(0.95, 0.95, 1.5); J.tail.push(seg); parent = seg; }
+  put(body, lump(sph(0.2, 14, 10), 0.03, 6), coat, 0, 0, 0).scale.set(B, 0.95 * B, 2.1 * LN);
+  put(body, sph(0.17, 12, 8), white, 0, -0.05 * B, -0.28 * LN).scale.set(0.95 * B, B, 1.05); // chest
+  if (o.hump) put(body, lump(sph(0.2, 10, 8), 0.05, 7), coat, 0, 0.09 * B, -0.2 * LN).scale.set(0.92 * B, 0.85 * B, 1.0); // heavy shoulders
+  if (o.mane) for (let i = 0; i < 9; i++) put(body, new THREE.ConeGeometry(0.035, 0.14 - 0.008 * i, 4), dark, 0, 0.2 * B + 0.05 - 0.006 * i, (-0.36 + i * 0.085) * LN, -0.5); // a crest of bristles down the back
+  const neck = grp(body, 0, 0.06, -0.38 * LN); put(neck, cyl(0.1 * B, 0.14 * B, 0.26, 8), coat, 0, 0.1, -0.06, -0.7);
+  const hs = o.snout ? 1.15 * Math.sqrt(B) : 1, head = J.head = grp(neck, 0, 0.2, -0.13); head.scale.setScalar(hs); put(head, sph(0.13), coat, 0, 0, 0).scale.set(1.05, 0.9, 1);
+  if (o.snout === 'boar') { put(head, cyl(0.062, 0.095, 0.27, 9), coat, 0, -0.035, -0.2, Math.PI / 2); put(head, cyl(0.066, 0.066, 0.02, 9), dark, 0, -0.035, -0.34, Math.PI / 2); for (const s of [1, -1]) { put(head, new THREE.ConeGeometry(0.02, 0.15, 6), ivory, s * 0.085, -0.03, -0.25, -0.35, 0, s * 0.55); put(head, sph(0.05, 8, 6), coat, s * 0.07, -0.07, -0.16).scale.set(0.8, 0.7, 1.3); } } // a long blunt snout, tusks curling up from the jowls
+  else if (o.snout === 'bear') { put(head, sph(0.085), white, 0, -0.035, -0.13).scale.set(1.05, 0.82, 1.35); put(head, sph(0.03, 7, 6), dark, 0, -0.01, -0.245); put(head, sph(0.14), coat, 0, 0.02, 0.05).scale.set(1.15, 1, 0.9); } // a short broad muzzle on a wide skull
+  else { for (const s of [1, -1]) put(head, sph(0.07, 8, 6), white, s * 0.07, -0.05, -0.04).scale.set(0.8, 0.8, 1.2); put(head, new THREE.ConeGeometry(0.07, 0.24, 8).rotateX(-Math.PI / 2), coat, 0, -0.02, -0.2).scale.y = 0.75; put(head, sph(0.022, 6, 5), dark, 0, 0, -0.32); }
+  const jaw = J.jaw = grp(head, 0, -0.05, -0.05); put(jaw, new THREE.ConeGeometry(0.05, o.snout ? 0.2 : 0.22, 6).rotateX(-Math.PI / 2), white, 0, -0.012, o.snout === 'bear' ? -0.09 : -0.14).scale.set(o.snout ? 1.3 : 1, 0.5, 1);
+  for (const s of [1, -1]) { const ear = J['ear' + (s > 0 ? 'R' : 'L')] = grp(head, s * (o.ears === 'round' ? 0.1 : 0.075), 0.08, 0.02); if (o.ears === 'round') { put(ear, sph(0.05, 8, 6), coat, 0, 0.03, 0).scale.z = 0.5; put(ear, sph(0.028, 6, 5), dark, 0, 0.03, -0.012).scale.z = 0.5; } else { put(ear, new THREE.ConeGeometry(0.055, o.snout ? 0.11 : 0.17, 4), coat, 0, o.snout ? 0.05 : 0.08, 0).scale.z = 0.45; put(ear, new THREE.ConeGeometry(0.03, 0.08, 4), dark, 0, o.snout ? 0.08 : 0.14, 0.004).scale.z = 0.45; } put(head, sph(0.018, 6, 5), dark, s * 0.06, 0.035, -0.1); }
+  J.legs = [[0.1, -0.3, 1], [-0.1, -0.3, 1], [0.1, 0.3, 0], [-0.1, 0.3, 0]].map(([x, z, front]) => { const hip = grp(body, x * B, front ? -0.08 : 0, z * LN); put(hip, cyl(0.055 * LW, 0.04 * LW, 0.24, 6), coat, 0, -0.12, 0); put(hip, sph(0.07 * LW, 8, 6), coat, 0, -0.02, 0).scale.y = 1.3; const knee = grp(hip, 0, -0.24, 0); put(knee, cyl(0.032 * LW, 0.026 * LW, 0.22, 6), dark, 0, -0.11, 0); put(knee, sph(0.035 * LW, 6, 4), dark, 0, -0.22, -0.02).scale.set(1, 0.6, 1.4); return { hip, knee, front }; });
+  J.tail = []; let parent = grp(body, 0, 0.06, 0.4 * LN); const stub = o.tail === 'stub'; for (let i = 0; i < 4; i++) { const seg = grp(parent, 0, 0, i ? (stub ? 0.04 : 0.15) : 0); put(seg, sph((0.1 - (i === 3 ? 0.03 : 0) + (i === 1 || i === 2 ? 0.02 : 0)) * (stub ? 0.3 : 1), 8, 6), i === 3 && !stub ? white : coat, 0, 0, stub ? 0.02 : 0.08).scale.set(0.95, 0.95, 1.5); J.tail.push(seg); parent = seg; }
   root.scale.setScalar(o.scale || 1.3);
   return { root, mats, J };
 }

@@ -1,5 +1,6 @@
 // The test courtyard: one dense courtyard with a fog-gated boss arena to the north.
 import * as THREE from 'three';
+import { landY } from './land.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const ARENA = { x: 0, z: -37, r: 13 };
@@ -257,7 +258,7 @@ export function buildWorld(scene) {
     },
     // push a circle of radius r out of all colliders; returns true if it touched something
     // How high the floor is at a spot: the ground, or the top of a raised slab.
-    groundY(x, z) { let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
+    groundY(x, z) { if (world.retired) return landY(x, z); let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
     resolve(p, r) {
       let hit = false;
       for (let it = 0; it < 2; it++) {
@@ -266,6 +267,7 @@ export function buildWorld(scene) {
           if (c.t === 'c') { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m) { const k = d > 1e-4 ? (m - d) / d : 0; p.x += dx * k || m; p.z += dz * k; hit = true; } }
           else { const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1)), dx = p.x - nx, dz = p.z - nz, d2 = dx * dx + dz * dz; if (d2 < r * r) { hit = true; if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; } else { const l = p.x - c.x0, rr = c.x1 - p.x, t0 = p.z - c.z0, b = c.z1 - p.z, m = Math.min(l, rr, t0, b); if (m === l) p.x = c.x0 - r; else if (m === rr) p.x = c.x1 + r; else if (m === t0) p.z = c.z0 - r; else p.z = c.z1 + r; } } }
         }
+        if (world.retired) continue;
         if (world.gateSolid) { const c = { x0: -2.6, x1: 2.6, z0: GATE_Z - 0.9, z1: GATE_Z + 0.1 }; const nx = Math.max(c.x0, Math.min(p.x, c.x1)), nz = Math.max(c.z0, Math.min(p.z, c.z1)), dx = p.x - nx, dz = p.z - nz; if (dx * dx + dz * dz < r * r) { p.z = p.z < GATE_Z - 0.4 ? c.z0 - r : c.z1 + r; hit = true; } }
         if (p.z < GATE_Z - 1.2) { const dx = p.x - ARENA.x, dz = p.z - ARENA.z, d = Math.hypot(dx, dz), m = ARENA.r - r; if (d > m && !(Math.abs(p.x) < 2.4 && p.z > GATE_Z - 2.2)) { p.x = ARENA.x + dx / d * m; p.z = ARENA.z + dz / d * m; hit = true; } }
       }
@@ -273,6 +275,8 @@ export function buildWorld(scene) {
     },
   };
   const yard = scene.children.slice(before).filter(o => o !== hemi && o !== moon && o !== moon.target);
+  // The old test yard is retired: its walls no longer stop anything, and the country is built over where it stood.
+  const yardCols = cols.length; world.retire = () => { if (world.retired) return; world.retired = true; cols.splice(0, yardCols); world.showYard(false); };
   world.yardExtra = []; world.showYard = on => { for (const o of yard.concat(world.yardExtra)) if (!o.isLight) o.visible = on; };
   return world;
 }

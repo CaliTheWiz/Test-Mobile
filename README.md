@@ -39,6 +39,20 @@ Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the u
 - Plants to pick (`PLANTS` in `src/data.js`, `plantModel` in `src/stations.js`): cabbages and wheat at the farm, berries and herbs at the edges and along the road. No tool needed; they bear again after a while.
 - Things left about the village to pick up (`SET_OUT` in `src/game.js`): hammer, saw, spade, sickle, bucket, bowls, mug, candle, rope. The hammer and saw lie by the hen run and are used to mend it (the `mend` job in `src/game.js`), which is the first step of the tutorial and teaches Construction, a new skill. The rest have no use yet.
 
-- Cooking ranges (`rangeModel` in `src/stations.js`, placed in `src/game.js`) stand in the bakery, in the farmhouse and outside beside the inn. They are always lit and cook like a fire.
+- Cooking ranges (`rangeModel` in `src/stations.js`, placed in `src/game.js`) stand in the bakery and outside beside the inn. They are always lit and cook like a fire.
 - Lighting a fire is an action (`lightTick` in `src/game.js`): the logs are laid, struck three times, and catch. Cooking first opens a card (`ui.cook` in `src/main.js`) to choose the food and how many; the hero crouches and turns the food at a fire, or stands and stirs at a range (`stir`, `stove`, `light` poses in `src/character.js`).
 - The town cape is cloth (`back === 'crest'` in `src/character.js`): a 12 by 16 grid that rests on the shoulders, pinned by two brooches, with the crest and trim painted on a canvas texture (`capeCloth`) and its motion worked out each frame (`flowCape`). The interact prompt names what or who it is for.
+
+## The wilds, beasts, making and gear (build 52)
+
+Decisions and briefs for this batch are in `docs/DESIGN.md`.
+
+- **The wilds** (`src/wilds.js`, `src/land.js`): one road from the village's north gate to the castle front, in four stretches on the chunk grid: forest, valley, mountain (the ground climbs: `landY`), castle front (wall, towers, shut gate). Each has openings at the sides, blocked for now. The old test yard is retired (`world.retire`), and the old north-road region is no longer built.
+- **Beasts** (`BEAST`, `updateFox` in `src/game.js`; the build is `foxModel` in `src/town.js`): fox, wolf, boar (charges), bear (heavy swipes). Elites are named on their bar: Great boar (forest), Great wolf (valley), Great bear (mountain). They drop gear (`DROPS` in `src/data.js`). No bosses.
+- **Making** (`MAKE` in `src/data.js`, `askMake` in `src/game.js`): one card for the anvil, the work table and the range. Greyed rows show what a thing needs.
+- **Weapons are bag items** (`w.sword`, `w.bow`, `w.staff`): Wield or Put away from the bag. No swap button.
+- **Store**: talk to the shopkeeper to buy (`STORE` in `src/data.js`).
+- **Tools**: a spade to dig cabbages, a sickle to reap wheat, a saw for woodwork at the table, a bucket for tonic.
+- **Loose items** wear a pale rim (`rimmed` in `src/game.js`).
+- **Village**: the hall and bakery face the inn and store across the well. Nine townsfolk walk between their cottage door and the lanes (`walkers` in `src/game.js`).
+- **Quests**: none added. They are designed one at a time with the owner.

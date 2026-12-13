@@ -20,7 +20,7 @@ const TREE_LOOK = {
   yew: { wood: '#4a2f28', leaf: ['#243c2a', '#1e3324', '#2a4530'], w: 1.35, h: 1.2, tiers: 1 },
 };
 // Many small meshes made into one for each material, so that a wood full of trees is cheap to draw.
-function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
+export function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
 export function treeModel(seed = 0, kind = 'tree') {
   const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h;
   const lean = 0.06 * Math.sin(seed * 3.1);

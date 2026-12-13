@@ -32,12 +32,12 @@ const heroLight = new THREE.PointLight('#ffe9cf', 0, 9, 1.3); scene.add(heroLigh
 // ---------- ui helpers
 const ui = {
   // The cooking card: which food, and how many. pick(id, n) is called when Cook is pressed.
-  cook(list, pick) {
-    const el = $('#cook'); let sel = 0, n = 1;
-    const draw = () => { n = Math.max(1, Math.min(list[sel].n, n)); el.querySelector('.foods').innerHTML = list.map((f, i) => `<button class="chip${i === sel ? ' on' : ''}" data-f="${i}"><span class="ic">${f.icon}</span>${f.name}<small>×${f.n}</small></button>`).join(''); el.querySelector('.qty b').textContent = n; };
+  cook(list, pick, title = 'Cook', verb = 'Cook') { // also the making card and the store: a list to choose from, and how many
+    const el = $('#cook'); let sel = Math.max(0, list.findIndex(f => f.n > 0)), n = 1; el.querySelector('header b').textContent = title; el.querySelector('[data-c="go"]').textContent = verb;
+    const draw = () => { n = Math.max(1, Math.min(list[sel].n, n)); el.querySelector('.foods').innerHTML = list.map((f, i) => `<button class="chip${i === sel ? ' on' : ''}${f.n ? '' : ' no'}" data-f="${i}"><span class="ic">${f.icon}</span><span>${f.name}${f.sub ? `<i>${f.sub}</i>` : ''}</span><small>${f.n ? '×' + f.n : ''}</small></button>`).join(''); el.querySelector('.qty b').textContent = n; el.querySelector('[data-c="go"]').disabled = !list[sel].n; };
     el.onclick = e => { const t = e.target.closest('button'); if (!t) { if (e.target === el) el.classList.remove('on'); return; }
       if (t.dataset.f != null) { sel = +t.dataset.f; n = Math.min(n, list[sel].n); } else if (t.dataset.c === '-') n--; else if (t.dataset.c === '+') n++; else if (t.dataset.c === 'all') n = list[sel].n;
-      else if (t.dataset.c === 'x') return el.classList.remove('on'); else if (t.dataset.c === 'go') { el.classList.remove('on'); return pick(list[sel].id, n); }
+      else if (t.dataset.c === 'x') return el.classList.remove('on'); else if (t.dataset.c === 'go') { if (!list[sel].n) return; el.classList.remove('on'); return pick(list[sel].id, n, list[sel]); }
       draw(); };
     draw(); el.classList.add('on');
   },
@@ -179,11 +179,12 @@ function renderBag(b, s) {
   if (bsel != null && !s.bag[bsel]) bsel = null;
   const x = bsel != null ? s.bag[bsel] : null, it = x && ITEMS[x.id];
   b.innerHTML = `<div class="bagwrap"><div class="grid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], bsel === i, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>
-    <div class="idet" style="margin-top:0">${it ? `<div class="nm">${esc(it.n)}${x.n > 1 ? ` ×${x.n.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}${it.eat ? `<button class="chip on" data-bact="eat">Eat</button>` : ''}${x.id === 'logs' && s.bag.some(q => q && q.id === 'tinderbox') ? `<button class="chip on" data-bact="light">Light</button>` : ''}<button class="chip" data-bact="drop">Drop</button></div>` : ''}</div></div>`;
+    <div class="idet" style="margin-top:0">${it ? `<div class="nm">${esc(it.n)}${x.n > 1 ? ` ×${x.n.toLocaleString()}` : ''}</div><small>${esc(it.d || '')}</small><div class="acts">${it.slot ? `<button class="chip on" data-bact="wear">Wear</button>` : ''}${it.eat ? `<button class="chip on" data-bact="eat">Eat</button>` : ''}${it.wield ? `<button class="chip on" data-bact="wield">${s.weapon === it.wield ? 'Put away' : 'Wield'}</button>` : ''}${/logs$/.test(x.id) && s.bag.some(q => q && q.id === 'tinderbox') ? `<button class="chip on" data-bact="light">Light</button>` : ''}<button class="chip" data-bact="drop">Drop</button></div>` : ''}</div></div>`;
   b.onclick = e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.bag != null) { const i = +t.dataset.bag; bsel = s.bag[i] ? i : null; sfx('ui'); }
     else if (t.dataset.bact === 'wear') { game.bag.equip(bsel); bsel = null; }
+    else if (t.dataset.bact === 'wield') game.bag.wield(bsel);
     else if (t.dataset.bact === 'drop') { game.bag.drop(bsel); bsel = null; }
     else if (t.dataset.bact === 'eat') game.bag.eat(bsel);
     else if (t.dataset.bact === 'light') { if (game.bag.light(bsel)) return resume(); }

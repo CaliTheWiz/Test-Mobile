@@ -1,9 +1,11 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS } from './data.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
+import { WILDS, buildWild } from './wilds.js';
+import { landY, roadX } from './land.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
@@ -15,6 +17,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const G = { active: false, time: 0, shake: 0, hitstop: 0, lock: null, inBoss: false, enemies: [], projs: [], waves: [], delayed: [], loot: [], save: null, focus: { x: 0, z: 0 } };
+  const regions = {}; // the stretches of country that are built just now, by id
   let P = null, L = {}, gs = {}, boss = null, xpFrac = {};
   const layer = $('#world');
   // shared meshes
@@ -71,7 +74,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function resetEnemies() {
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null; G.lock = null;
     // the old test yard and its foes are shut away for now
-    if (region) region.dens.forEach(d => spawnBeast('wolf', d)); spawnLivestock();
+    for (const id in regions) regions[id].dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], id, d[3])); spawnLivestock();
     G.inBoss = false; world.gateSolid = false; world.setFog(!G.save.bossDown); $('#bossbar').style.display = 'none'; setTension(0);
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
   }
@@ -90,7 +93,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
-    if (e.type === 'fox') G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
+    if (e.type === 'fox' && !e.area) G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
     if (G.lock === e) { G.lock = null; const n = nearest(11); if (n) G.lock = n; }
     if (e.type === 'brute') {
       G.save.bossDown = true; G.save.flasks = Math.min(6, G.save.flasks + 1); P.flasks = G.save.flasks; G.inBoss = false; world.gateSolid = false; world.setFog(false); setTension(0); $('#bossbar').style.display = 'none';
@@ -130,7 +133,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function tryJump() { if (P.y > 0.01 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = 0.02; sfx('jump'); return true; }
   const RUN = 5.4; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
-  const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
+  const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110], boarmeat: ['roastboar', 120], bearmeat: ['roastbear', 150] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
   function spend(st, mp) {
@@ -287,7 +290,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
-    updateNodes(dt); updateTown(dt); updateBuildings(dt); updateRegions();
+    updateNodes(dt); updateTown(dt); updateWalkers(dt); updateBuildings(dt); updateRegions();
     for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.62 + 0.05 * Math.sin(l.t * 1.3); }
     const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.coin += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
@@ -296,9 +299,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const loot = !P.act && lootNear(); if (loot) return takeLoot(loot);
     if (G.say) return sayNext();
     const who = !P.act && npcNear(); if (who) return talk(who);
-    const job = !P.act && jobNear(); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'smelt' || job.kind === 'forge' || job.kind === 'mend')) return startCraft(job); if (job && job.kind === 'cook') return askCook(job); if (job) return startWork(job);
+    const job = !P.act && jobNear(); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'forge' || job.kind === 'bench')) return askMake(job); if (job && (job.kind === 'smelt' || job.kind === 'mend')) return startCraft(job); if (job && job.kind === 'cook') return askCook(job); if (job) return startWork(job);
     if (!P.act && bedNear()) { G.save.home = 'town'; rest(); return; }
-    if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
+    if (!world.retired && Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
   }
   function startBoss() { G.inBoss = true; world.gateSolid = true; world.setFog(true); boss.state = 'intro'; boss.t = 0; boss.aggro = true; sfx('fog'); setTimeout(() => sfx('roar'), 500); $('#bossbar').style.display = 'block'; setTension(1); if (P.z > GATE_Z - 1.6) P.z = GATE_Z - 1.6; }
@@ -426,7 +429,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (e.live) { if (updateLive(e, dt)) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
       if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
-        updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, 0.06, e.z); continue;
+        updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); { const gy = world.groundY(e.x, e.z); e.ch.root.position.set(e.x, gy, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, gy + 0.06, e.z); } continue;
       }
       if (!e.alive) {
         e.t += dt; st.act = 'dead'; st.p = Math.min(1, e.t / 1.2); st.speed = 0; animate(e.ch, st, dt);
@@ -482,15 +485,15 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
     I.show('dash', { off: P.st <= 0 }); I.show('jump', { off: P.st < JUMP_ST || P.y > 0.01 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock });
     // prompt
-    let pr = ''; const free = !P.dead && !P.act && !lootNear(), job = free && !npcNear() && jobNear(); if (G.say) pr = 'Next'; else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
+    let pr = ''; const free = !P.dead && !P.act && !lootNear(), job = free && !npcNear() && jobNear(); if (G.say) pr = 'Next'; else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss && !world.retired) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     // and what, or who, it is
     let what = ''; if (pr === 'Take') { const l = lootNear(), it = ITEMS[l.id] || gearItem(l.id); what = it ? it.n : ''; } else if (pr === 'Talk') { const n = npcNear(); what = (TALK[n.id] && TALK[n.id].who) || ''; }
-    else if (job && pr === job.word) what = job.kind === 'chop' ? (job.node.tier ? job.node.tier.n : 'Tree') : job.kind === 'pick' ? ITEMS[job.node.gives].n : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'Range' : 'Fire') : ({ mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest' })[job.kind] || '';
+    else if (job && pr === job.word) what = job.kind === 'chop' ? (job.node.tier ? job.node.tier.n : 'Tree') : job.kind === 'pick' ? ITEMS[job.node.gives].n : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'Range' : 'Fire') : ({ mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', bench: 'Work table' })[job.kind] || '';
     else if (pr === 'Rest') what = 'Bed';
     const key = pr + '|' + what; if (key !== lastPrompt) { lastPrompt = key; hud.prompt.textContent = pr; if (what) { const s = document.createElement('small'); s.textContent = what; hud.prompt.appendChild(s); } hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
     // overhead bars
-    for (const e of G.enemies) { if (!e.bar) continue; const show = e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
+    for (const e of G.enemies) { if (!e.bar) continue; const show = e.alive && (e.aggro || e.hp < e.hpMax); if (show) { const [x, y, v] = fx.project(e.x, (e.beast ? world.groundY(e.x, e.z) : 0) + e.h + 0.35, e.z); e.bar.style.display = v ? 'block' : 'none'; e.bar.style.transform = `translate(${x}px,${y}px)`; e.bar.firstChild.style.transform = `scaleX(${clamp(e.hp / e.hpMax, 0, 1)})`; e.bar.children[1].style.transform = `scaleX(${e.state === 'stun' ? 0 : clamp(e.poise / e.poiseMax, 0, 1)})`; } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none'; }
     if (HERO_BAR && !P.dead) { const [x, y] = fx.project(P.x, P.y + 2.25, P.z); meBar.style.display = 'block'; meBar.style.transform = `translate(${x}px,${y}px)`; meBar.firstChild.style.transform = `scaleX(${hp})`; meBar.children[1].style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; } else meBar.style.display = 'none';
     // lock ring + aim indicator
     if (G.lock && G.lock.alive) { lockRing.visible = true; lockRing.position.set(G.lock.x, 0.12, G.lock.z); lockRing.scale.setScalar(G.lock.r + 0.6 + Math.sin(G.time * 6) * 0.06); lockRing.rotation.y = G.time * 1.5; if (Math.hypot(G.lock.x - P.x, G.lock.z - P.z) > 24) G.lock = null; } else lockRing.visible = false;
@@ -513,7 +516,15 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- things on the ground, the bag, and wearing gear
   // What is left on the ground is the thing itself (see loot.js), with a faint glint over it so that small things can be found.
   const glintGeo = new THREE.SphereGeometry(0.1, 10, 8), glintMat = new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
-  function dropLoot(id, n, x, z, o = {}) { const q = { x, z }; if (o.y == null) world.resolve(q, 0.3); const m = lootModel(id, n, G.save.app), gl = new THREE.Mesh(glintGeo, glintMat); const lv = o.y != null || !P ? 0 : P.lv; m.position.set(q.x, o.y != null ? o.y : world.groundY(q.x, q.z) + (lv > 0 ? town.FLOOR : 0), q.z); m.rotation.y = o.ry != null ? o.ry : Math.random() * 6.28; m.add(gl); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, lv, m, gl, key: o.key, t: Math.random() * 6 }); }
+  function dropLoot(id, n, x, z, o = {}) { const q = { x, z }; if (o.y == null) world.resolve(q, 0.3); const m = rimmed(lootModel(id, n, G.save.app)), gl = new THREE.Mesh(glintGeo, glintMat); const lv = o.y != null || !P ? 0 : P.lv; m.position.set(q.x, o.y != null ? o.y : world.groundY(q.x, q.z) + (lv > 0 ? town.FLOOR : 0), q.z); m.rotation.y = o.ry != null ? o.ry : Math.random() * 6.28; m.add(gl); scene.add(m); G.loot.push({ id, n, x: q.x, z: q.z, lv, m, gl, key: o.key, t: Math.random() * 6 }); }
+  // A thing that can be picked up wears a very light rim, so that it reads as loose from a way off: the same shape,
+  // a little larger, drawn pale and inside out behind it.
+  const rimMat = new THREE.MeshBasicMaterial({ color: '#fff4d0', side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false });
+  function rimmed(m) {
+    m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), k = 1 + Math.min(0.5, 0.05 / Math.max(0.08, Math.max(size.x, size.y, size.z)) * 2), rim = new THREE.Group();
+    m.traverse(o => { if (o.isMesh && o.geometry) { const q = new THREE.Mesh(o.geometry, rimMat); q.applyMatrix4(o.matrixWorld); rim.add(q); } });
+    const hold = new THREE.Group(); hold.add(rim); rim.position.copy(c).multiplyScalar(-1); hold.position.copy(c); hold.scale.setScalar(k); m.add(hold); return m;
+  }
   function clearLoot() { for (const l of G.loot) scene.remove(l.m); G.loot.length = 0; }
   function lootNear() { let b = null, bd = 1.7; for (const l of G.loot) { if ((l.lv || 0) !== P.lv) continue; const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < bd) { bd = d; b = l; } } return b; }
   function takeLoot(l) {
@@ -522,14 +533,15 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (left) { l.n = left; ui.toast('Bag full'); return; }
     scene.remove(l.m); G.loot.splice(G.loot.indexOf(l), 1); if (l.key) G.save.taken.push(l.key); // a thing set out in the world is taken once
   }
-  function rollDrops(e) { for (const [ch, what, n] of DROPS[e.type] || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
+  function rollDrops(e) { for (const [ch, what, n] of (e.elite && DROPS[e.elite] ? DROPS[e.type].concat(DROPS[e.elite]) : DROPS[e.type]) || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
   // Gear is modelled on the body, so changing it rebuilds the hero where he stands.
   function rebuildHero() { const old = P.ch, ch = buildHumanoid({ kind: 'human', app: G.save.app, gear: G.save.gear, weapon: P.weapon }); ch.root.scale.setScalar(0.94); ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); scene.add(ch.root); disposeHumanoid(old); P.ch = ch; }
   function gearChanged() { recalc(); P.hp = Math.min(P.hp, P.hpMax); P.st = Math.min(P.st, P.stMax); P.mp = Math.min(P.mp, P.mpMax); rebuildHero(); sfx('ui'); }
   G.bag = {
     equip(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.slot) return false; const old = gearItem(it.slot, G.save.gear[it.slot]); G.save.gear[it.slot] = it.gi; G.save.bag[i] = old ? { id: old, n: 1 } : null; gearChanged(); return true; },
     unequip(slot) { const id = gearItem(slot, G.save.gear[slot]); if (!id) return false; if (bagAdd(G.save.bag, id, 1)) { ui.toast('Bag full'); return false; } G.save.gear[slot] = 0; gearChanged(); return true; },
-    drop(i) { const b = G.save.bag[i]; if (!b) return false; G.save.bag[i] = null; dropLoot(b.id, b.n, P.x + Math.sin(P.ang) * 0.9, P.z + Math.cos(P.ang) * 0.9); sfx('uiBack'); return true; },
+    drop(i) { const b = G.save.bag[i]; if (!b) return false; G.save.bag[i] = null; if (ITEMS[b.id].wield === P.weapon && !G.save.bag.some(q => q && ITEMS[q.id].wield === P.weapon)) wield('none'); dropLoot(b.id, b.n, P.x + Math.sin(P.ang) * 0.9, P.z + Math.cos(P.ang) * 0.9); sfx('uiBack'); return true; },
+    wield(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.wield || P.act) return false; wield(P.weapon === it.wield ? 'none' : it.wield); sfx('ui'); ui.persist(); return true; }, // again to put it away
     add(id, n = 1) { const left = bagAdd(G.save.bag, id, n); if (left) dropLoot(id, left, P.x, P.z); return left; }, // what does not fit lands at your feet
   };
 
@@ -556,10 +568,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const nodes = G.nodes = [], fires = [];
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
-  const town = buildTown(scene, world.cols);
+  world.retire(); const town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
-  const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; return n; };
+  const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
   for (const [x, z, kind, s] of town.trees) addTree(x, z, kind, s);
   for (const [x, z, kind] of town.plants) addPlant(x, z, kind);
   for (const [x, z] of town.rocks) addNode('mine', x, z, 0.62, i => rockModel(i * 2.3));
@@ -569,8 +581,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('fish', town.pool[0], town.pool[1], 0.9, () => pondModel(1.0), 2.0).bonus = 1.6; // a small pool by the west hedge, where they bite more
   const props = buildQuestProps(scene, world.cols, town); let propsAt = null;
   addNode('smelt', town.furnace[0], town.furnace[1], 0.85, () => furnaceModel(), 2.1); addNode('forge', town.anvil[0], town.anvil[1], 0.4, () => anvilModel(), 1.6);
-  // Cooking ranges, always lit: in the bakery, in the farmhouse, and one out of doors beside the inn. They cook as a fire does.
-  for (const [x, z, ry] of [[-23.55, 126.5, Math.PI * 1.5], [-22.55, 131.4, Math.PI / 2], [-15.4, 114.6, 0]]) { const n = addNode('range', x, z, 0.55, () => rangeModel(), 1.75); n.g.rotation.y = ry; }
+  // Cooking ranges, always lit: one in the bakery and one out of doors beside the inn. They cook as a fire does.
+  for (const [x, z, ry] of [[-15.4, 114.6, 0], [8.05, 127.5, Math.PI * 1.5]]) { const n = addNode('range', x, z, 0.55, () => rangeModel(), 1.75); n.g.rotation.y = ry; }
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()), shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
@@ -589,21 +601,34 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function jobNear() {
     if (P.lv) return null;
     for (const f of fires) if ((f.lv || 0) === P.lv && Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && rawHeld()) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
-    for (const n of nodes) if (n.kind === 'range' && !P.lv && Math.hypot(n.x - P.x, n.z - P.z) < n.reach && rawHeld()) return { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n };
+    for (const n of nodes) if (n.kind === 'range' && !P.lv && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n };
     if (chest.out === 0 && Math.hypot(chest.x - P.x, chest.z - P.z) < chest.reach) return { kind: 'chest', word: 'Open', x: chest.x, z: chest.z };
     for (const n of nodes) if (n.kind === 'mend' && jobsAt() === 0 && !G.save.flags.mended && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n };
+    for (const n of nodes) if (n.kind === 'table' && Math.hypot(n.x - P.x, n.z - P.z) < n.reach + 0.3) return { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
     for (const n of nodes) if ((n.kind === 'smelt' || n.kind === 'forge') && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: n.kind, word: n.kind === 'smelt' ? 'Smelt' : 'Forge', x: n.x, z: n.z, node: n };
     let b = null, bd = 1e9; for (const n of nodes) { const t = TRADE[n.kind]; if (!t || n.out > 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < n.reach && d < bd) { bd = d; b = n; } }
     return b ? { kind: b.kind, word: TRADE[b.kind].word, x: b.x, z: b.z, node: b } : null;
   }
+  // What you can make of a recipe from what is in the bag, and a line saying what it takes.
+  const itemOf = id => ITEMS[id] || { n: id, i: '' };
+  const canMake = r => (r.tool && !hasItem(r.tool)) || L[r.skill] < (r.lv || 1) ? 0 : Math.min(...Object.keys(r.needs).map(k => Math.floor(bagCount(G.save.bag, k) / r.needs[k])));
+  const needsLine = r => Object.keys(r.needs).map(k => r.needs[k] + ' ' + itemOf(k).n.toLowerCase()).join(', ') + (r.tool ? ', with a ' + itemOf(r.tool).n.toLowerCase() : '') + (L[r.skill] < (r.lv || 1) ? ' (' + SKILL_INFO[r.skill].name.toLowerCase() + ' ' + r.lv + ')' : '');
+  const recipeRows = st => MAKE[st].map(r => ({ id: r.id, r, name: itemOf(r.id).n, icon: itemOf(r.id).i, n: canMake(r), sub: needsLine(r) }));
+  function finishMake(r) { for (const k in r.needs) take(k, r.needs[k]); G.bag.add(r.id, 1); addXp(r.skill, r.xp); ui.toast(itemOf(r.id).n); if (r.id === 'w.sword') { G.save.flags.forged = 1; if (P.weapon === 'none') wield('sword'); questEvent('forged'); } ui.persist(); }
+  // At the anvil and the work table: choose, then it is hammered out, five blows a piece.
+  function askMake(job) {
+    const st = job.kind === 'forge' ? 'anvil' : 'bench';
+    ui.cook(recipeRows(st), (id, n, row) => { if (P.act || Math.hypot(job.x - P.x, job.z - P.z) > 2.6 || !canMake(row.r)) return; job.recipe = row.r; job.left = n; job.n = 0; P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = 'hammer'; setWeapon(P.ch, P.tool); startAct('work', 1.0, { v: 'mine', job }); }, job.kind === 'forge' ? 'Anvil' : 'Work table', 'Make');
+  }
   // Before cooking, a card asks what to cook and how many.
   function askCook(job) {
-    const list = Object.keys(RAW).filter(k => hasItem(k)).map(id => ({ id, name: ITEMS[id].n, icon: ITEMS[id].i, n: bagCount(G.save.bag, id) })); if (!list.length) return;
-    if (!ui.cook) { job.raw = list[0].id; job.left = list[0].n; return startWork(job); }
-    ui.cook(list, (id, n) => { if (P.act || !hasItem(id) || Math.hypot(job.x - P.x, job.z - P.z) > 2.4) return; job.raw = id; job.left = n; startWork(job); });
+    const list = Object.keys(RAW).filter(k => hasItem(k)).map(id => ({ id, name: ITEMS[id].n, icon: ITEMS[id].i, n: bagCount(G.save.bag, id) })).concat(recipeRows('range'));
+    if (!list.some(f => f.n > 0)) ui.toast('Nothing to cook'); // the card still opens, to show what could be made
+    ui.cook(list, (id, n, row) => { if (P.act || Math.hypot(job.x - P.x, job.z - P.z) > 2.4) return; if (row.r) { if (!canMake(row.r)) return; job.recipe = row.r; job.raw = null; } else { if (!hasItem(id)) return; job.recipe = null; job.raw = id; } job.left = n; startWork(job); }, 'Cook', 'Cook');
   }
   function startWork(job) {
     const t = TRADE[job.kind]; if (t && t.tool && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
+    if (job.node && job.node.tool && !hasItem(job.node.tool)) { sfx('nostam'); ui.toast('Needs a ' + ITEMS[job.node.tool].n.toLowerCase()); return; }
     if (job.node && job.node.tier && L.woodcutting < job.node.tier.lv) { sfx('nostam'); ui.toast(job.node.tier.n + ': woodcutting ' + job.node.tier.lv); return; } // some trees want more skill
     P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t && t.tool ? t.tool : 'none'; setWeapon(P.ch, P.tool);
     startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 2.0 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind === 'pick' ? 'cook' : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'stove' : 'stir') : job.kind, job });
@@ -612,7 +637,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // Making a weapon: ore goes into the furnace and comes out a bar; the bar is beaten into a blade on the anvil, five blows.
   function startCraft(job) {
     P.ang = Math.atan2(job.x - P.x, job.z - P.z);
-    if (job.kind === 'mend') { if (!hasItem('hammer') || !hasItem('saw')) { sfx('nostam'); ui.toast('Needs a hammer and a saw'); return; } if (bagCount(G.save.bag, 'logs') < 3) { sfx('nostam'); ui.toast('Needs 3 logs'); return; } job.n = 0; P.tool = 'none'; setWeapon(P.ch, P.tool); startAct('work', 1.1, { v: 'cook', job }); return; } // first the sawing, kneeling; then the nailing
+    if (job.kind === 'mend') { if (!hasItem('hammer') || !hasItem('saw')) { sfx('nostam'); ui.toast('Needs a hammer and a saw'); return; } if (bagCount(G.save.bag, 'logs') < 3) { sfx('nostam'); ui.toast('Needs 3 logs'); return; } job.n = 0; P.tool = 'saw'; setWeapon(P.ch, P.tool); startAct('work', 1.1, { v: 'cook', job }); return; } // first the sawing, kneeling; then the nailing
     if (job.kind === 'smelt') { if (bagCount(G.save.bag, 'ore') < 2) { sfx('nostam'); ui.toast('Needs 2 copper ore'); return; } }
     else if (P.weapon !== 'none') { sfx('nostam'); return; } else if (!hasItem('bar')) { sfx('nostam'); ui.toast('Needs a copper bar'); return; }
     job.n = 0; P.tool = job.kind === 'forge' ? 'hammer' : 'none'; setWeapon(P.ch, P.tool); startAct('work', job.kind === 'forge' ? 1.0 : 2.2, { v: job.kind === 'forge' ? 'mine' : 'cook', job });
@@ -628,17 +653,18 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (act.t >= act.dur - 0.02 && !act.last) { act.t = 0; act.f = {}; }
       return;
     }
-    if (job.kind === 'smelt' || job.kind === 'forge') {
+    if (job.kind === 'smelt' || job.kind === 'forge' || job.kind === 'bench') {
       if (once(act, 'hit', act.dur * 0.5)) {
-        job.n++; fx.burst(job.x + (P.x - job.x) * 0.25, 1.0, job.z + (P.z - job.z) * 0.25, '#ffb050', job.kind === 'forge' ? 14 : 6, 4, 0.4);
+        job.n++; fx.burst(job.x + (P.x - job.x) * 0.25, 1.0, job.z + (P.z - job.z) * 0.25, job.kind === 'bench' ? '#c9a878' : '#ffb050', job.kind === 'smelt' ? 6 : 14, 4, 0.4);
         if (job.kind === 'smelt') { sfx('cast'); take('ore', 2); G.bag.add('bar', 1); addXp('weaponcraft', 12); ui.toast(ITEMS.bar.n); act.last = true; }
-        else { sfx('block'); G.shake = Math.max(G.shake, 0.12); if (job.n >= 5) { take('bar', 1); G.save.flags.forged = 1; wield('sword'); addXp('weaponcraft', 30); ui.toast('Copper sword'); sfx('victory'); questEvent('forged'); ui.persist(); act.last = true; } }
+        else { sfx('block'); G.shake = Math.max(G.shake, 0.12); if (job.n >= 5) { if (!canMake(job.recipe)) { P.act = null; return; } finishMake(job.recipe); sfx('victory'); job.n = 0; if (--job.left <= 0 || !canMake(job.recipe)) act.last = true; } }
       }
       if (act.t >= act.dur - 0.02 && !act.last) { act.t = 0; act.f = {}; }
       return;
     }
     if (once(act, 'hit', act.dur * (job.kind === 'fish' ? 0.8 : 0.5))) {
       if (job.kind === 'cook') {
+        if (job.recipe) { if (!canMake(job.recipe)) { P.act = null; return; } finishMake(job.recipe); sfx('pickup'); fx.burst(job.x, 1.0, job.z, '#f2efe6', 7, 1.2, 0.8); if (--job.left <= 0 || !canMake(job.recipe)) act.last = true; return; }
         const raw = job.raw && hasItem(job.raw) ? job.raw : rawHeld(), i = G.save.bag.findIndex(b => b && b.id === raw); if (i < 0 || !(fires.includes(job.fire) || job.fire.kind === 'range')) { P.act = null; return; }
         const ok = Math.random() < cookChance(L.cooking); if (--G.save.bag[i].n <= 0) G.save.bag[i] = null; G.bag.add(ok ? RAW[raw][0] : raw === 'trout' ? 'burnt' : 'burntmeat', 1); if (ok) addXp('cooking', RAW[raw][1]); sfx(ok ? 'pickup' : 'nostam'); fx.burst(job.x, 1.0, job.z, ok ? '#f2efe6' : '#3a342e', 7, 1.2, 0.8); if (job.left != null && --job.left <= 0) act.last = true; // a puff of steam, or of smoke
       } else {
@@ -651,7 +677,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         }
       }
     }
-    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || (job.raw ? hasItem(job.raw) : rawHeld()))) { act.t = 0; act.f = {}; } // and again, until stopped
+    if (act.t >= act.dur - 0.02 && !act.last && (job.kind !== 'cook' || (job.recipe ? canMake(job.recipe) : job.raw ? hasItem(job.raw) : rawHeld()))) { act.t = 0; act.f = {}; } // and again, until stopped
   }
   function openChest() {
     P.ang = Math.atan2(chest.x - P.x, chest.z - P.z);
@@ -683,11 +709,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // between him and the camera. The ground has a pit cut in it under a building with a cellar.
   G.baseY = 0; G.indoor = false;
   const at = (x, z) => town.buildings.find(b => Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd) || null;
-  const lvY = (b, lv) => !b ? 0 : lv === 1 ? b.up : lv === -1 ? -b.dn : 0;
-  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = lvY(at(x, z), lv); G.focus.x = x; G.focus.z = z; }
+  const lvY = (b, lv) => !b ? landY(P.x, P.z) : lv === 1 ? b.up : lv === -1 ? -b.dn : 0;
+  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = at(x, z) ? lvY(at(x, z), lv) : landY(x, z); G.focus.x = x; G.focus.z = z; }
   // The height of the floor under the hero. On a flight of stairs he is between two floors (P.lv is the half), and comes off at whichever end he leaves by.
   function floorY(B) {
-    if (!B) { P.lv = 0; return 0; }
+    if (!B) { P.lv = 0; return landY(P.x, P.z); }
     for (const r of B.ramps) {
       const inR = P.x >= r.x0 && P.x <= r.x1 && P.z >= r.z0 && P.z <= r.z1, t = Math.max(0, Math.min(1, ((r.ax === 'x' ? P.x : P.z) - r.from) / (r.to - r.from)));
       if (P.lv === r.mid) { if (inR) return r.y0 + t * (r.y1 - r.y0); P.lv = t < 0.5 ? r.a : r.b; }
@@ -727,6 +753,28 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     ch.root.scale.setScalar(0.94); ch.root.position.set(x, 0, z); ch.root.rotation.y = ang; scene.add(ch.root); world.cols.push({ t: 'c', x, z, r: 0.38 });
     return { id, x, z, ang, home: ang, ch };
   });
+  // Other townsfolk, who have no business with you. Each lives in one of the cottages: it comes out of its door, walks
+  // down to the lane and along it, stands a while, and goes home again.
+  const walkers = town.buildings.filter(b => /^cottage/.test(b.id)).filter((b, i) => i % 3 === 1).slice(0, 9).map((b, i) => {
+    const ch = buildHumanoid({ kind: 'human', app: { hair: 'short', top: 'shirt', legs: 'trousers', feet: 'boots', feetc: 0, build: ['slim', 'athletic', 'heavy', 'brawny'][i % 4], skin: i % 6, hairc: (i * 3) % 7, topc: (i * 5 + 2) % 12, legsc: (i * 2) % 7, face: i % 2 }, gear: {}, weapon: 'none' }); setWeapon(ch, 'none'); ch.root.scale.setScalar(0.9 + 0.05 * (i % 3)); ch.root.visible = false; scene.add(ch.root);
+    const c = Math.round(Math.cos(b.rot * Math.PI / 2)), s = Math.round(Math.sin(b.rot * Math.PI / 2)), d = b.door, pick = (list, v, dir) => list.filter(q => (q - v) * dir > 0).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0];
+    const lane = s ? [pick([-52, 0, 52], d[0], s) ?? d[0] + s * 3, d[1]] : [d[0], pick([102, 120, 138], d[1], c) ?? d[1] + c * 3], col = { t: 'c', x: 1e5, z: 1e5, r: 0.34 }; world.cols.push(col);
+    return { ch, door: d, lane, along: s ? 'z' : 'x', x: d[0], z: d[1], ang: Math.atan2(s, c), path: [], wait: 1 + i * 2.3, walk: 0, col, home: true, b };
+  });
+  function updateWalkers(dt) {
+    for (const w of walkers) {
+      let moving = false;
+      if (w.path.length) { const [tx, tz] = w.path[0], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.12) w.path.shift(); else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 7); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.75 && !P.lv; if (!blocked) { w.x += dx / d * 1.5 * dt; w.z += dz / d * 1.5 * dt; w.walk += dt * 6.5; moving = true; } } // it stops for you if you stand in its way
+        if (!w.path.length) w.wait = w.home ? 0 : 3 + Math.random() * 6; }
+      else if ((w.wait -= dt) <= 0) {
+        if (w.home) { const L = w.lane, t = w.along === 'x' ? [clamp(L[0] + (Math.random() * 2 - 1) * 18, -50, 50), L[1]] : [L[0], clamp(L[1] + (Math.random() * 2 - 1) * 14, L[0] ? 103 : 90, L[0] ? 137 : 165)]; w.path = [L, t]; w.home = false; w.ch.root.visible = true; }
+        else if (Math.hypot(w.x - w.door[0], w.z - w.door[1]) < 0.3) { w.home = true; w.ch.root.visible = false; w.col.x = w.col.z = 1e5; w.wait = 6 + Math.random() * 14; } // indoors for a while
+        else w.path = [w.lane, w.door];
+      }
+      if (!w.ch.root.visible) continue;
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, 0, w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt);
+    }
+  }
   const npcNear = () => { if (P.lv) return null; let b = null, bd = 2.3; for (const n of npcs) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };
   // The stock in the pens and the hens are living things like any other: they can be struck, they run, and they die and leave what they are made of.
   const LIVE = { cow: { hp: 60, r: 0.75, h: 1.7 }, sheep: { hp: 35, r: 0.5, h: 1.2 }, chicken: { hp: 8, r: 0.22, h: 0.7 } };
@@ -758,7 +806,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (G.say && (P.dead || Math.hypot(P.x - G.say.n.x, P.z - G.say.n.z) > 4)) { G.say = null; ui.say(null); } // walking off, or worse, ends a conversation
     const eff = jobsAt(), pk = eff + (G.save.flags.mended ? 0.5 : 0); if (pk !== propsAt) { propsAt = pk; props.set(eff === 0 && G.save.flags.mended ? 1 : eff); } // the fence stands mended as soon as you have mended it
     if (eff === 1 && rockfall.every((q, k) => G.save.flags['rock' + k])) G.quest.advance('jobs'); if (eff === 2 && G.save.flags.forged) G.quest.advance('jobs'); // already done
-    if (eff === 3) { if (G.save.flags.fox) G.quest.advance('jobs'); else if (!G.enemies.some(e => e.type === 'fox')) spawnFox(); }
+    if (eff === 3) { if (G.save.flags.fox) G.quest.advance('jobs'); else if (!G.enemies.some(e => e.type === 'fox' && !e.area)) spawnFox(); }
     const here = inTown(P.z); world.setDay(here); if (!here) return; props.tick(G.time);
     for (const n of npcs) { const d = Math.hypot(P.x - n.x, P.z - n.z), to = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.home; let da = to - n.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; n.ang += da * Math.min(1, dt * 4); n.ch.root.rotation.y = n.ang; if (d < 34) animate(n.ch, { t: G.time + n.x, speed: 0, act: null, p: 0 }, dt); }
 
@@ -772,10 +820,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const jobsAt = () => { const st = G.quest.state('jobs'); return st === QSTATE.NONE ? -1 : st === QSTATE.DONE ? 99 : G.quest.stage('jobs'); };
   const reward = id => { G.bag.add(id, 1); ui.toast(ITEMS[id].n); };
   // What each of them says depends on how far the odd jobs have got. Nothing starts unless the player asks the farmer.
+  // The store: what the shopkeeper sells, for coin.
+  function openStore() { ui.cook(STORE.map(([id, price]) => ({ id, price, name: itemOf(id).n, icon: itemOf(id).i, n: Math.floor(G.save.coin / price), sub: price + ' coin' })), (id, n, row) => { const cost = row.price * n; if (G.save.coin < cost) return; G.save.coin -= cost; G.bag.add(id, n); sfx('pickup'); ui.toast(itemOf(id).n + (n > 1 ? ' ×' + n : '')); ui.persist(); }, 'Store · ' + G.save.coin + ' coin', 'Buy'); }
   function talk(n) {
     const T = TALK[n.id], Q = G.quest, s = jobsAt(), met = G.save.met || (G.save.met = {}), have = (id, k) => bagCount(G.save.bag, id) >= k;
     P.ang = Math.atan2(n.x - P.x, n.z - P.z);
     const done = (id, k, then) => say(n, T.done, () => { take(id, k); then(); Q.advance('jobs'); ui.persist(); });
+    if (n.id === 'shopkeeper') return say(n, T.idle, openStore);
     switch (n.id) {
       case 'greeter': { if (s === 6) return say(n, T.pay, () => Q.advance('jobs')); const first = !met.greeter; met.greeter = 1; return say(n, first ? T.first : s === 99 ? T.after : s >= 0 ? T.busy : T.again); }
       case 'farmer':
@@ -806,55 +857,67 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // shaking its head after a miss, which is the time to hit it.
   const DEN = { x: town.pond[0] + 2.6, z: town.pond[1] - 2.2 };
   // Beasts share one way of fighting (see updateFox). A wolf is the fox's bigger, harder cousin, out in the country.
-  const BEAST = { fox: { hp: 48, dmg: 1, coin: 5, r: 0.42, h: 1.55, look: {} }, wolf: { hp: 85, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } } };
-  function spawnBeast(type, den) {
-    const b = BEAST[type], ch = foxModel(b.look); scene.add(ch.root); ch.root.visible = false;
-    G.enemies.push({ type, beast: true, dmg: b.dmg, den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp: b.hp, hpMax: b.hp, r: b.r, h: b.h, state: 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: 14, poiseMax: 14, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r + 0.1, true), bar: mkBar(''), coin: b.coin, ph: 0, dir: 1, st: { t: 0 }, pose: {} });
+  // The beasts of the wilds. ring: how far off it circles; leap: how far it can spring; windS and windN: how long it
+  // gathers itself for a spring and for a bite; reach: how far a bite or swipe carries; rest: how long it is spent after.
+  const BEAST = {
+    fox: { hp: 48, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
+    wolf: { hp: 85, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
+    boar: { hp: 120, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
+    bear: { hp: 240, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
+  };
+  function spawnBeast(type, den, area, elite) {
+    const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
+    const hp = Math.round(b.hp * (elite ? 3.2 : 1));
+    G.enemies.push({ type, beast: true, B: b, area, elite: elite || null, dmg: b.dmg * (elite ? 1.5 : 1), den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp, hpMax: hp, r: b.r * k, h: b.h * k, state: 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: b.poise * (elite ? 2 : 1), poiseMax: b.poise * (elite ? 2 : 1), slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r * k + 0.1, true), bar: mkBar(elite || ''), coin: b.coin * (elite ? 6 : 1), ph: 0, dir: 1, st: { t: 0 }, pose: {} });
   }
-  function spawnFox() { if (G.enemies.some(e => e.type === 'fox') || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
-  // ---------- regions: country that is built as the hero nears it and let go when he is far away again
-  let region = null;
+  function spawnFox() { if (G.enemies.some(e => e.type === 'fox' && !e.area) || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
+  // ---------- regions: country that is built as the hero nears it and let go when he is far away again.
   // The world is cut into square chunks on a grid. Each stretch of country says which chunks it lies in; it is built
   // when the hero is in one of them or the next one over, which is always further off than he can see, and put away
   // when he is more than two away. So nothing is ever seen to arrive, and the ground is painted the same on both sides.
   const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
-  const AREAS = [{ x0: -65, x1: 65, z0: 15, z1: 85, on: () => !!region, build: loadRoad, drop: dropRegion }];
+  const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
     for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 1) a.build(); else if (a.on() && d > 2) a.drop(); }
   }
-  function loadRoad() {
-      const n0 = nodes.length; region = buildRoad(scene); for (const c of region.cols) world.cols.push(c);
-      region.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); region.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); region.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); addNode('fish', region.fish[0], region.fish[1], 2.0, () => pondModel(2.1), 3.1);
-      region.nodes = nodes.slice(n0); region.dens.forEach(d => spawnBeast('wolf', d));
+  function loadWild(A) {
+    const n0 = nodes.length, R = regions[A.id] = buildWild(scene, A); for (const c of R.cols) world.cols.push(c);
+    R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
+    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]));
   }
-  function dropRegion() {
-    if (!region) return; const gone = new Set(region.cols); for (const n of region.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
+  function dropWild(id) {
+    const R = regions[id]; if (!R) return; const gone = new Set(R.cols); for (const n of R.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
     for (let i = world.cols.length - 1; i >= 0; i--) if (gone.has(world.cols[i])) world.cols.splice(i, 1);
-    for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].type === 'wolf') { removeEnemy(G.enemies[i]); G.enemies.splice(i, 1); }
-    for (const o of region.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } region = null;
+    for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].area === id) { removeEnemy(G.enemies[i]); G.enemies.splice(i, 1); }
+    for (const o of R.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } delete regions[id];
   }
+  const dropRegion = () => { for (const id of Object.keys(regions)) dropWild(id); };
+  // How a beast fights: it comes out, stalks round you, gathers itself (the tell), then springs or bites, and is spent
+  // for a moment after (your opening). It always turns to face you before it strikes, and it does not stand off for long.
   function updateFox(e, dt) {
-    const dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), slow = e.slow > 0 ? 0.5 : 1, ps = e.pose; e.slow -= dt;
+    const b = e.B, dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), slow = e.slow > 0 ? 0.5 : 1, ps = e.pose; e.slow -= dt;
     let mv = 0; ps.crouch = ps.lunge = ps.jaw = ps.ears = ps.shake = ps.hurt = 0; ps.lash = 0.15;
     const go = (a, sp) => { e.x += Math.sin(a) * sp * dt; e.z += Math.cos(a) * sp * dt; mv = Math.min(1, sp / 3); };
     const face = (a, k) => { let d = a - e.ang; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; e.ang += d * Math.min(1, k * dt); };
-    if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 24)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its reeds
+    const strike = () => { e.t = 0; e.state = 'windup'; e.atk = dist < b.reach + 0.5 || !b.leap ? { k: 'snap', wind: b.windN } : { k: 'spring', wind: b.windS, d: Math.min(b.leap, dist + 1.2) }; };
+    if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 36)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its lair
     switch (e.state) {
-      case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 10) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
+      case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 13) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
       case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
-      case 'emerge': face(toP, 5); if (dist > 4.6) go(e.ang, 3.0 * slow); else { e.state = 'circle'; e.t = 0; e.dur = 1.4 + Math.random() * 1.6; e.dir = Math.random() < 0.5 ? 1 : -1; } break;
-      case 'circle': { e.t += dt; face(toP, 6); const want = dist - 4.2, a = toP + e.dir * Math.PI / 2 + Math.sign(want) * 0.5 * Math.min(1, Math.abs(want)); go(a, 1.9 * slow); ps.lash = 0.4;
-        if (e.t > e.dur) { e.t = 0; if (dist < 2.0) { e.state = 'windup'; e.atk = { k: 'snap', wind: 0.55 }; } else if (dist < 6.5) { e.state = 'windup'; e.atk = { k: 'spring', wind: 0.85 }; } else e.state = 'emerge'; } break; }
-      case 'windup': { e.t += dt; if (e.t < e.atk.wind * 0.45) face(toP, 4); const u = Math.min(1, e.t / (e.atk.wind * 0.5));
-        if (e.atk.k === 'spring') { ps.crouch = u; ps.lash = 1; ps.ears = 0.6 * u; } else { ps.crouch = 0.35 * u; ps.ears = u; ps.jaw = 0.4 * u; ps.hurt = -0.6 * u; } // a spring: down low, tail thrashing. A snap: ears back, lips drawn
+      case 'emerge': face(toP, 6); if (dist > b.ring + 0.5) go(e.ang, b.run * slow); else { e.state = 'circle'; e.t = 0; e.dur = 0.7 + Math.random() * 1.1; e.dir = Math.random() < 0.5 ? 1 : -1; } break;
+      case 'circle': { e.t += dt; const want = dist - b.ring, a = toP + e.dir * (Math.PI / 2 - 0.35) + Math.sign(want) * 0.6 * Math.min(1, Math.abs(want)); face(e.t > e.dur - 0.3 ? toP : toP + e.dir * 0.75, 7); go(a, 1.9 * slow); ps.lash = 0.4; // it goes round you with its body half turned along its path, and squares up just before it strikes
+        if (dist > b.ring + 5) e.state = 'emerge'; else if (e.t > e.dur) strike(); break; }
+      case 'windup': { e.t += dt; face(toP, e.t < e.atk.wind * 0.7 ? 10 : 2); const u = Math.min(1, e.t / (e.atk.wind * 0.5));
+        if (e.atk.k === 'spring') { ps.crouch = u; ps.lash = 1; ps.ears = 0.6 * u; if (b.charge) { ps.hurt = -0.5 * u; e.ph += dt * 14; mv = 0.5; } } else { ps.crouch = 0.35 * u; ps.ears = u; ps.jaw = 0.4 * u; ps.hurt = -0.6 * u; } // a spring: down low, tail thrashing (a boar paws the ground). A bite: ears back, lips drawn
         if (e.t >= e.atk.wind) { e.state = e.atk.k === 'spring' ? 'spring' : 'snap'; e.t = 0; e.hitDone = false; sfx('grunt'); } break; }
-      case 'spring': e.t += dt; go(e.ang, e.t < 0.32 ? 12 : 3); ps.lunge = 1; ps.jaw = 1; mv = 0.4;
-        if (!e.hitDone && dist < 1.0) { e.hitDone = true; hurtPlayer(Math.round(16 * e.dmg), e.x, e.z, e, { kb: 5 }); }
-        if (e.t > 0.4) { e.state = 'recover'; e.t = 0; e.dur = 1.1; } break;
-      case 'snap': e.t += dt; ps.lunge = 0.5; ps.jaw = 1; if (e.t > 0.06 && !e.hitDone) { e.hitDone = true; hitPlayerShape(e, { t: 'cone', r: 1.6 * (e.dmg > 1 ? 1.3 : 1), a: 1.4 }, Math.round(11 * e.dmg)); } if (e.t > 0.25) { e.state = 'recover'; e.t = 0; e.dur = 0.8; } break;
-      case 'recover': e.t += dt; ps.shake = e.t < 0.6 ? 1 : 0; ps.lash = 0.1; if (e.t > e.dur) { e.state = 'circle'; e.t = 0; e.dur = 0.8 + Math.random() * 1.4; e.dir *= -1; } break;
-      case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); if (e.t > 0.4) { e.state = 'circle'; e.t = 0; e.dur = 0.6 + Math.random(); e.dir *= -1; } break;
+      case 'spring': { e.t += dt; const T = b.charge ? 0.7 : 0.34; go(e.ang, e.t < T ? e.atk.d / T : 2.5); ps.lunge = 1; ps.jaw = 1; mv = b.charge ? 1 : 0.4;
+        if (!e.hitDone && dist < e.r + 0.85) { e.hitDone = true; hurtPlayer(Math.round(16 * e.dmg), e.x, e.z, e, { kb: b.charge ? 9 : 5 }); }
+        if (e.t > T + 0.08) { e.state = 'recover'; e.t = 0; e.dur = b.rest; } break; }
+      case 'snap': e.t += dt; ps.lunge = 0.5; ps.jaw = 1; if (e.t > 0.06 && !e.hitDone) { e.hitDone = true; hitPlayerShape(e, { t: 'cone', r: b.reach * (e.elite ? 1.25 : 1), a: b.leap ? 1.4 : 2.0 }, Math.round(11 * e.dmg)); } if (e.t > 0.28) { e.state = 'recover'; e.t = 0; e.dur = b.rest * 0.8; } break;
+      case 'recover': e.t += dt; ps.shake = e.t < 0.6 ? 1 : 0; ps.lash = 0.1; if (e.t > e.dur) { e.state = 'circle'; e.t = 0; e.dur = 0.5 + Math.random() * 0.9; e.dir *= -1; } break;
+      case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); face(toP, 8); if (e.t > 0.4) { if (dist < b.reach + 2.5) strike(); else { e.state = 'circle'; e.t = 0; e.dur = 0.4 + Math.random() * 0.5; } } break; // struck, it gives ground, then comes straight back at you
+      default: e.state = 'circle'; e.t = 0; e.dur = 0.6; // anything it does not know how to be, it shakes off
     }
     if (mv) e.ph += dt * (6 + 8 * mv);
     ps.move = mv; ps.ph = e.ph; ps.t = G.time; poseFox(e.ch, ps);
@@ -864,6 +927,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
 
   G.start = save => {
     G.stop(); dropRegion(); clearLoot(); resetNodes(); G.save = save; G.active = true; G.time = 0; xpFrac = {};
+    if (save.flags.forged && !save.bag.some(b => b && b.id === 'w.sword')) bagAdd(save.bag, 'w.sword', 1); // the sword made before weapons were things in the bag
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
@@ -889,7 +953,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const k = 1 - Math.exp(-dt * 7); G.focus.x += (fxx - G.focus.x) * k; G.focus.z += (fzz - G.focus.z) * k;
     updateHud(dt);
   };
-  G.town = town; G.region = () => region; G.debug = { world, damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox, place };
+  G.town = town; G.region = () => regions.forest; G.regions = regions; G.debug = { walkers: () => walkers.map(w => ({ x: w.x, z: w.z, vis: w.ch.root.visible })), roadX, landY, world, damageEnemy, hurtPlayer, QUESTS, groundY: world.groundY, scene, spawnFox, place };
   G.levels = () => L; G.stats = () => ({ hp: P.hpMax, st: P.stMax, mp: P.mpMax, def: Math.round(P.def * 100), dmg: gs.dmg, cl: combatLevel(L) });
   return G;
 }

@@ -103,6 +103,9 @@ const IT = {
   pickaxe: '<path d="M5 20L15 8"/><path d="M7 6c5-3 10-1 12 5"/>',
   rod: '<path d="M4 20L19 4"/><path d="M19 4v9"/><path d="M19 13c0 2-2 2-2 0"/>',
   tinderbox: '<path d="M4 9h16v10H4z"/><path d="M4 9l2-4h12l2 4M10 13h4"/>',
+  sword: '<path d="M5 19l3-3 9-11 2 0 0 2-11 9z"/><path d="M6 14l4 4"/>',
+  bow: '<path d="M7 3c8 3 8 15 0 18"/><path d="M7 3v18"/><path d="M7 12h12"/>',
+  staff: '<path d="M8 21L15 7"/><circle cx="16" cy="5" r="2.5"/>',
   spade: '<path d="M12 3v11"/><path d="M9 3h6"/><path d="M8 14h8v3c0 3-2 4-4 4s-4-1-4-4z"/>',
   hammer: '<path d="M7 21L14 9"/><path d="M9 4l9 5-2 4-9-5z"/><path d="M18 9l2 2"/>',
   saw: '<path d="M3 15l14-9 2 3-13 9z"/><path d="M6 18l1-2 1 2 1-2 1 2 1-2 1 2"/><path d="M17 6l3-2 1 3-2 2"/>',
@@ -137,6 +140,8 @@ Object.assign(ITEMS, {
   logs: { n: 'Logs', i: svg(IT.logs), stack: true, d: 'Burns well.' },
   oaklogs: { n: 'Oak logs', i: svg(IT.logs), stack: true, d: 'Heavy, close-grained.' }, willowlogs: { n: 'Willow logs', i: svg(IT.logs), stack: true, d: 'Light and springy.' }, maplelogs: { n: 'Maple logs', i: svg(IT.logs), stack: true, d: 'Pale and hard.' }, yewlogs: { n: 'Yew logs', i: svg(IT.logs), stack: true, d: 'Red at the heart.' },
   wheat: { n: 'Wheat', i: svg(IT.wheat), stack: true, d: 'A sheaf, ripe.' }, cabbage: { n: 'Cabbage', i: svg(IT.cabbage), stack: true, eat: 8, d: 'Squeaks when cut.' }, berries: { n: 'Berries', i: svg(IT.berries), stack: true, eat: 4, d: 'Sharp, then sweet.' }, herb: { n: 'Herbs', i: svg(IT.herb), stack: true, d: 'Smells of summer.' },
+  'w.sword': { n: 'Copper sword', i: svg(IT.sword), wield: 'sword', d: 'Forged by hand.' }, 'w.bow': { n: 'Shortbow', i: svg(IT.bow), wield: 'bow', d: 'Springy.' }, 'w.staff': { n: 'Staff', i: svg(IT.staff), wield: 'magic', d: 'Hums a little.' },
+  tonic: { n: 'Tonic', i: svg(IT.herb), stack: true, eat: 60, d: 'Bitter. Mends you.' },
   spade: { n: 'Spade', i: svg(IT.spade), d: 'For digging.' }, hammer: { n: 'Hammer', i: svg(IT.hammer), d: 'For nails and iron.' }, saw: { n: 'Saw', i: svg(IT.saw), d: 'For boards.' }, sickle: { n: 'Sickle', i: svg(IT.sickle), d: 'For reaping.' },
   bowl: { n: 'Bowl', i: svg(IT.bowl), stack: true, d: 'Turned wood.' }, bucket: { n: 'Bucket', i: svg(IT.bucket), d: 'Holds water.' }, mug: { n: 'Mug', i: svg(IT.mug), stack: true, d: 'Empty.' }, candle: { n: 'Candle', i: svg(IT.candle), stack: true, d: 'Tallow.' }, rope: { n: 'Rope', i: svg(IT.rope), stack: true, d: 'A good length.' },
   ore: { n: 'Copper ore', i: svg(IT.ore), stack: true, d: 'Green-veined rock.' },
@@ -146,6 +151,7 @@ Object.assign(ITEMS, {
   roastfowl: { n: 'Roast chicken', i: svg(IT.meat), stack: true, eat: 25, d: 'Cooked through.' }, roastmutton: { n: 'Roast mutton', i: svg(IT.meat), stack: true, eat: 40, d: 'Cooked through.' }, roastbeef: { n: 'Roast beef', i: svg(IT.meat), stack: true, eat: 55, d: 'Cooked through.' }, burntmeat: { n: 'Burnt meat', i: svg(IT.meat), stack: true, d: 'Ruined.' },
   stew: { n: 'Stew', i: svg(IT.stew), stack: true, eat: 40, d: 'Still warm.' },
   pelt: { n: 'Fox pelt', i: svg(IT.pelt), stack: true, d: 'Thick winter fur.' },
+  boarmeat: { n: 'Raw boar', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, roastboar: { n: 'Roast boar', i: svg(IT.meat), stack: true, eat: 50, d: 'Cooked through.' }, bearmeat: { n: 'Raw bear', i: svg(IT.meat), stack: true, d: 'Wants long cooking.' }, roastbear: { n: 'Roast bear', i: svg(IT.meat), stack: true, eat: 70, d: 'Cooked through.' }, tusk: { n: 'Boar tusk', i: svg(IT.bone), stack: true, d: 'Curved and yellow.' }, bearpelt: { n: 'Bear pelt', i: svg(IT.pelt), stack: true, d: 'Very heavy.' },
   beef: { n: 'Raw beef', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, hide: { n: 'Cowhide', i: svg(IT.pelt), stack: true, d: 'Heavy and stiff.' }, mutton: { n: 'Raw mutton', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, wool: { n: 'Wool', i: svg(IT.pelt), stack: true, d: 'Greasy to the touch.' }, fowl: { n: 'Raw chicken', i: svg(IT.meat), stack: true, d: 'Wants cooking.' }, feather: { n: 'Feathers', i: svg(IT.feather), stack: true, d: 'A handful.' },
   bar: { n: 'Copper bar', i: svg(IT.bar), stack: true, d: 'Ready for the anvil.' },
   key: { n: 'Brass key', i: svg(IT.key), d: 'Small. Well used.' },
@@ -177,6 +183,7 @@ export const bagCount = (bag, id) => bag.reduce((a, b) => a + (b && b.id === id 
 export const DROPS = {
   grunt: [[0.4, 'bone', 1], [0.1, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1]],
   fox: [[1, 'pelt', 1]],
+  boar: [[1, 'boarmeat', 1], [0.5, 'hide', 1], [0.35, 'tusk', 1]], bear: [[1, 'bearmeat', 1], [1, 'bearpelt', 1], [0.4, 'bone', 2]],
   cow: [[1, 'beef', 1], [1, 'hide', 1]], sheep: [[1, 'mutton', 1], [1, 'wool', 1]], chicken: [[1, 'fowl', 1], [1, 'feather', 1]],
   wolf: [[0.7, 'bone', 1]],
   brute: [[1, 'bone', 3], [1, ['ring.might', 'neck.vigor', 'body.chain', 'head.helm'], 1]],
@@ -203,7 +210,7 @@ export const TALK = {
   smith: { who: 'Smith', idle: ['Mind the sparks.'], offer: ['Nobody leaves my forge with a blade they did not make.', 'Two copper ore in the furnace. Then the bar on the anvil.'], wait: ['Two ore in the furnace. Then the anvil.'], done: ['Rough. But it will cut.', 'The fisher keeps losing the catch to something. Go and look.'], after: ['Keep it oiled.'] },
   fisher: { who: 'Fisher', idle: ['Mind the bank. It is slick.'], trouble: ['My catch keeps going missing.', 'I turn my back and it is gone. Bones in the reeds.'], hunt: ['Whatever it is, it comes from the reeds.'], offer: ['A fox. That explains the hens too.', 'Here, my old rod. Bring me two trout.'], wait: ['Two trout. They bite if you wait.'], done: ['Good fish. Keep the hood, it keeps the rain off.', 'The inn has had no cook for a week. Show them what you can do.'], after: ['They are biting today.'] },
   innkeeper: { who: 'Innkeeper', idle: ['Beds are upstairs when you need one.'], wait: ['The stove is cold and nobody here can cook.', 'Bring me a cooked trout and I will believe you can.'], done: ['Hm. Not bad.', 'Take some stew for the road.', 'The townsperson by the well was asking after you.'], after: ['Beds are upstairs when you need one.'] },
-  shopkeeper: { who: 'Shopkeeper', idle: ['Shelves are thin until the next cart comes.'] },
+  shopkeeper: { who: 'Shopkeeper', idle: ['Have a look. Coin on the counter.'] },
 };
 export const QSTATE = { NONE: 0, STARTED: 1, DONE: 2 };
 
@@ -277,4 +284,25 @@ export const DEFAULT_SETTINGS = {
 // Trees, by kind: the woodcutting level needed, what each log teaches, how readily it gives, and how long it takes to grow back.
 export const TREES = { tree: { n: 'Tree', lv: 1, xp: 25, gives: 'logs', ease: 1, back: 18 }, oak: { n: 'Oak', lv: 15, xp: 38, gives: 'oaklogs', ease: 0.8, back: 26 }, willow: { n: 'Willow', lv: 30, xp: 68, gives: 'willowlogs', ease: 0.65, back: 34 }, maple: { n: 'Maple', lv: 45, xp: 100, gives: 'maplelogs', ease: 0.5, back: 48 }, yew: { n: 'Yew', lv: 60, xp: 175, gives: 'yewlogs', ease: 0.32, back: 80 } };
 // Plants to pick: what each gives and teaches.
-export const PLANTS = { cabbage: { gives: 'cabbage', xp: 12 }, wheat: { gives: 'wheat', xp: 14 }, berries: { gives: 'berries', xp: 10 }, herb: { gives: 'herb', xp: 18 } };
+export const PLANTS = { cabbage: { gives: 'cabbage', xp: 12, tool: 'spade' }, wheat: { gives: 'wheat', xp: 14, tool: 'sickle' }, berries: { gives: 'berries', xp: 10 }, herb: { gives: 'herb', xp: 18 } };
+
+// What can be made, and where. needs: what is used up; tool: what must be in the bag; skill, lv, xp: what it asks and teaches.
+export const MAKE = {
+  anvil: [
+    { id: 'w.sword', needs: { bar: 1 }, skill: 'weaponcraft', xp: 30 }, { id: 'head.helm', needs: { bar: 2 }, skill: 'armorcraft', xp: 50 }, { id: 'hands.gauntlets', needs: { bar: 2 }, skill: 'armorcraft', xp: 50 },
+    { id: 'feet.sabatons', needs: { bar: 2 }, skill: 'armorcraft', lv: 5, xp: 55 }, { id: 'legs.plate', needs: { bar: 3 }, skill: 'armorcraft', lv: 8, xp: 80 }, { id: 'body.chain', needs: { bar: 4 }, skill: 'armorcraft', lv: 12, xp: 110 },
+  ],
+  bench: [
+    { id: 'w.bow', needs: { logs: 3 }, tool: 'saw', skill: 'crafting', xp: 40 }, { id: 'w.staff', needs: { logs: 2, feather: 2 }, tool: 'saw', skill: 'crafting', xp: 40 }, { id: 'bowl', needs: { logs: 1 }, tool: 'saw', skill: 'construction', xp: 15 },
+    { id: 'rope', needs: { wool: 2 }, skill: 'crafting', xp: 20 }, { id: 'hands.gloves', needs: { hide: 1 }, skill: 'armorcraft', xp: 20 }, { id: 'head.hood', needs: { wool: 2 }, skill: 'armorcraft', xp: 25 },
+    { id: 'legs.leather', needs: { hide: 2 }, skill: 'armorcraft', xp: 45 }, { id: 'body.leather', needs: { hide: 3 }, skill: 'armorcraft', lv: 4, xp: 60 }, { id: 'back.quiver', needs: { hide: 1, feather: 3 }, skill: 'crafting', lv: 3, xp: 35 },
+    { id: 'back.cape', needs: { wool: 3 }, skill: 'crafting', lv: 3, xp: 35 }, { id: 'neck.vigor', needs: { tusk: 2, rope: 1 }, skill: 'crafting', lv: 6, xp: 60 }, { id: 'back.tatter', needs: { bearpelt: 1 }, skill: 'armorcraft', lv: 10, xp: 90 },
+  ],
+  range: [
+    { id: 'bread', needs: { wheat: 2 }, skill: 'cooking', xp: 30 }, { id: 'stew', needs: { cabbage: 1, beef: 1, bowl: 1 }, skill: 'cooking', lv: 5, xp: 80 }, { id: 'tonic', needs: { herb: 2, berries: 1, bowl: 1 }, tool: 'bucket', skill: 'alchemy', xp: 45 },
+  ],
+};
+// What the store sells: [item, price in coin]
+export const STORE = [['bread', 4], ['bowl', 5], ['bucket', 8], ['rope', 10], ['tinderbox', 10], ['sickle', 12], ['spade', 12], ['saw', 14], ['hatchet', 15], ['pickaxe', 20], ['rod', 20], ['head.hood', 30], ['w.bow', 80], ['body.leather', 90]];
+// What the great beasts leave, besides what their kind does
+DROPS['Great boar'] = [[1, 'tusk', 2], [1, 'body.leather', 1], [0.5, 'ring.might', 1]]; DROPS['Great wolf'] = [[1, 'pelt', 2], [1, 'back.tatter', 1], [0.5, 'neck.amber', 1]]; DROPS['Great bear'] = [[1, 'bearpelt', 2], [1, 'body.chain', 1], [0.5, 'ring.swift', 1], [0.35, 'w.staff', 1]];
