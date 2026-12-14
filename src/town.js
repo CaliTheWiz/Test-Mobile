@@ -1,6 +1,7 @@
 // Area 1: a small farm town outside the city. Everything here is still, and is baked down to a few meshes when built.
 // It stands well south of the old test yard, in the same world. Names are placeholders.
 import * as THREE from 'three';
+import { grassMat, puddles } from './wind.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { treeModel, tableModel, shelfModel } from './stations.js';
 
@@ -369,12 +370,14 @@ export function buildTown(scene, cols) {
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
-  { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
+  { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
     const clear = (x, z) => { if (BARE.some(b => x > b[0] - 0.5 && x < b[2] + 0.5 && z > b[1] - 0.5 && z < b[3] + 0.5)) return false; if (buildings.some(b => Math.abs(x - b.x) < b.hw + 1.1 && Math.abs(z - b.z) < b.hd + 1.1)) return false;
       for (const [x0, z0, x1, z1, w] of RD) { const dx = x1 - x0, dz = z1 - z0, u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - x0 - dx * u, z - z0 - dz * u) < w / 2 + 0.7) return false; }
       for (const c of cols) { if (c.lv) continue; if (c.t === 'c' ? Math.hypot(x - c.x, z - c.z) < c.r + 0.5 : x > c.x0 - 0.4 && x < c.x1 + 0.4 && z > c.z0 - 0.4 && z < c.z1 + 0.4) return false; } return Math.hypot(x - T.x, z - T.z) > 9; };
     for (let i = 0; i < N; i++) { const x = T.x0 + (T.x1 - T.x0) * rnd(i, 21), z = T.z0 + (T.z1 - T.z0) * rnd(i, 22); if (!clear(x, z)) continue; const s = 0.6 + 0.8 * rnd(i, 23); e.set(0.2 * rnd(i, 24), i, 0.2 * rnd(i, 25)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(gk++, m4); }
-    grass.count = gk; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass); }
+    grass.count = gk; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass);
+    // puddles along the streets, for after rain
+    const pools = []; RD.forEach(([x0, z0, x1, z1, w], r) => { const len = Math.hypot(x1 - x0, z1 - z0); for (let d = 3, i = 0; d < len - 2; d += 4 + 5 * rnd(r * 31 + i, 41), i++) { if (rnd(r * 31 + i, 42) < 0.4) continue; const u = d / len, side = (rnd(r * 31 + i, 43) - 0.5) * w * 0.55, nx = -(z1 - z0) / len, nz = (x1 - x0) / len; pools.push([x0 + (x1 - x0) * u + nx * side, 0.05, z0 + (z1 - z0) * u + nz * side, 0.45 + 0.6 * rnd(r * 31 + i, 44)]); } }); scene.add(puddles(pools, 3)); }
   return {
     baked, pens, buildings, FLOOR,
     // where the working things, the townspeople and the animals go

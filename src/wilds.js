@@ -1,6 +1,7 @@
 // The wilds: the country between the village and the castle. Four stretches, each built when the hero comes near
 // (see the chunk grid in game.js) and thrown away when he is far off. One road runs through them all.
 import * as THREE from 'three';
+import { grassMat, puddles } from './wind.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { grassTint } from './town.js';
 import { treeModel, fuse } from './stations.js';
@@ -67,9 +68,11 @@ export function buildWild(scene, A) {
   // the woods beyond the edge, which cannot be reached: one drawn piece
   { const far = new THREE.Group(), M = { forest: 110, valley: 30, mountain: 44, castle: 10 }[id]; for (let i = 0; i < M; i++) { const s = i % 2 ? 1 : -1, x = s * (EDGE + 3 + rnd(i, seed + 20) * 24), z = z0 + rnd(i, seed + 21) * L, t = treeModel(i * 1.3 + seed, id === 'mountain' ? 'yew' : kinds[i % kinds.length]).g, gy = hillY(x, z); t.position.set(x, gy - 0.3, z); t.scale.setScalar(1.2 + 0.7 * rnd(i, seed + 22)); far.add(t); } const f = fuse(far); scene.add(f); objs.push(f); }
   // long grass, flowers of the field, and stones
-  { const G = { forest: 900, valley: 2200, mountain: 500, castle: 150 }[id], tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, mat(id === 'forest' ? '#6a9446' : '#84a655'), G), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let k = 0;
+  { const G = { forest: 900, valley: 2200, mountain: 500, castle: 150 }[id], tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat(id === 'forest' ? '#6a9446' : '#84a655'), G), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let k = 0;
     for (let i = 0; i < G; i++) { const x = (rnd(i, seed + 30) * 2 - 1) * (EDGE + 6), z = z0 + rnd(i, seed + 31) * L, y = landY(x, z); if (!offRoad(x, z, 2.3) || wet(z, 0.4) || y > 13 || Math.abs(x) > EDGE) continue; const s = 0.6 + 0.9 * rnd(i, seed + 32); e.set(0.2 * rnd(i, 33), i, 0.2 * rnd(i, 34)); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s)); grass.setMatrixAt(k++, m4); }
-    grass.count = k; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass); objs.push(grass); }
+    grass.count = k; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; scene.add(grass); objs.push(grass);
+    // puddles on the level stretches of the road, for after rain
+    const pools = []; for (let z = z0 + 3, i = 0; z < z1 - 3; z += 5 + 6 * rnd(i, seed + 90), i++) { const x = roadX(z) + (rnd(i, seed + 91) - 0.5) * 2.2, y = landY(x, z); if (Math.abs(landY(x, z + 1.5) - landY(x, z - 1.5)) > 0.03 || wet(z, 1.5) || rnd(i, seed + 92) < 0.35) continue; pools.push([x, y + 0.05, z, 0.5 + 0.7 * rnd(i, seed + 93)]); } if (pools.length) { const pm = puddles(pools, seed); scene.add(pm); objs.push(pm); } }
   { const S = { forest: 40, valley: 70, mountain: 130, castle: 30 }[id]; for (let i = 0; i < S; i++) { const x = (rnd(i, seed + 40) * 2 - 1) * (EDGE + 14), z = z0 + rnd(i, seed + 41) * L, big = rnd(i, seed + 42) > 0.8 && Math.abs(x) < EDGE - 3; if (!free(x, z, big ? 4 : 2.4)) continue; const r = big ? 1 + rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43), gy = hillY(x, z); put(root, lump(new THREE.IcosahedronGeometry(r, 1), 0.22, 2 + 3 / r), mat(i % 3 ? '#8a857c' : i % 2 ? '#7a756c' : '#9a958b'), x, gy + r * 0.25, z, 0, i).scale.y = 0.7; if (big) circle(x, z, r * 0.9); } }
   // ---- what each stretch has of its own
   const den = (type, z, off, elite) => { const x = Math.max(-EDGE + 6, Math.min(EDGE - 6, roadX(z) + off)); R.dens.push([type, x, z, elite]); };

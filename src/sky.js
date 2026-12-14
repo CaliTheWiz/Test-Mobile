@@ -2,6 +2,7 @@
 // the shadows they throw, rain, thunder, snow, mist, and the four seasons. It owns the light the whole world is lit by.
 import * as THREE from 'three';
 import { landY, hillY } from './land.js';
+import { windTick, wetness } from './wind.js';
 import { LEAVES } from './stations.js';
 import { weatherSound, sfx } from './audio.js';
 import { AIR } from './atmos.js';
@@ -59,7 +60,7 @@ export function createSky({ scene, camera, world }) {
     sleep() { S.clock = (Math.floor(S.clock / DAY) + 1) * DAY + DAY * 0.27; sky.set(pickWeather(), true); tintT = 0; }, // to the next morning
     update(dt, fx, fy, fz) {
       S.clock += dt; if ((S.next -= dt) <= 0) sky.set(pickWeather());
-      const W = S.w, K = KINDS[S.kind]; for (const k in W) W[k] += ((K[k] || 0) - W[k]) * Math.min(1, dt / 22); S.wind = 0.6 + 0.9 * W.storm + 0.3 * W.rain + 0.25 * Math.sin(S.clock * 0.01);
+      const W = S.w, K = KINDS[S.kind]; for (const k in W) W[k] += ((K[k] || 0) - W[k]) * Math.min(1, dt / 22); S.wind = 0.6 + 0.9 * W.storm + 0.3 * W.rain + 0.25 * Math.sin(S.clock * 0.01); windTick(dt, (S.wind - 0.3) / 1.5); wetness(S.wet);
       const f = (S.clock % DAY) / DAY, a = (f - 0.25) * 6.2832, e = Math.sin(a), dayK = ss(-0.14, 0.24, e), dusk = Math.max(0, 1 - Math.abs(e) / 0.32) * ss(-0.3, -0.05, e);
       sunDir.set(Math.cos(a) * 0.86, e, 0.36).normalize();
       // the sky's colours, greyed by cloud

@@ -250,7 +250,7 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   if (mode === 'play' || mode === 'dead') {
     while (input.take('pause')) pause();
-    game.update(dt); saveT += dt; if (saveT > 45) { saveT = 0; ui.persist(); }
+    game.night = sky.hour < 5.5 || sky.hour > 20.5; game.update(dt); saveT += dt; if (saveT > 45) { saveT = 0; ui.persist(); }
   } else if (input.take('pause')) { if (mode === 'pause') resume(); }
   let cx = 0, cz = 0; sightOff();
   if (game.active) {

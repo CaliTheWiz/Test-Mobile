@@ -179,3 +179,14 @@ buy from; the shopkeeper turns you away. And: you save your coin and the special
 | A bank | Still none. |
 
 The shopkeeper's two lines ("Nothing for sale." / "Not to you. Not today.") are placeholders for the owner to replace.
+
+## Batch 62 (2026-12-13): village life
+
+The owner said to continue; this was the next item on the list offered earlier, chosen because it needs none of the owner's story decisions.
+
+| Item | Decision |
+|---|---|
+| Wind | Grass and leaves move with the weather's wind. No effect on play. |
+| Puddles | Appear as rain wets the ground and go as it dries. No effect on play. |
+| Night | Named villagers go to a house and stand inside the door; the tutorial can still be done at night by finding them there, or by sleeping at the inn till morning. Which house each one has is a placeholder (hall, farmhouse, smithy, two cottages). |
+| Mug and candle | Not done. Giving them a use means inventing a mechanic (drinking, carried light), which is the owner's call. |

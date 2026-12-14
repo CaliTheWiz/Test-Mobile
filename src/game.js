@@ -763,8 +763,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   };
   const npcs = G.npcs = Object.entries(town.people).map(([id, [x, z, ang]]) => {
     const ch = buildHumanoid({ kind: 'human', app: Object.assign({ hair: 'short', top: 'shirt', legs: 'trousers', feet: 'boots', feetc: 0 }, LOOKS[id]), gear: {}, weapon: 'none' }); setWeapon(ch, 'none');
-    ch.root.scale.setScalar(0.94); ch.root.position.set(x, 0, z); ch.root.rotation.y = ang; scene.add(ch.root); world.cols.push({ t: 'c', x, z, r: 0.38 });
-    return { id, x, z, ang, home: ang, ch };
+    ch.root.scale.setScalar(0.94); ch.root.position.set(x, 0, z); ch.root.rotation.y = ang; scene.add(ch.root); const col = { t: 'c', x, z, r: 0.38 }; world.cols.push(col);
+    return { id, x, z, ang, home: ang, ch, col, day: [x, z, ang] };
   });
   // Other townsfolk, who have no business with you. Each lives in one of the cottages: it comes out of its door, walks
   // down to the lane and along it, stands a while, and goes home again.
@@ -774,13 +774,23 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const lane = s ? [pick([-52, 0, 52], d[0], s) ?? d[0] + s * 3, d[1]] : [d[0], pick([102, 120, 138], d[1], c) ?? d[1] + c * 3], col = { t: 'c', x: 1e5, z: 1e5, r: 0.34 }; world.cols.push(col);
     return { ch, door: d, lane, along: s ? 'z' : 'x', x: d[0], z: d[1], ang: Math.atan2(s, c), path: [], wait: 1 + i * 2.3, walk: 0, col, home: true, b };
   });
+  // By night the village goes indoors. Those with a name stand just inside their own door (you can still talk to them
+  // there); the rest stay in once they are home. Nobody is moved while you are near enough to see it happen.
+  { const cots = town.buildings.filter(b => /^cottage/.test(b.id)).filter((b, i) => i % 3 === 0), HOMES = { greeter: 'hall', farmer: 'farmhouse', smith: 'smithy', fisher: cots[0] && cots[0].id, miner: cots[1] && cots[1].id };
+    for (const n of npcs) { const b = town.buildings.find(b => b.id === HOMES[n.id]); if (!b) continue; const c = Math.round(Math.cos(b.rot * Math.PI / 2)), s = Math.round(Math.sin(b.rot * Math.PI / 2)); n.bed = [b.door[0] - s * 1.9, b.door[1] - c * 1.9, Math.atan2(s, c)]; n.bedB = b; } }
+  function updateHomes() {
+    for (const n of npcs) { if (!n.bed || !!n.abed === !!G.night) continue; const to = G.night ? n.bed : n.day; if (G.time > 1 && (Math.hypot(P.x - n.x, P.z - n.z) < 24 || Math.hypot(P.x - to[0], P.z - to[1]) < 24)) continue;
+      if (G.night && n.dayB === undefined) n.dayB = n.B || null; n.abed = !!G.night; n.x = n.col.x = to[0]; n.z = n.col.z = to[1]; n.ang = n.home = to[2]; n.B = G.night ? n.bedB : n.dayB; n.ch.root.position.set(n.x, 0, n.z); n.ch.root.rotation.y = n.ang; if (!n.B) n.ch.root.visible = true; }
+  }
   function updateWalkers(dt) {
+    updateHomes();
     for (const w of walkers) {
       let moving = false;
       if (w.path.length) { const [tx, tz] = w.path[0], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.12) w.path.shift(); else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 7); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.75 && !P.lv; if (!blocked) { w.x += dx / d * 1.5 * dt; w.z += dz / d * 1.5 * dt; w.walk += dt * 6.5; moving = true; } } // it stops for you if you stand in its way
-        if (!w.path.length) w.wait = w.home ? 0 : 3 + Math.random() * 6; }
+        if (!w.path.length) w.wait = w.home || G.night ? 0 : 3 + Math.random() * 6; }
       else if ((w.wait -= dt) <= 0) {
-        if (w.home) { const L = w.lane, t = w.along === 'x' ? [clamp(L[0] + (Math.random() * 2 - 1) * 18, -50, 50), L[1]] : [L[0], clamp(L[1] + (Math.random() * 2 - 1) * 14, L[0] ? 103 : 90, L[0] ? 137 : 165)]; w.path = [L, t]; w.home = false; w.ch.root.visible = true; }
+        if (w.home && G.night) w.wait = 4; // the door stays shut till morning
+        else if (w.home) { const L = w.lane, t = w.along === 'x' ? [clamp(L[0] + (Math.random() * 2 - 1) * 18, -50, 50), L[1]] : [L[0], clamp(L[1] + (Math.random() * 2 - 1) * 14, L[0] ? 103 : 90, L[0] ? 137 : 165)]; w.path = [L, t]; w.home = false; w.ch.root.visible = true; }
         else if (Math.hypot(w.x - w.door[0], w.z - w.door[1]) < 0.3) { w.home = true; w.ch.root.visible = false; w.col.x = w.col.z = 1e5; w.wait = 6 + Math.random() * 14; } // indoors for a while
         else w.path = [w.lane, w.door];
       }

@@ -1,5 +1,6 @@
 // Things in the world that are worked at or that hold things: trees, ore rocks, a pond, a camp fire, a table and a shelf.
 import * as THREE from 'three';
+import { swayLeaf } from './wind.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const mats = {};
@@ -23,7 +24,7 @@ const TREE_LOOK = {
 // Many small meshes made into one for each material, so that a wood full of trees is cheap to draw.
 export function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
 export function treeModel(seed = 0, kind = 'tree') {
-  const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h; for (const m of leaf) if (!m.userData.leaf) { m.userData.leaf = 1; LEAVES.push({ m, base: m.color.clone(), ever: kind === 'yew', red: kind === 'maple' }); }
+  const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h; for (const m of leaf) if (!m.userData.leaf) { m.userData.leaf = 1; swayLeaf(m); LEAVES.push({ m, base: m.color.clone(), ever: kind === 'yew', red: kind === 'maple' }); }
   const lean = 0.06 * Math.sin(seed * 3.1);
   put(base, bark(lathe([[0.42, 0], [0.3, 0.12], [0.24, 0.35], [0.23, 0.55], [0, 0.56]], 12), 0.1, 5), wood).scale.set(K.w, 1, K.w); // the stump, with root flare
   const trunk = bark(lathe([[0.23, 0.5], [0.2, 1.2], [0.17, 2.0], [0.12, 2.7], [0.06, 3.2]], 10), 0.06, 4), tp = trunk.attributes.position; for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + lean * tp.getY(i) * tp.getY(i)); trunk.computeVertexNormals();

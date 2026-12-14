@@ -109,3 +109,9 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 
 - The store (sign, awning, shopkeeper), the two market stalls, the bakery and the smithy look like what they are again. Nothing can be bought in the first village: the shopkeeper turns you away. The buying card (`openStore`) is kept for the first place that trades.
 - Coin and the quest's special item are meant to be carried on to the next areas; nothing here takes them.
+
+## Village life (build 62)
+
+- **Wind** (`src/wind.js`): grass bends and tree crowns stir, harder in rain and storms. Done in the shaders of the grass and leaf materials, driven by the weather in `src/sky.js`.
+- **Puddles** (`src/wind.js`, placed in `src/town.js` and `src/wilds.js`): pools on the streets and on level stretches of the road, there only while the ground is wet.
+- **Night** (`updateHomes` in `src/game.js`): from about half past eight in the evening to half past five in the morning the greeter, farmer, smith, fisher and miner stand just inside the door of a house of their own and can still be talked to there; the other townsfolk stay in once they are home. Nobody is moved while you are within 24 paces.
