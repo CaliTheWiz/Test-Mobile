@@ -9,8 +9,8 @@ export function buildGround(scene) {
   // closely woven where you walk and near it, coarse far off
   const xs = [], zs = [];
   for (let x = -385; x < -165; x += 14.6) xs.push(x); for (let i = 0; i <= 120; i++) xs.push(-165 + i * 2.75); for (let x = 179.6; x <= 386; x += 14.6) xs.push(x);
-  for (let z = CITY.z0 - 156; z < CITY.z0 - 14; z += 12) zs.push(z); for (let i = 0; i < 115; i++) zs.push(CITY.z0 - 12 + i * (GATE - 20 - CITY.z0 + 12) / 115); // the city and the way down to it for (let i = 0; i <= 228; i++) zs.push(GATE - 20 + i * (220 - GATE) / 228); for (let z = 212; z <= 356; z += 12) zs.push(z);
-  const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint16Array((nx - 1) * (nz - 1) * 6);
+  for (let z = CITY.z0 - 156; z < CITY.z0 - 14; z += 12) zs.push(z); for (let i = 0; i < 115; i++) zs.push(CITY.z0 - 12 + i * (GATE - 20 - CITY.z0 + 12) / 115); for (let i = 0; i <= 228; i++) zs.push(GATE - 20 + i * (220 - GATE) / 228); for (let z = 232; z <= 356; z += 12) zs.push(z); // 115 rows over the city and the way down to it, then the close weave of the road
+  const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
   const cc = new THREE.Color(), rock = new THREE.Color('#8a857c'), snow = new THREE.Color('#eef0f2'), litter = new THREE.Color('#5a6a3a'), dry = new THREE.Color('#9aa85e'), wooded = new THREE.Color('#44603a'), cobble = new THREE.Color(), e = 0.7;
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
     const x = xs[i], z = zs[j], y = landY(x, z), h = hillY(x, z), far = ridgeY(x, z), side = sideK(x, z), bump = h - y - far;
