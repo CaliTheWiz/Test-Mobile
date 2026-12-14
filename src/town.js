@@ -23,7 +23,7 @@ const lump = (geo, amp, f = 9) => { const p = geo.attributes.position; for (let 
 const C = { plaster: '#d9cdb4', plaster2: '#cfc0a2', timber: '#4f3826', stone: '#8a857d', stone2: '#77726b', thatch: '#b79a55', tile: '#8a4a36', slate: '#5f6672', door: '#5c3d24', glass: '#33434f', wood: '#7a5a3a', wood2: '#65482e', dirt: '#8f7754', soil: '#5c4630', leaf: '#5f8f3e', wheat: '#d4b85a', hay: '#cdb267', red: '#8c3b2c', iron: '#44474c', cloth: '#b9483a', cream: '#ece4d2' };
 for (const [k, v] of Object.entries({ plaster: 2, plaster2: 2, cream: 2, stone: 1, stone2: 1, timber: 3, door: 3, wood: 3, wood2: 3, thatch: 5, hay: 5, tile: 4, slate: 4, red: 4, dirt: 6, soil: 6 })) STUFF[C[k]] = v;
 for (const c of ['#8f8a80', '#7d786f', '#a39d92', '#c9c4b6', '#8f897c', '#9a958b', '#b9ad98', '#c9c2b2']) STUFF[c] = 1; // the stone of the walls, the pass and the city
-for (const c of ['#5a4230', '#4e3a2a', '#5a3c24', '#4a3422', '#9a7650', '#9a7a48']) STUFF[c] = 3; STUFF['#525863'] = 4; for (const c of ['#a39d93', '#8a857d', '#9a958c', '#b9ad99']) STUFF[c] = 10; STUFF['#e8e0cc'] = STUFF['#ece6d8'] = STUFF['#f4eee0'] = 2;
+for (const c of ['#5a4230', '#4e3a2a', '#5a3c24', '#4a3422', '#9a7650', '#9a7a48']) STUFF[c] = 3; STUFF['#525863'] = 4; STUFF['#4c7a3a'] = STUFF['#3f6a32'] = 9; for (const c of ['#a39d93', '#8a857d', '#9a958c', '#b9ad99']) STUFF[c] = 10; STUFF['#e8e0cc'] = STUFF['#ece6d8'] = STUFF['#f4eee0'] = 2;
 
 // ---- a house: stone footing, plastered walls in a timber frame, a pitched roof with a gable, door, shuttered windows, chimney.
 // The door is in the south wall (towards the camera). Returns the group; o.x/o.z is its centre.
@@ -33,6 +33,7 @@ function house(o) {
   const { x, z, w, d, h = 2.6, roof = C.thatch, rise = 1.7, wall = C.plaster, door = 0, wins = [], chimney = 1, upper = 0 } = o;
   const P = {}; for (const k of ['n', 's', 'e', 'w', 'frame', 'top', ...(upper ? ['un', 'us', 'ue', 'uw'] : [])]) { P[k] = new THREE.Group(); P[k].position.set(x, 0, z); }
   const T = mat(C.timber), W = mat(wall), top = 0.45 + h + upper, S = mat(C.stone), wy = 0.5 + (h - 0.05) / 2, wh = h - 0.05;
+  const rnd = k => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }; // chance, but the same every time for a house that stands where this one does
   // footing: a ring of stone, open at the doorway
   put(P.frame, lump(box(w + 0.16, 0.5, 0.4), 0.012, 3), S, 0, 0.25, -d / 2 + 0.12); for (const s of [1, -1]) put(P.frame, lump(box(0.4, 0.5, d + 0.16), 0.012, 3), S, s * (w / 2 - 0.12), 0.25, 0);
   for (const [x0, x1] of [[-w / 2 - 0.08, door - 0.5], [door + 0.5, w / 2 + 0.08]]) put(P.frame, lump(box(x1 - x0, 0.5, 0.4), 0.012, 3), S, (x0 + x1) / 2, 0.25, d / 2 - 0.12);
@@ -63,9 +64,21 @@ function house(o) {
   for (const [wx, side = 's'] of wins) {
     const wg = side === 's' || side === 'u' ? grp(side === 'u' ? P.us : P.s, wx, side === 'u' ? 0.45 + h + upper * 0.52 : 0.45 + h * 0.56, dz + (side === 'u' ? 0.25 : 0)) : grp(P[side], side === 'e' ? w / 2 + 0.03 : -w / 2 - 0.03, 0.45 + h * 0.56, wx, side === 'e' ? Math.PI / 2 : -Math.PI / 2);
     put(wg, box(0.8, 0.9, 0.08), T); put(wg, box(0.64, 0.74, 0.06), mat(C.glass, '#3a2f1a'), 0, 0, 0.03); put(wg, box(0.04, 0.74, 0.04), T, 0, 0, 0.06); put(wg, box(0.64, 0.04, 0.04), T, 0, 0, 0.06);
+    if ((side === 's' || side === 'u') && rnd(60 + wx) > 0.4) { put(wg, box(0.86, 0.16, 0.2), mat(C.wood2), 0, -0.6, 0.16); put(wg, lump(box(0.8, 0.12, 0.16, 4, 1, 1), 0.03, 2), mat('#4c7a3a'), 0, -0.5, 0.16); const f0 = Math.floor(rnd(70 + wx) * 4); for (let i = 0; i < 5; i++) put(wg, new THREE.IcosahedronGeometry(0.07, 0), mat(['#d94f4f', '#e8c84a', '#e9e4f2', '#c56ad0'][(i + f0) % 4]), -0.32 + i * 0.16, -0.43 + 0.03 * (i % 2), 0.18); } // a box of flowers under some windows
     put(wg, box(0.92, 0.07, 0.16), T, 0, -0.48, 0.05); for (const s of [1, -1]) put(wg, box(0.34, 0.86, 0.04), mat(o.shutter || '#4d6b52'), s * 0.6, 0, 0.04, 0, s * 0.25, 0);
   }
   if (chimney) { const cx = chimney * (w / 2 - 0.9), ch = rise * 0.75 + 0.6; put(g, lump(box(0.7, ch, 0.7), 0.015, 3), mat(C.stone2), cx, top - 0.6 + ch / 2, -d / 4); put(g, box(0.86, 0.14, 0.86), mat(C.stone), cx, top + rise * 0.75, -d / 4); for (const s of [1, -1]) put(g, cyl(0.1, 0.12, 0.3, 6), mat(C.tile), cx + s * 0.16, top + rise * 0.75 + 0.2, -d / 4); }
+  // ---- what makes one house not another: all of it for the eye, none of it in the way
+  for (const sz of [1, -1]) { for (const s of [1, -1]) put(g, box(len, 0.22, 0.09), T, s * (hw / 2 - 0.06), top + rise / 2 - 0.1, sz * ((d + 0.9) / 2 + 0.02), 0, 0, -s * ang); put(g, box(0.1, 0.55, 0.1), T, 0, top + rise + 0.3, sz * (d + 0.9) / 2); } // boards along the gable's edges, and a finial at its peak
+  if (upper) for (const sz of [1, -1]) for (let i = 0; i <= 4; i++) put(sz > 0 ? P.us : P.un, box(0.12, 0.36, 0.12), T, -w / 2 + 0.1 + i * (w - 0.2) / 4, 0.45 + h - 0.2, sz * (d / 2 + 0.1), sz * 0.75, 0, 0); // brackets under the jetty
+  else if (rnd(1) > 0.4) for (const s of [1, -1]) { put(P.s, box(0.78, 0.07, 0.8), R, door + s * 0.33, 2.62, dz + 0.36, 0, 0, -s * 0.5); put(P.s, box(0.07, 0.07, 0.75), T, door + s * 0.6, 2.3, dz + 0.3, 0.75, 0, 0); } // a little roof over the door
+  { const lx = door - (door >= 0 ? 1 : -1) * 0.85; put(P.s, box(0.05, 0.05, 0.3), mat(C.iron), lx, 2.02, dz + 0.15); put(P.s, box(0.15, 0.22, 0.15), mat('#ffd98a', '#a8782a'), lx, 1.86, dz + 0.27); put(P.s, box(0.2, 0.04, 0.2), mat(C.iron), lx, 1.99, dz + 0.27); } // a lantern by the door
+  const side = rnd(2) > 0.5 ? 1 : -1, has = sd => wins.some(q => q[1] === (sd > 0 ? 'e' : 'w'));
+  if (rnd(3) > 0.4 && !has(side)) { const IV = [mat('#4c7a3a'), mat('#3f6a32')], k = side > 0 ? P.e : P.w, zc = (rnd(4) - 0.5) * d * 0.3; // ivy up one side wall
+    for (let i = 0; i < 12; i++) { const t = i / 11; put(k, lump(new THREE.IcosahedronGeometry(0.3 + 0.32 * rnd(50 + i) * (1 - 0.5 * t), 1), 0.14, i), IV[i % 2], side * (w / 2 + 0.06), 0.3 + t * (h - 0.3) + 0.2 * rnd(30 + i), zc + (rnd(10 + i) - 0.5) * (d - 1.4) * (1 - 0.55 * t)).scale.set(0.16, 1, 1); } }
+  if (rnd(5) > 0.45) { const ws = -side, k = ws > 0 ? P.e : P.w, z0 = (rnd(6) - 0.5) * (d - 2.6); for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) put(k, cyl(0.1, 0.1, 0.55, 6), mat(i % 2 ? C.wood : C.wood2), ws * (w / 2 + 0.3), 0.1 + r * 0.185, z0 - 0.5 + i * 0.2 + r * 0.1, 0, 0, Math.PI / 2); } // split logs stacked against the other
+  if (rise >= 1.7 && w >= 6.4 && rnd(7) > 0.3) { const s = rnd(8) > 0.5 ? 1 : -1, zc = (rnd(9) - 0.5) * d * 0.4, xd = s * (hw * 0.48 + 0.1), yb = top + 0.52 * rise + 0.15; // a dormer in the roof
+    put(g, box(1.1, 0.8, 1.0), mat(C.plaster2), xd, yb, zc); for (const q of [1, -1]) put(g, box(1.45, 0.07, 0.76), R, xd - s * 0.05, yb + 0.6, zc + q * 0.27, q * 0.62, 0, 0); put(g, box(0.06, 0.62, 0.72), T, xd + s * 0.55, yb, zc); put(g, box(0.05, 0.48, 0.56), mat(C.glass, '#3a2f1a'), xd + s * 0.58, yb, zc); put(g, box(1.5, 0.1, 0.1), R2, xd - s * 0.05, yb + 0.84, zc); }
   return P;
 }
 // a sign hanging from a bracket: `icon` builds the picture on the board

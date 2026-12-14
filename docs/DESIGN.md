@@ -247,3 +247,15 @@ The owner: it all looks very plain. First of four steps (surfaces, shapes, layou
 | Far off | Fades out between 45 and 120 paces, where it would only shimmer. |
 
 Still to do: shapes (buildings, trees, rocks), layout (streets, clutter, the country), light.
+
+## Batch 67 (asked 2026-12-14): shapes
+
+Second of the four steps. Every house, in the village and the city, from `house()` in `src/town.js`; trees from `treeModel` in `src/stations.js`.
+
+| What | How |
+|---|---|
+| Houses | Boards along the gable edges and a finial; brackets under a jettied storey, or a small roof over the door; a lantern by the door; flower boxes under some windows; ivy up one side; split logs against the other; a dormer in the bigger roofs. Which of these a house has is fixed by where it stands. None of it is in the way. |
+| Broadleaf trees | A crown in three storeys of clumps (six low and wide, four closer in, two on top) in place of seven blobs. |
+| Firs | Seven skirts whose hems hang in points, long and short by turns. |
+
+Still to do: layout (streets, clutter, the country), light, and rocks.

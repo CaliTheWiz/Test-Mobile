@@ -23,6 +23,8 @@ const TREE_LOOK = {
 };
 // Many small meshes made into one for each material, so that a wood full of trees is cheap to draw.
 export function fuse(group) { const by = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); }); const out = new THREE.Group(); for (const [m, list] of by) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = true; out.add(mesh); } return out; }
+// One skirt of a fir: a cone whose hem hangs in points, long and short by turns.
+function skirt(r, h, seed) { const g = new THREE.ConeGeometry(r, h, 14, 1, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = Math.round(a / (Math.PI / 7)), long = (k & 1) === 0, m = (long ? 1.0 : 0.66) * (0.92 + 0.16 * Math.sin(k * 2.3 + seed)); p.setX(i, p.getX(i) * m); p.setZ(i, p.getZ(i) * m); p.setY(i, p.getY(i) - (long ? 0.22 : 0)); } g.computeVertexNormals(); return g; }
 export function treeModel(seed = 0, kind = 'tree') {
   const K = TREE_LOOK[kind] || TREE_LOOK.tree, base = new THREE.Group(), top = new THREE.Group(), wood = mat(K.wood), leaf = K.leaf.map(c => mat(c)), H = K.h; for (const m of leaf) if (!m.userData.leaf) { m.userData.leaf = 1; swayLeaf(m); LEAVES.push({ m, base: m.color.clone(), ever: kind === 'yew', red: kind === 'maple' }); }
   const lean = 0.06 * Math.sin(seed * 3.1);
@@ -30,8 +32,11 @@ export function treeModel(seed = 0, kind = 'tree') {
   const trunk = bark(lathe([[0.23, 0.5], [0.2, 1.2], [0.17, 2.0], [0.12, 2.7], [0.06, 3.2]], 10), 0.06, 4), tp = trunk.attributes.position; for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + lean * tp.getY(i) * tp.getY(i)); trunk.computeVertexNormals();
   put(top, trunk, wood).scale.set(K.w, H, K.w);
   for (let i = 0; i < 4; i++) { const a = seed + i * 1.7, y = (1.7 + i * 0.3) * H; put(top, new THREE.CylinderGeometry(0.03 * K.w, 0.07 * K.w, 0.9 * (K.crown || 1), 6), wood, Math.cos(a) * 0.3, y + 0.25, Math.sin(a) * 0.3, 0, -a, -1.05).rotation.order = 'YXZ'; } // boughs
-  if (K.tiers) for (let i = 0; i < 5; i++) put(top, lump(new THREE.ConeGeometry(1.55 - i * 0.28, 1.5, 9, 2), 0.1, 6), leaf[i % 3], lean * 6, (1.5 + i * 0.75) * H, 0, 0, seed + i); // a yew: skirts of dark needles, one over another
-  else for (let i = 0; i < 7; i++) { const a = seed * 2 + i * 0.9, r = (i ? 0.55 + 0.25 * Math.sin(i * 2.3) : 0) * K.crown, y = (2.5 + (i % 3) * 0.42 + (i ? 0 : 0.9)) * H; put(top, lump(new THREE.IcosahedronGeometry((0.62 + 0.14 * Math.sin(i * 1.9 + seed)) * K.crown, 1), 0.16, 5), leaf[i % 3], Math.cos(a) * r + lean * 8, y, Math.sin(a) * r).scale.y = K.weep ? 0.65 : 0.8; }
+  if (K.tiers) for (let i = 0; i < 7; i++) put(top, skirt(1.6 - i * 0.2, 1.35, seed + i), leaf[i % 3], lean * 6, (1.35 + i * 0.56) * H, 0, 0, seed + i * 0.9); // a yew: skirts of dark needles, one over another
+  else { const C0 = K.crown, sq = K.weep ? 0.62 : 0.74, cl = (r, x, y, z, k) => put(top, lump(new THREE.IcosahedronGeometry(r, 1), 0.2, 5 + k), leaf[k % 3], x + lean * 8, y * H, z).scale.y = sq; // a crown in three storeys of clumps: wide and low, then closer, then a top
+    for (let i = 0; i < 6; i++) { const a = seed * 2 + i * 1.047 + 0.3 * Math.sin(i * 5 + seed), r = (0.82 + 0.2 * Math.sin(i * 2.3 + seed)) * C0; cl((0.5 + 0.12 * Math.sin(i * 1.9 + seed)) * C0, Math.cos(a) * r, 2.42 + 0.14 * Math.sin(i * 3.1), Math.sin(a) * r, i); }
+    for (let i = 0; i < 4; i++) { const a = seed + 0.5 + i * 1.571, r = 0.45 * C0; cl((0.56 + 0.1 * Math.sin(i * 2.7 + seed)) * C0, Math.cos(a) * r, 2.92 + 0.1 * Math.sin(i * 1.3), Math.sin(a) * r, i + 1); }
+    cl(0.6 * C0, 0.1 * Math.sin(seed), 3.42, 0.1 * Math.cos(seed), 2); cl(0.36 * C0, 0.3 * Math.cos(seed * 1.7), 3.78, 0.3 * Math.sin(seed * 1.7), 0); }
   if (K.weep) for (let i = 0; i < 16; i++) { const a = seed + i * 0.393 * 2, r = 0.95 + 0.35 * Math.sin(i * 1.7), len = 1.5 + 0.6 * Math.sin(i * 2.9 + seed); put(top, new THREE.ConeGeometry(0.16, len, 5), leaf[i % 3], Math.cos(a) * r, 2.75 * H - len / 2, Math.sin(a) * r, Math.PI, a, 0); } // hanging fronds
   const g = new THREE.Group(), full = fuse(top); g.add(fuse(base)); g.add(full); return { g, full };
 }
