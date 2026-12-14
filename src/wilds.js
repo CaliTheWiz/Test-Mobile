@@ -33,6 +33,15 @@ export function buildWild(scene, A) {
   const waters = id === 'forest' ? [[28, 3.2]] : id === 'valley' ? [[-128, 7]] : [];
   for (const [wz, ww] of waters) { const bx = roadX(wz);
     put(root, box(2 * EDGE + 60, 0.05, ww), mat('#4f93b8', '#0c2230'), 0, 0.03, wz); for (let i = 0; i < 60; i++) { const sx = -EDGE + rnd(i, seed + 60) * 2 * EDGE, s = i % 2 ? 1 : -1; if (Math.abs(sx - bx) < 3) continue; put(root, lump(new THREE.IcosahedronGeometry(0.28 + 0.3 * rnd(i, 61), 1), 0.2), mat(i % 3 ? '#8a857c' : '#a39d92'), sx, 0.1, wz + s * (ww / 2 + 0.1 + 0.3 * rnd(i, 62))); }
+    put(root, box(2 * EDGE + 60, 0.05, ww * 0.5), mat('#2c6688', '#06141c'), 0, 0.045, wz); // the channel runs dark down the middle: too deep and too quick to wade
+    const bankG = new THREE.Group(); // the banks and reeds (fused with the rest of the area's scenery further down)
+    for (const s of [1, -1]) for (let x = -EDGE - 4, i = 0; x < EDGE + 4; i++) { const w = 1.5 + 1.3 * rnd(i, seed + 70 + s), z = wz + s * (ww / 2 + 0.25 + 0.2 * rnd(i, 71)); if (Math.abs(x + w / 2 - bx) > 2.6) { // a bank of cut earth along each side
+        const b = put(bankG, lump(new THREE.IcosahedronGeometry(0.5, 1), 0.16), mat(i % 3 ? '#6a5a3e' : '#5c4d36'), x + w / 2, 0.02, z, 0, rnd(i, 72) * 6); b.scale.set(w * 1.15, 0.42 + 0.3 * rnd(i, 73), 0.9 + 0.5 * rnd(i, 74));
+        if (rnd(i, 75) < 0.55) { const rg = new THREE.Group(); rg.position.set(x + w * rnd(i, 76), 0.1, z - s * 0.35); bankG.add(rg); const n = 5 + Math.floor(4 * rnd(i, 77)); // reeds standing in the shallows, some with heads
+          for (let k = 0; k < n; k++) { const h = 0.9 + 0.8 * rnd(i * 9 + k, 78), a = rnd(i * 9 + k, 79) * 6.28, r = 0.28 * rnd(i * 9 + k, 80), blade = put(rg, new THREE.ConeGeometry(0.035, h, 4), mat(k % 3 ? '#6f8f3e' : '#86964a'), Math.cos(a) * r, h / 2, Math.sin(a) * r); blade.rotation.set(0.22 * (rnd(k, i) - 0.5), 0, 0.22 * (rnd(i, k) - 0.5));
+            if (k % 3 === 0) put(rg, new THREE.CapsuleGeometry(0.045, 0.2, 2, 6), mat('#5a3c24'), Math.cos(a) * r, h * 0.86, Math.sin(a) * r); } } }
+      x += w * 0.8; }
+    root.add(bankG);
     rect(-EDGE, bx - 1.5, wz - ww / 2, wz + ww / 2); rect(bx + 1.5, EDGE, wz - ww / 2, wz + ww / 2);
     for (let i = 0; i < Math.ceil((ww + 1.6) / 0.42); i++) put(root, box(3.0, 0.1, 0.38), mat(i % 2 ? '#8a6a42' : '#7a5c38'), bx, 0.34, wz - ww / 2 - 0.7 + i * 0.42, 0, 0.03 * Math.sin(i * 7)); for (const s of [1, -1]) { put(root, box(0.12, 0.12, ww + 1.8), mat('#5a4230'), bx + s * 1.5, 1.0, wz); put(root, box(0.2, 0.3, ww + 1.8), mat('#5a4230'), bx + s * 1.2, 0.18, wz); for (let k = 0; k < 4; k++) put(root, box(0.14, 0.9, 0.14), mat('#5a4230'), bx + s * 1.5, 0.6, wz - ww / 2 - 0.6 + k * (ww + 1.2) / 3); }
     R.fish.push([bx + 6.5, wz + ww / 2 + 0.6]); R.fish.push([bx - 8, wz - ww / 2 - 0.6]); }

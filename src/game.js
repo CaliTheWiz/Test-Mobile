@@ -81,8 +81,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
   }
   function tint(e, hex) { for (const m of e.ch.mats) if (m.emissive) m.emissive.set(hex); }
+  // A blow lands only between two who stand at about the same height: not from a floor above, nor up a sheer drop.
+  // Standing on a table or a box is not out of reach (that would be a cheap way to be safe).
+  const level = e => Math.abs(G.baseY + P.y - world.groundY(e.x, e.z)) < 1.6;
   function damageEnemy(e, d, crit, src, poise = 10) {
     if (!e.alive || e.state === 'dormant') return;
+    if (src === 'melee' && !level(e)) return;
     if (e.state === 'stun') d = Math.round(d * 1.3);
     e.hp -= d; e.flash = 0.1; e.aggro = true; tint(e, '#7a2a20');
     fx.burst(e.x, e.h * 0.55, e.z, e.type === 'brute' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
@@ -111,6 +115,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- player damage
   function hurtPlayer(dmg, sx, sz, src, o = {}) {
     if (P.dead) return false;
+    if (src && src.alive && typeof src.x === 'number' && !level(src)) return false;
     if (P.iframe > 0) return false;
     const toSrc = Math.atan2(sx - P.x, sz - P.z);
     dmg = Math.max(1, Math.round(dmg * (1 - P.def)));
@@ -741,7 +746,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       for (const p of FADES) {
         const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
         const nm = NRM[p[p.length - 1]] || NRM.s, near = (nm[0] * bc + nm[1] * bs) * cs + (-nm[0] * bs + nm[1] * bc) * cc > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
-        const want = !on ? (!way ? 1 : p === 'f1' ? 0 : 0.13) : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
+        const want = !on ? (!way ? 1 : p === 'f1' || p === 'top' || p[0] === 'u' ? 0 : p === 'frame' ? 0.07 : 0.12) : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
         const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a === was) continue;
         b.fade[p] = a; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
       }
@@ -887,7 +892,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
-    for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 1) a.build(); else if (a.on() && d > 2) a.drop(); }
+    for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) a.build(); else if (a.on() && d > 4) a.drop(); } // three chunks off (150 paces or more), where the haze hides what arrives
   }
   function loadWild(A) {
     const n0 = nodes.length, R = regions[A.id] = buildWild(scene, A); for (const c of R.cols) world.cols.push(c);

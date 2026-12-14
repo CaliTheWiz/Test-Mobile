@@ -152,3 +152,15 @@ Asked for: maybe no shops in the first area, or a bank; just a place to sleep an
 For the owner, still open: the bakery and the smithy are left as they are. Neither sells anything (the smithy is where the
 tutorial has you smelt and forge; the bakery has a cooking range), but both read as trades. Say if they should go too.
 With no shop here, coin has nothing to be spent on until one exists; the tutorial still pays some out.
+
+## Batch 60 (asked 2026-12-13): loose ends, and the last two trades
+
+Chosen by the owner from a list: clean up loose ends; make the bakery and the smithy plain.
+
+| Item | Decision |
+|---|---|
+| Bakery, smithy | Plain houses. The forge, the anvil and the cooking range stay where they are and stay usable; the smith stays, as the one who teaches at the forge. |
+| Hits and height | No blow lands across more than 1.6 of height (a floor, a drop). Low things give no safety: that would be a cheap way out of a fight. |
+| Streams | Read as too deep to wade: dark channel, cut banks, reeds. Still crossed only by the bridge. |
+| Things arriving in view | Areas load three chunks away. More is loaded at once; watch the frame rate. |
+| See-through buildings | Roof and upper floor vanish; the ground floor stays as a faint outline. |

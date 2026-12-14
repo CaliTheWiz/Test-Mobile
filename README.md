@@ -96,3 +96,11 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Left whole**: anything at or below the hero's waist (floors, roads, water, fences, boxes), and anything whose material carries `NO_SEE`: the ground, the hero, people, beasts, livestock. A new kind of living thing must set it, and set it again on any copy made with `clone()`, which drops it.
 - **Buildings in the way go thin as glass** (`updateBuildings` in `src/game.js`): a building the hero is not in fades to a ghost when it stands on the line from the hero to the camera below its own roof, or when the camera is inside it or hard against it.
 - Cut-away and ghosted things: the cut ones still cast their shadows; ghosted buildings do not.
+
+## Loose ends (build 60)
+
+- **Plain houses**: the bakery and the smithy are now houses like the others, with no stock or tools inside. The forge and anvil beside the old smithy and the cooking range in the old bakery still work.
+- **Height in fights** (`level` in `src/game.js`): a blow lands only between two who stand within 1.6 of each other in height. Standing on a table or box is still within reach.
+- **Streams** (`src/wilds.js`): a dark channel down the middle, banks of earth and reeds along both sides.
+- **Areas load from three chunks off** instead of one (`updateRegions`), so trees and rocks arrive in the haze, not in view. The forest is loaded while you are in the village.
+- **A building in the way** now loses its roof and upper floor entirely and keeps only a faint ground floor.
