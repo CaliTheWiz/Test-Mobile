@@ -306,7 +306,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const loot = !P.act && lootNear(); if (loot) return takeLoot(loot);
     if (G.say) return sayNext();
     const who = !P.act && npcNear(); if (who) return talk(who);
-    const job = !P.act && jobNear(); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'forge' || job.kind === 'bench')) return askMake(job); if (job && (job.kind === 'smelt' || job.kind === 'mend')) return startCraft(job); if (job && job.kind === 'cook') return askCook(job); if (job) return startWork(job);
+    const job = !P.act && jobNear(); if (job && job.kind === 'gate') return openGate(job.gate); if (job && job.kind === 'chest') return openChest(); if (job && (job.kind === 'forge' || job.kind === 'bench')) return askMake(job); if (job && (job.kind === 'smelt' || job.kind === 'mend')) return startCraft(job); if (job && job.kind === 'cook') return askCook(job); if (job) return startWork(job);
     if (!P.act && bedNear()) { G.save.home = 'town'; rest(); return; }
     if (!world.retired && Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
@@ -597,7 +597,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     // things left about the village, as they would be: a number in place of a table is the height the thing rests at
     ['hammer', 'hammer', 1, 0, town.hen[0] + 0.9, town.hen[1] + 0.9], ['saw', 'saw', 1, 0, town.hen[0] + 1.3, town.hen[1] - 0.5], ['spade', 'spade', 1, 0, -31.0, 140.6], ['sickle', 'sickle', 1, 0, -25.4, 140.7], ['bucket', 'bucket', 1, 0, -1.9, 121.0], ['bowl', 'bowl', 1, 0.79, -9.3, 113.0], ['bowl2', 'bowl', 1, 1.02, -11.4, 112.9], ['mug', 'mug', 1, 0.79, -5.75, 111.9], ['candle', 'candle', 1, 0.79, 59.1, 109.0], ['rope', 'rope', 1, 0, 13.5, 164.0]]; // the key lies lost in the wheat
   function setOut() { for (const [key, id, n, on, ox, oz, board] of SET_OUT) if (!G.save.taken.includes(key)) dropLoot(id, n, (on && on.g ? on.x : 0) + ox, (on && on.g ? on.z : 0) + oz, on && on.g ? { y: on.g.position.y + on.tops[board], key, ry: 0.4 } : { y: world.groundY(ox, oz) + (on || 0), key, ry: 0.4 }); }
-  function applyFlags() { const F = G.save.flags; rockfall.forEach((n, i) => { const gone = !!F['rock' + i]; n.whole.visible = !gone; n.rubble.visible = gone; n.col.r = gone ? 0 : n.r; n.out = gone ? Infinity : 0; }); chest.lid.rotation.x = F.chest ? -1.9 : 0; chest.out = F.chest ? Infinity : 0; }
+  // The city's gates: each is down until it is worked from the side it opens from, and then it is up for good.
+  function openGate(g) { if (g.from && Math.sign(P.z - g.z) !== g.from) { ui.toast('It does not open from this side'); return; } g.open = true; G.save.flags['gate_' + g.id] = 1; g.col.x0 = g.col.x1 = 1e5; sfx('land'); ui.persist(); }
+  function applyFlags() { const F = G.save.flags; for (const g of town.city.gates) { g.open = !!F['gate_' + g.id]; g.g.position.y = g.y + (g.open ? 4.5 : 0); g.col.x0 = g.open ? 1e5 : g.x - g.w / 2; g.col.x1 = g.open ? 1e5 : g.x + g.w / 2; } rockfall.forEach((n, i) => { const gone = !!F['rock' + i]; n.whole.visible = !gone; n.rubble.visible = gone; n.col.r = gone ? 0 : n.r; n.out = gone ? Infinity : 0; }); chest.lid.rotation.x = F.chest ? -1.9 : 0; chest.out = F.chest ? Infinity : 0; }
   function resetNodes() { for (const n of nodes) { n.out = 0; if (n.full) n.full.visible = true; if (n.ore) n.ore.visible = true; } for (const f of fires) scene.remove(f.g); fires.length = 0; }
   function updateNodes(dt) {
     for (const n of nodes) { if (n.out > 0 && n.out < Infinity && (n.out -= dt) <= 0) { if (n.full) n.full.visible = true; if (n.ore) n.ore.visible = true; } if (n.ring) { const u = (G.time * 0.5) % 1; n.ring.scale.setScalar(0.25 + u * 0.9); n.ring.material.opacity = 0.55 * (1 - u); } }
@@ -607,6 +609,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // What can be done from where the hero stands: work a tree, rock or pond, or cook at a fire.
   function jobNear() {
     if (P.lv) return null;
+    for (const g of town.city.gates) if (!g.open && Math.abs(P.x - g.x) < g.w / 2 + 0.3 && Math.abs(P.z - g.z) < 1.8) return { kind: 'gate', word: 'Open', x: g.x, z: g.z, gate: g };
     for (const f of fires) if ((f.lv || 0) === P.lv && Math.hypot(f.x - P.x, f.z - P.z) < 1.7 && rawHeld()) return { kind: 'cook', word: 'Cook', x: f.x, z: f.z, fire: f };
     for (const n of nodes) if (n.kind === 'range' && !P.lv && Math.hypot(n.x - P.x, n.z - P.z) < n.reach) return { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n };
     if (chest.out === 0 && Math.hypot(chest.x - P.x, chest.z - P.z) < chest.reach) return { kind: 'chest', word: 'Open', x: chest.x, z: chest.z };
@@ -716,19 +719,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // between him and the camera. The ground has a pit cut in it under a building with a cellar.
   G.baseY = 0; G.indoor = false;
   const at = (x, z) => town.buildings.find(b => Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd) || null;
-  const lvY = (b, lv) => !b ? landY(P.x, P.z) : lv === 1 ? b.up : lv === -1 ? -b.dn : 0;
+  const lvY = (b, lv) => !b ? landY(P.x, P.z) : b.y0 + (lv === 1 ? b.up : lv === -1 ? -b.dn : 0); // a building stands at its own height (b.y0): the village's at 0, the city's on its terraces
   function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = at(x, z) ? lvY(at(x, z), lv) : landY(x, z); G.focus.x = x; G.focus.z = z; }
   // The height of the floor under the hero. On a flight of stairs he is between two floors (P.lv is the half), and comes off at whichever end he leaves by.
   function floorY(B) {
     if (!B) { P.lv = 0; return landY(P.x, P.z); }
     for (const r of B.ramps) {
       const inR = P.x >= r.x0 && P.x <= r.x1 && P.z >= r.z0 && P.z <= r.z1, t = Math.max(0, Math.min(1, ((r.ax === 'x' ? P.x : P.z) - r.from) / (r.to - r.from)));
-      if (P.lv === r.mid) { if (inR) return r.y0 + t * (r.y1 - r.y0); P.lv = t < 0.5 ? r.a : r.b; }
-      else if (inR && (P.lv === r.a || P.lv === r.b)) { P.lv = r.mid; return r.y0 + t * (r.y1 - r.y0); }
+      if (P.lv === r.mid) { if (inR) return B.y0 + r.y0 + t * (r.y1 - r.y0); P.lv = t < 0.5 ? r.a : r.b; }
+      else if (inR && (P.lv === r.a || P.lv === r.b)) { P.lv = r.mid; return B.y0 + r.y0 + t * (r.y1 - r.y0); }
     }
     return lvY(B, P.lv);
   }
-  const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; land.material.clippingPlanes = pit; land.material.clipIntersection = true;
+  const pit = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]].map(n => new THREE.Plane(new THREE.Vector3(...n), 0)); let pitB = null; land.material.clippingPlanes = pit; land.material.clipIntersection = true; town.city.ground.material.clippingPlanes = pit; town.city.ground.material.clipIntersection = true;
   const FADES = ['top', 'n', 's', 'e', 'w', 'un', 'us', 'ue', 'uw', 'f0', 'f1'];
   function updateBuildings(dt) {
     if (laid && (!P.act || P.act.job !== laid)) { scene.remove(laid.fire.g); laid = null; }
@@ -737,11 +740,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), NRM = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }, k = Math.min(1, dt * 8);
     for (const b of town.buildings) {
       // a building the hero is not in, but which stands on the line from the hero to the camera below its own roof, goes thin as glass
+      if (b.far) { const isFar = b !== B && Math.hypot(P.x - b.x, P.z - b.z) > 70; if (isFar !== !!b.isFar) { b.isFar = isFar; b.far.visible = isFar; const f = b.fade || {}; for (const q in b.parts) b.parts[q].visible = !isFar && (f[q] ?? 1) > 0.02; for (const q in b.floors) b.floors[q].visible = !isFar && (f['f' + q] ?? 1) > 0.02; } if (isFar) continue; } // far off, its one-piece copy stands in for it
       let way = false; if (b !== B) { const cam = camera.position, dx = cam.x - P.x, dz = cam.z - P.z, hw = b.hw + 0.6, hd = b.hd + 0.6; let t0 = 0, t1 = 1;
         if (Math.abs(dx) < 1e-6) { if (Math.abs(P.x - b.x) > hw) t0 = 2; } else { const u = (b.x - hw - P.x) / dx, v = (b.x + hw - P.x) / dx; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
         if (Math.abs(dz) < 1e-6) { if (Math.abs(P.z - b.z) > hd) t0 = 2; } else { const u = (b.z - hd - P.z) / dz, v = (b.z + hd - P.z) / dz; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
-        const roof = (b.up || 0) + 5.2; way = (t0 < t1 && G.baseY + 0.9 + t0 * (cam.y - G.baseY - 0.9) < roof) || (cam.y < roof && Math.abs(cam.x - b.x) < b.hw + 2.2 && Math.abs(cam.z - b.z) < b.hd + 2.2); } // ...and so does one the camera is in or hard up against
-      const on = b === B, hi = on && b.up && G.baseY > b.up - 1.5, low = on && G.baseY < -1.0, bc = Math.round(Math.cos(b.rot * Math.PI / 2)), bs = Math.round(Math.sin(b.rot * Math.PI / 2)); b.fade = b.fade || {};
+        const roof = b.y0 + (b.up || 0) + 5.2; way = (t0 < t1 && G.baseY + 0.9 + t0 * (cam.y - G.baseY - 0.9) < roof) || (cam.y < roof && Math.abs(cam.x - b.x) < b.hw + 2.2 && Math.abs(cam.z - b.z) < b.hd + 2.2); } // ...and so does one the camera is in or hard up against
+      const on = b === B, hi = on && b.up && G.baseY > b.y0 + b.up - 1.5, low = on && G.baseY < b.y0 - 1.0, bc = Math.round(Math.cos(b.rot * Math.PI / 2)), bs = Math.round(Math.sin(b.rot * Math.PI / 2)); b.fade = b.fade || {};
       for (const p of FADES) {
         const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
         const nm = NRM[p[p.length - 1]] || NRM.s, near = (nm[0] * bc + nm[1] * bs) * cs + (-nm[0] * bs + nm[1] * bc) * cc > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
@@ -783,15 +787,16 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   // The people of the city: they walk its streets end to end and back, keeping to one side, and stop for you.
   // They are only there (and only cost anything) while you are near the city.
-  const cityFolk = []; { const ways = town.city.ways; for (let i = 0; i < 16; i++) { const way = ways[i % ways.length];
+  const cityFolk = []; { const ways = town.city.ways; for (let i = 0; i < 20; i++) { const way = ways[i % ways.length];
       const ch = buildHumanoid({ kind: 'human', app: { hair: 'short', top: 'shirt', legs: 'trousers', feet: 'boots', feetc: 0, build: ['slim', 'athletic', 'heavy', 'brawny'][(i + 1) % 4], skin: (i * 5) % 6, hairc: (i * 2 + 1) % 7, topc: (i * 7 + 3) % 12, legsc: (i * 3 + 1) % 7, face: i % 2 }, gear: {}, weapon: 'none' }); setWeapon(ch, 'none'); ch.root.scale.setScalar(0.9 + 0.04 * (i % 4)); ch.root.visible = false; scene.add(ch.root);
       const col = { t: 'c', x: 1e5, z: 1e5, r: 0.34 }; world.cols.push(col); const k = (i * 7) % way.length; cityFolk.push({ ch, way, k, dir: i % 2 ? 1 : -1, x: way[k][0], z: way[k][1], ang: 0, side: (i % 2 ? 1 : -1) * (0.8 + 0.5 * (i % 3)), wait: i * 0.7, walk: i, col, speed: 1.25 + 0.1 * (i % 4) }); } }
   function updateCityFolk(dt) {
+    for (const g of town.city.gates) if (g.open && g.g.position.y < g.y + 4.5) g.g.position.y = Math.min(g.y + 4.5, g.g.position.y + dt * 2.2); // a gate that has been opened draws up
     const near = P.z < GATE + 40; town.city.all.visible = P.z < GATE + 30; // the city is not drawn at all until you are at the gate of the pass
     for (const w of cityFolk) { if (!near) { if (w.ch.root.visible) { w.ch.root.visible = false; w.col.x = w.col.z = 1e5; } continue; } w.ch.root.visible = true; let moving = false;
       if (w.wait > 0) w.wait -= dt; else { let n = w.k + w.dir; if (n < 0 || n >= w.way.length) { w.dir = -w.dir; n = w.k + w.dir; w.side = -w.side; } const a = w.way[w.k], b = w.way[n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w.side, nz = (b[0] - a[0]) / L * w.side, tx = b[0] + nx, tz = b[1] + nz, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
         if (d < 0.3) { w.k = n; if (Math.random() < 0.3) w.wait = 2 + Math.random() * 6; } else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 6); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.8 && !P.lv; if (!blocked) { w.x += dx / d * w.speed * dt; w.z += dz / d * w.speed * dt; w.walk += dt * 6.5; moving = true; } } }
-      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, 0, w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, landY(w.x, w.z), w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
   }
   function updateWalkers(dt) {
     updateHomes(); updateCityFolk(dt);

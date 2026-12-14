@@ -249,6 +249,7 @@ export function anvilModel() { const g = new THREE.Group(), I = mat('#3c3f45'); 
 const bark0 = geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const w = 1 + 0.05 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 7); p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } geo.computeVertexNormals(); return geo; };
 
 const FLOOR = 2.9; // the height of one storey
+const FARMAT = new THREE.MeshLambertMaterial({ vertexColors: true }); // what every far-off copy of a city building is painted with
 export function buildTown(scene, cols) {
   const root = new THREE.Group(), stage = new THREE.Group(); stage.add(root); // instanced crops are added beside root
   const rect = (x0, x1, z0, z1) => cols.push({ t: 'b', x0, x1, z0, z1 }), circle = (x, z, r) => cols.push({ t: 'c', x, z, r }), T = TOWN;
@@ -274,10 +275,13 @@ export function buildTown(scene, cols) {
     const LC = { push: q => cols.push(tf(q)) };
     const up = upKind ? 0.45 + (o.h || 2.6) : 0, w = o.w - 0.6, d = o.d - 0.6, hw = w / 2, hd = d / 2;
     const P = house({ ...o, x: 0, z: 0 }); if (extra) extra(o.local ? P : grp(P.s, -X0, 0, -Z0));
-    const B = { id, x: X0, z: Z0, rot, hw: (odd ? o.d : o.w) / 2 - 0.22, hd: (odd ? o.w : o.d) / 2 - 0.22, rw: odd ? hd : hw, rd: odd ? hw : hd, up, dn: cellar ? DN : 0, parts: {}, floors: {}, ramps: [], door: W(o.door || 0, o.d / 2 + 0.5) }; buildings.push(B);
-    const stand = g => { g.position.x += X0; g.position.z += Z0; g.rotation.y = th; return g; };
+    const B = { id, x: X0, z: Z0, rot, hw: (odd ? o.d : o.w) / 2 - 0.22, hd: (odd ? o.w : o.d) / 2 - 0.22, rw: odd ? hd : hw, rd: odd ? hw : hd, up, dn: cellar ? DN : 0, y0: o.y || 0, parts: {}, floors: {}, ramps: [], door: W(o.door || 0, o.d / 2 + 0.5) }; buildings.push(B);
+    const stand = g => { g.position.x += X0; g.position.z += Z0; g.position.y += o.y || 0; g.rotation.y = th; return g; };
     const own = g => { const m = bake(stand(g), scene); m.traverse(q => { if (q.isMesh) q.material = q.material.clone(); }); return m; }; // its own materials, so that it can be seen through on its own
     for (const k in P) B.parts[k] = own(P[k]);
+    if (o.y !== undefined) { // a city building also has a plain copy of its outside in one piece, shown in its place from far off (game.js), so that a whole city in view is cheap to draw
+      const gs = []; for (const k in B.parts) B.parts[k].traverse(q => { if (!q.isMesh) return; const g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(), c = q.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g); });
+      B.far = new THREE.Mesh(mergeGeometries(gs), FARMAT); B.far.visible = false; B.far.castShadow = B.far.receiveShadow = true; scene.add(B.far); }
     { const [dx, dz] = W(o.door || 0, o.d / 2 + 0.1), len = o.path != null ? o.path : lane - 1.2 - dz; road(dx, dz, dx + s * len, dz + c * len, 1.5); }
     const floor = (lv, name, y, opts) => { const g = new THREE.Group(); g.position.y = y; rooms[name] = Object.assign(interior(g, LC, { cx: 0, cz: 0, w, d, n: ri++, lv, ...opts }), { cx: X0, cz: Z0 }); return g; };
     const colL = (lvs, q) => { for (const lv of lvs) cols.push(tf({ t: 'b', lv, ...q })); };

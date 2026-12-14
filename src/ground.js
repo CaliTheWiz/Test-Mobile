@@ -14,7 +14,7 @@ export function buildGround(scene) {
   const cc = new THREE.Color(), rock = new THREE.Color('#8a857c'), snow = new THREE.Color('#eef0f2'), litter = new THREE.Color('#5a6a3a'), dry = new THREE.Color('#9aa85e'), wooded = new THREE.Color('#44603a'), cobble = new THREE.Color(), e = 0.7;
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
     const x = xs[i], z = zs[j], y = landY(x, z), h = hillY(x, z), far = ridgeY(x, z), side = sideK(x, z), bump = h - y - far;
-    pos[k] = x; pos[k + 1] = h; pos[k + 2] = z;
+    pos[k] = x; pos[k + 1] = x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1 ? -14 : h; pos[k + 2] = z; // inside the city's walls the city lays its own ground (city.js); the country's is sunk out of the way
     // the slope, taken from the shape itself, so light falls the same on every part
     const dx = hillY(x - e, z) - hillY(x + e, z), dz = hillY(x, z - e) - hillY(x, z + e), l = Math.hypot(dx, 2 * e, dz); nor[k] = dx / l; nor[k + 1] = 2 * e / l; nor[k + 2] = dz / l;
     grassTint(x, z, cc);

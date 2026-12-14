@@ -1,150 +1,162 @@
-// The city beyond the gate at the top of the pass. The road comes down a walled causeway from the gate, crosses a moat by
-// a drawbridge and goes in under the south gatehouse. Inside the walls everything stands on level cobbles and every door
-// is open, exactly as in the village: the buildings are put up by the village's own builder (town.js), so walls, rooms,
-// stairs, cellars and seeing-through all work the same way.
+// The city beyond the gate at the top of the pass. See docs/CITY.md for the design this follows: one hub by the gate, a hill
+// of terraces above it, a sunk quarter below it, and ways that loop back to the hub through gates that open from one side only.
 //
-// The wards, from the south gate northwards up the avenue:
-//   gate ward    stables and an inn on the west of the avenue, the slums crowded against the wall on the east
-//   market       a wide square of stalls round a fountain, shops along its south side, guild halls and an inn along its north
-//   west side    streets of houses
-//   east side    the trades: smithies, bakehouses, warehouses, a mill
-//   church ward  the church with its crypt, and the graveyard
-//   barracks     two barrack blocks and a drill yard
-//   castle       its own wall, moat and drawbridge; the keep, an armoury, a guardhouse, a stable
+// The lie of the ground (which square is at what height, and where the ramps and stairs run) is in land.js (TERRACES, RAMPS),
+// so that walking, the camera and everything else agree with what is drawn here. This file lays the paving and the
+// retaining walls that follow from it, and stands the city on it: walls, towers, gates, streets, buildings and their dressing.
+// Every building is put up by the village's own builder (town.js), so every door is open and every room is real.
 // Nothing here has a story yet: no quests, no trade, nobody to talk to. Names are plain placeholders.
 import * as THREE from 'three';
-import { GATE, CITY, EDGE, landY } from './land.js';
+import { GATE, CITY, EDGE, landY, cellY, CITY_GRID, RAMPS } from './land.js';
 
 export function buildCity(A) {
-  const { scene, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees } = A;
-  const root = new THREE.Group(), TAU = Math.PI * 2, { x0: W, x1: E, z0: N, z1: S } = CITY;
+  const { scene, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, fence, RD, trees } = A;
+  const root = new THREE.Group(), TAU = Math.PI * 2, { x0: W, x1: E, z0: N, z1: S } = CITY, { size: G, nx: NX, nz: NZ, ramp: rampAt } = CITY_GRID;
   const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-  const S1 = mat('#8f8a80'), S2 = mat('#7d786f'), S3 = mat('#a39d92'), SLATE = mat('#525863'), IRON = mat('#2a2c30'), WOOD = mat('#5a4230'), DOOR = mat('#3a2a1c'), FLAME = mat('#ffb648', '#d0701c'), WATER = mat('#3f7f9f', '#0a1c26'), PAVE = mat('#77726a');
+  const S1 = mat('#8f8a80'), S2 = mat('#7d786f'), S3 = mat('#a39d92'), PALE = mat('#c9c4b6'), SLATE = mat('#525863'), IRON = mat('#2a2c30'), WOOD = mat('#5a4230'), FLAME = mat('#ffb648', '#d0701c'), WATER = mat('#3f7f9f', '#0a1c26'), GOLD = mat('#b08d3c');
+  // things made for level ground (lamps, stalls, benches...) are stood on a terrace by giving them a parent at its height
+  const levels = new Map(), on = y => { if (!levels.has(y)) levels.set(y, grp(root, 0, y, 0)); return levels.get(y); }, at = (x, z) => on(landY(x, z));
+  const out = {};
 
-  // ---- stonework
-  // a torch in an iron bracket: a cup, and a flame that glows by night (sky.js finds it)
+  // ---- the ground of the city: paving in squares, each at its own height, and a wall of stone wherever two squares differ
+  const gates = [];
+  { const P = [], Cc = [], WP = [], WC = [], c = new THREE.Color(), tint = { '-6.2': '#3a4a4a', '-5': '#5d5a52', 0: '#6f6a60', 7: '#7d776b', 14: '#8a8477', 22: '#96907f' };
+    const corner = (i, j, a, b) => cellY(i, j, W + (i + a) * G, N + (j + b) * G), quad = (arr, col, p, k) => { for (const q of [0, 1, 2, 0, 2, 3]) { arr.push(...p[q]); col.push(c.r * k[q], c.g * k[q], c.b * k[q]); } };
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = W + i * G, z = N + j * G, r = rampAt(i, j), h = [corner(i, j, 0, 0), corner(i, j, 0, 1), corner(i, j, 1, 1), corner(i, j, 1, 0)];
+      if (r >= 0) c.set(RAMPS[r][9] ? ((Math.floor((RAMPS[r][4] === 'x' ? x : z) / G) % 2) ? '#8d877a' : '#7a7468') : '#6a655c'); else c.set(tint[h[0]] || '#6f6a60').multiplyScalar(0.9 + 0.2 * rnd(i * 7 + j * 131, 5)); // paving stones, no two quite alike; stairs in alternate bands
+      quad(P, Cc, [[x, h[0], z], [x, h[1], z + G], [x + G, h[2], z + G], [x + G, h[3], z]], [1, 1, 1, 1]);
+      // the faces between this square and the next one east, and the next one south
+      for (const [di, dj, pa, pb] of [[1, 0, [1, 0], [1, 1]], [0, 1, [0, 1], [1, 1]]]) { const i2 = i + di, j2 = j + dj; if (i2 >= NX || j2 >= NZ) continue;
+        const a0 = corner(i, j, pa[0], pa[1]), a1 = corner(i, j, pb[0], pb[1]), b0 = corner(i2, j2, pa[0] - di, pa[1] - dj), b1 = corner(i2, j2, pb[0] - di, pb[1] - dj); if (Math.abs(a0 - b0) < 0.02 && Math.abs(a1 - b1) < 0.02) continue;
+        const x0 = W + (i + pa[0]) * G, z0 = N + (j + pa[1]) * G, x1 = W + (i + pb[0]) * G, z1 = N + (j + pb[1]) * G, lo = Math.min(a0, a1, b0, b1); c.set('#8a857b').multiplyScalar(0.86 + 0.14 * rnd(i * 3 + j * 17, 9));
+        quad(WP, WC, [[x0, a0, z0], [x1, a1, z1], [x1, b1, z1], [x0, b0, z0]], [a0 > b0 ? 1 : 0.62, a1 > b1 ? 1 : 0.62, b1 > a1 ? 1 : 0.62, b0 > a0 ? 1 : 0.62]); // darker towards its foot
+        if (Math.max(Math.abs(a0 - b0), Math.abs(a1 - b1)) > 0.55) { if (di) rect(x0 - 0.12, x0 + 0.12, z0, z1); else rect(x0, x1, z0 - 0.12, z0 + 0.12); // too high to step: it stops you
+          if (Math.max(a0, b0) - lo > 3 && (di ? j : i) % 4 === 0) { const top = Math.max(a0, b0), s = a0 > b0 ? 1 : -1, bx = di ? x0 + s * 0.3 : x0 + 1, bz = di ? z0 + 1 : z0 + s * 0.3; put(root, lathe([[0.62, 0], [0.5, (top - lo) * 0.6], [0.3, (top - lo) * 0.7], [0.3, top - lo - 0.1], [0.01, top - lo]], 4), S2, bx, lo, bz, 0, Math.PI / 4); } } } } // a buttress every few paces up a tall face
+    const mesh = (pos, col, side, def) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side })); if (def) m.material.defines = { NO_SEE: 1 }; m.receiveShadow = true; scene.add(m); return m; };
+    out.ground = mesh(P, Cc, THREE.FrontSide, true); mesh(WP, WC, THREE.DoubleSide, false); }
+
+  // ---- stonework (each piece takes the height it stands at)
   const torch = (x, y, z, ry = 0) => { const g = grp(root, x, y, z, ry); put(g, box(0.07, 0.07, 0.5), IRON, 0, 0, 0.25); put(g, lathe([[0.02, 0], [0.1, 0.05], [0.13, 0.3], [0.1, 0.34]], 8), IRON, 0, 0, 0.5); put(g, lathe([[0.09, 0], [0.12, 0.12], [0.07, 0.3], [0.01, 0.5]], 7), FLAME, 0, 0.3, 0.5); };
-  // a brazier on a stand, for open places
-  const brazier = (x, z) => { const g = grp(root, x, 0, z); for (let i = 0; i < 3; i++) put(g, cyl(0.03, 0.04, 1.15, 5), IRON, Math.cos(i * TAU / 3) * 0.2, 0.55, Math.sin(i * TAU / 3) * 0.2, 0.18 * Math.sin(i * TAU / 3), 0, -0.18 * Math.cos(i * TAU / 3)); put(g, lathe([[0.05, 0], [0.3, 0.12], [0.36, 0.34], [0.32, 0.38]], 10), IRON, 0, 1.05, 0); put(g, lathe([[0.26, 0], [0.3, 0.16], [0.16, 0.42], [0.02, 0.7]], 8), FLAME, 0, 1.36, 0); circle(x, z, 0.35); };
-  // a run of wall between two points, with a walk on top and teeth on the side that looks out (out: +1 or -1 across the run)
-  const wall = (ax, az, bx, bz, h, t, out) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, 0, (az + bz) / 2, ry);
-    put(g, lump(new THREE.BoxGeometry(L, h + 1, t, Math.max(2, Math.round(L / 4)), 4, 1), 0.004, 2), S1, 0, (h - 1) / 2, 0); put(g, box(L, 0.45, t + 0.5), S2, 0, h - 0.2, 0); for (let i = 1; i < 6; i++) put(g, box(L, 0.05, t + 0.05), S2, 0, i * h / 6, 0);
-    const n = Math.floor(L / 2.3); for (let i = 0; i < n; i++) put(g, box(1.25, 1.25, 0.7), S3, (i + 0.5) / n * L - L / 2, h + 0.62, out * (t / 2 - 0.1)); put(g, box(L, 0.5, 0.4), S3, 0, h + 0.25, -out * (t / 2 - 0.05));
+  const brazier = (x, z) => { const g = grp(at(x, z), x, 0, z); for (let i = 0; i < 3; i++) put(g, cyl(0.03, 0.04, 1.15, 5), IRON, Math.cos(i * TAU / 3) * 0.2, 0.55, Math.sin(i * TAU / 3) * 0.2, 0.18 * Math.sin(i * TAU / 3), 0, -0.18 * Math.cos(i * TAU / 3)); put(g, lathe([[0.05, 0], [0.3, 0.12], [0.36, 0.34], [0.32, 0.38]], 10), IRON, 0, 1.05, 0); put(g, lathe([[0.26, 0], [0.3, 0.16], [0.16, 0.42], [0.02, 0.7]], 8), FLAME, 0, 1.36, 0); circle(x, z, 0.35); };
+  const lampAt = (x, z) => { lamp(at(x, z), x, z); circle(x, z, 0.15); };
+  // a run of wall standing at height y: a walk on top, teeth on the side that looks out, a rail on the other
+  const wall = (ax, az, bx, bz, y, h, t, side, M = S1) => { const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, y, (az + bz) / 2, ry);
+    put(g, lump(new THREE.BoxGeometry(L, h + 1, t, Math.max(2, Math.round(L / 4)), 4, 1), 0.004, 2), M, 0, (h - 1) / 2, 0); put(g, box(L, 0.45, t + 0.5), S2, 0, h - 0.2, 0); for (let i = 1; i < Math.round(h / 1.5); i++) put(g, box(L, 0.05, t + 0.05), S2, 0, i * 1.5, 0);
+    const n = Math.floor(L / 2.3); for (let i = 0; i < n; i++) put(g, box(1.25, 1.25, 0.7), S3, (i + 0.5) / n * L - L / 2, h + 0.62, side * (t / 2 - 0.1)); if (t > 1.5) put(g, box(L, 0.5, 0.4), S3, 0, h + 0.25, -side * (t / 2 - 0.05));
     rect(Math.min(ax, bx) - (ax === bx ? t / 2 : 0), Math.max(ax, bx) + (ax === bx ? t / 2 : 0), Math.min(az, bz) - (az === bz ? t / 2 : 0), Math.max(az, bz) + (az === bz ? t / 2 : 0)); };
-  // a round tower with a spreading foot, a walk carried out on a course of stone, and (some) a slate cap, as at the pass
-  const tower = (x, z, r, h, cap, i = 0) => { const g = grp(root, x, 0, z); put(g, lathe([[r * 1.18, -1], [r * 1.1, 0.6], [r, 4], [r, h - 1.6], [r * 1.14, h - 0.8], [r * 1.16, h], [r * 0.9, h], [r * 0.9, h - 0.5], [0.01, h - 0.5]], 18), S1);
+  // a round tower: a spreading foot (dn below where it stands), a walk carried out on a course of stone, and (some) a cap
+  const tower = (x, z, y, r, h, cap, i = 0, dn = 1, M = S1) => { const g = grp(root, x, y, z); put(g, lathe([[r * 1.18, -dn], [r * 1.1, 0.6], [r, 4], [r, h - 1.6], [r * 1.14, h - 0.8], [r * 1.16, h], [r * 0.9, h], [r * 0.9, h - 0.5], [0.01, h - 0.5]], 18), M);
     const n = Math.round(TAU * r / 2.2); for (let k = 0; k < n; k++) put(g, box(1.15, 1.25, 0.7), S3, Math.sin(k / n * TAU) * r * 1.02, h + 0.62, Math.cos(k / n * TAU) * r * 1.02, 0, k / n * TAU);
-    if (cap) put(g, lathe([[r * 1.32, 0], [r * 1.02, r * 0.32], [r * 0.48, r * 1.05], [0.03, r * 1.7]], 18), SLATE, 0, h + 1.2, 0); for (let k = 0; k < 3; k++) { const a = i * 1.7 + k * 2.1; put(g, box(0.3, 1.4, 0.2), mat('#1b1814'), Math.sin(a) * r, h * (0.35 + 0.18 * k), Math.cos(a) * r, 0, a); }
+    if (cap) put(g, lathe([[r * 1.32, 0], [r * 1.02, r * 0.32], [r * 0.48, r * 1.05], [0.03, r * (cap > 1 ? 2.6 : 1.7)]], 18), SLATE, 0, h + 1.2, 0); for (let k = 0; k < 3; k++) { const a = i * 1.7 + k * 2.1; put(g, box(0.3, 1.4, 0.2), mat('#1b1814'), Math.sin(a) * r, h * (0.35 + 0.18 * k), Math.cos(a) * r, 0, a); }
     circle(x, z, r + 0.4); };
-  // a gatehouse across a wall that runs east-west at z: two towers, the arch between them, a chamber over it, and a
-  // portcullis drawn up (open) or let down behind shut doors
-  const gatehouse = (x, z, h, open, face) => { for (const s of [1, -1]) tower(x + s * 7.4, z, 4.3, h + 5, true, s + 2); const g = grp(root, x, 0, z);
-    put(g, box(10.6, h - 6.4, 4.2), S1, 0, 7 + (h - 6.4) / 2 - 0.3, 0); put(g, box(11, 0.5, 4.8), S2, 0, h + 0.2, 0); for (let i = 0; i < 4; i++) for (const s of [1, -1]) put(g, box(1.25, 1.25, 0.7), S3, -3.6 + i * 2.4, h + 1.05, s * 2.0);
+  // a gatehouse across a way that runs north-south: two towers, the arch between them, a chamber over it
+  const gatehouse = (x, z, y, h, dn = 1, M = S1) => { for (const s of [1, -1]) tower(x + s * 7.4, z, y, 4.3, h + 5, true, s + 2, dn, M); const g = grp(root, x, y, z);
+    put(g, box(10.6, h - 6.4, 4.2), M, 0, 7 + (h - 6.4) / 2 - 0.3, 0); put(g, box(11, 0.5, 4.8), S2, 0, h + 0.2, 0); for (let i = 0; i < 4; i++) for (const s of [1, -1]) put(g, box(1.25, 1.25, 0.7), S3, -3.6 + i * 2.4, h + 1.05, s * 2.0);
     put(g, new THREE.CylinderGeometry(3.3, 3.3, 4.3, 20, 1, false, 0, Math.PI), S2, 0, 6.2, 0, Math.PI / 2, Math.PI / 2); for (const s of [1, -1]) put(g, box(0.7, 6.4, 4.2), S2, s * 3.45, 3.2, 0);
-    if (open) { for (let i = 0; i < 7; i++) put(g, box(0.14, 2.4, 0.3), IRON, -2.7 + i * 0.9, 6.3, face * 1.2); for (let i = 0; i < 2; i++) put(g, box(6, 0.14, 0.32), IRON, 0, 5.7 + i * 1.1, face * 1.2); }
-    else { put(g, box(6.2, 6.6, 0.5), DOOR, 0, 3.3, face * 1.2); for (let i = 0; i < 7; i++) put(g, box(0.14, 6.6, 0.6), IRON, -2.7 + i * 0.9, 3.3, face * 1.3); for (let i = 0; i < 4; i++) put(g, box(6.2, 0.14, 0.62), IRON, 0, 0.9 + i * 1.6, face * 1.3); }
-    for (const s of [1, -1]) { torch(x + s * 3.3, 3.4, z + face * 2.1, face > 0 ? 0 : Math.PI); torch(x + s * 3.3, 3.4, z - face * 2.1, face > 0 ? Math.PI : 0); } };
-  // a drawbridge let down over water: planks, chains up to the gate
+    for (const s of [1, -1]) { torch(x + s * 3.3, y + 3.4, z + 2.1, 0); torch(x + s * 3.3, y + 3.4, z - 2.1, Math.PI); } rect(x - 11.5, x - 3.3, z - 2.1, z + 2.1); rect(x + 3.3, x + 11.5, z - 2.1, z + 2.1); };
+  // a portcullis that is down across a way, and goes up for good when it is worked from the right side.
+  // from: -1 if it can only be worked from the north of it, +1 from the south, 0 from either.
+  const portcullis = (id, x, z, w, from, posts = true) => { const y = Math.max(landY(x, z - 0.6), landY(x, z + 0.6)), g = new THREE.Group(); g.position.set(x, y, z); const n = Math.round(w / 0.8); for (let i = 0; i <= n; i++) put(g, box(0.13, 4.6, 0.13), IRON, -w / 2 + i * w / n, 2.3, 0); for (let i = 0; i < 4; i++) put(g, box(w, 0.13, 0.15), IRON, 0, 0.5 + i * 1.25, 0); for (let i = 0; i <= n; i++) put(g, new THREE.ConeGeometry(0.1, 0.3, 4), IRON, -w / 2 + i * w / n, -0.1, 0, Math.PI);
+    scene.add(g); if (posts) { for (const s of [1, -1]) { put(root, lathe([[0.75, 0], [0.62, 0.4], [0.55, 4.9], [0.75, 5.1], [0.75, 5.6], [0.01, 5.6]], 4), S1, x + s * (w / 2 + 0.5), y, z, 0, Math.PI / 4); circle(x + s * (w / 2 + 0.5), z, 0.7); } put(root, box(w + 2.4, 0.7, 1.3), S2, x, y + 5.5, z); }
+    const col = { t: 'b', x0: x - w / 2, x1: x + w / 2, z0: z - 0.3, z1: z + 0.3 }; A.cols.push(col); gates.push({ id, x, z, y, from, g, col, w }); };
   const bridge = (x, z0, z1) => { const n = Math.ceil((z1 - z0) / 0.45); for (let i = 0; i < n; i++) put(root, box(6.2, 0.14, 0.4), mat(i % 2 ? '#8a6a42' : '#7a5c38'), x, 0.2, z0 + 0.22 + i * (z1 - z0) / n, 0, 0.02 * Math.sin(i * 7)); for (const s of [1, -1]) { put(root, box(0.22, 0.3, z1 - z0), WOOD, x + s * 3.0, 0.32, (z0 + z1) / 2); const c = put(root, box(0.07, 0.07, 9), IRON, x + s * 2.9, 3.6, z0 + 3.6); c.rotation.x = -0.86; } };
-  // a street: paler setts laid on the cobbles, with a gutter line each side (and it puddles after rain)
-  const pave = (ax, az, bx, bz, w) => { RD.push([ax, az, bx, bz, w]); const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, 0.012, (az + bz) / 2, ry); put(g, box(L, 0.02, w), PAVE); for (const s of [1, -1]) put(g, box(L, 0.03, 0.16), S2, 0, 0.004, s * w / 2); };
+  // a street: paler setts with a gutter line each side (and it puddles after rain)
+  const pave = (ax, az, bx, bz, w) => { const y = landY((ax + bx) / 2, (az + bz) / 2); if (!y) RD.push([ax, az, bx, bz, w]); const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, y + 0.012, (az + bz) / 2, ry); put(g, box(L, 0.02, w), mat('#8f897c')); for (const s of [1, -1]) put(g, box(L, 0.03, 0.16), S2, 0, 0.004, s * w / 2); };
+  // a statue on a plinth: a robed figure with a raised arm and a staff (h tall)
+  const statue = (x, z, h, ry = 0) => { const g = grp(at(x, z), x, 0, z, ry), k = h / 6; put(g, lathe([[1.5, 0], [1.5, 0.5], [1.2, 0.6], [1.1, 1.8], [1.3, 1.9], [1.3, 2.2], [0.01, 2.2]], 8), S2); put(g, lathe([[0.75, 0], [0.5, 1.2], [0.42, 2.4], [0.5, 3.0], [0.34, 3.5], [0.16, 3.7], [0.01, 3.72]], 10), PALE, 0, 2.2, 0).scale.set(k, k, k * 0.8);
+    put(g, lump(new THREE.IcosahedronGeometry(0.3, 1), 0.03, 4), PALE, 0, 2.2 + 4.0 * k, 0).scale.setScalar(k); const arm = put(g, lathe([[0.12, 0], [0.1, 1.5], [0.01, 1.6]], 6), PALE, 0.36 * k, 2.2 + 3.3 * k, 0.1); arm.rotation.z = -0.7; arm.scale.setScalar(k); put(g, lathe([[0.03, 0], [0.03, 2.6], [0.01, 2.9]], 5), GOLD, 1.5 * k, 2.2 + 3.6 * k, 0.1).scale.setScalar(k); circle(x, z, 1.6); };
 
-  // ---- the way down from the pass: a paved causeway between parapets, lit by torches
-  { const z0 = GATE - 8, z1 = S + 9.5, n = 46, g = new THREE.PlaneGeometry(6.4, z0 - z1, 1, n).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, landY(0, (z0 + z1) / 2 + p.getZ(i)) + 0.03); g.computeVertexNormals(); put(root, g, PAVE, 0, 0, (z0 + z1) / 2);
+  // ---- the way down from the pass, the moat and the drawbridge
+  { const z0 = GATE - 8, z1 = S + 9.5, n = 46, g = new THREE.PlaneGeometry(6.4, z0 - z1, 1, n).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, landY(0, (z0 + z1) / 2 + p.getZ(i)) + 0.16); g.computeVertexNormals(); put(root, g, mat('#8f897c'), 0, 0, (z0 + z1) / 2);
     for (let z = z1 + 1.6, i = 0; z < z0; z += 3.2, i++) for (const s of [1, -1]) { const y = landY(0, z); put(root, box(0.7, 2.6, 3.3), S1, s * 3.5, y + 0.1, z); if (i % 2) put(root, box(0.8, 0.5, 1.4), S3, s * 3.5, y + 1.6, z); if (i % 5 === 2) torch(s * 3.15, y + 1.5, z, s > 0 ? -Math.PI / 2 : Math.PI / 2); }
     rect(-EDGE - 3, -3.15, z1, z0); rect(3.15, EDGE + 3, z1, z0); }
-  // ---- the moat and the drawbridge
   put(root, box(E - W + 60, 0.05, 7.4), WATER, 0, 0.03, S + 5.8); put(root, box(E - W + 60, 0.052, 3.6), mat('#2c6688', '#06141c'), 0, 0.045, S + 5.8); for (const s of [1, -1]) put(root, lump(box(E - W + 60, 0.5, 0.9), 0.03, 1.3), mat('#6a5a3e'), 0, 0.05, S + 5.8 + s * 4.0);
   bridge(0, S + 1.6, S + 10); rect(W - 30, -3.05, S + 1.5, S + 10); rect(3.05, E + 30, S + 1.5, S + 10);
 
-  // ---- the outer wall: nine high, a tower at each corner and along each side, the great gate to the south and two shut gates east and west
-  const H = 9, TH = 3;
-  wall(W, S, -11.5, S, H, TH, 1); wall(11.5, S, E, S, H, TH, 1); wall(W, N, E, N, H, TH, -1); wall(W, N, W, S, H, TH, 1); wall(E, N, E, S, H, TH, -1);
-  gatehouse(0, S, H + 2, true, 1); rect(-11.5, -3.3, S - 2.1, S + 2.1); rect(3.3, 11.5, S - 2.1, S + 2.1);
-  [[W, S], [E, S], [W, N], [E, N]].forEach(([x, z], i) => tower(x, z, 5.2, H + 6, true, i));
-  for (const x of [-84, -46, 46, 84]) { tower(x, S, 3.6, H + 3.5, x % 3 === 0, x); tower(x, N, 3.6, H + 3.5, true, x); } for (const z of [-540, -660, -704]) for (const x of [W, E]) tower(x, z, 3.6, H + 3.5, z === -660, z);
-  for (const s of [1, -1]) { const x = s > 0 ? E : W, g = grp(root, x, 0, -600, s * Math.PI / 2); for (const k of [1, -1]) put(g, lathe([[4.4, -1], [4.0, 3], [4.0, H + 3.4], [4.5, H + 4], [4.5, H + 4.6], [0.01, H + 4.6]], 16), S1, k * 7, 0, 0); put(g, box(10, H + 2, 4), S1, 0, (H + 2) / 2, 0); put(g, box(6.2, 6.6, 0.5), DOOR, 0, 3.3, -2.1); for (let i = 0; i < 7; i++) put(g, box(0.14, 6.6, 0.6), IRON, -2.7 + i * 0.9, 3.3, -2.2); for (let i = 0; i < 4; i++) put(g, box(6.2, 0.14, 0.62), IRON, 0, 0.9 + i * 1.6, -2.2); for (const k of [1, -1]) { put(g, lathe([[5.6, 0], [4.4, 1.5], [2.0, 4.6], [0.03, 7.2]], 16), SLATE, k * 7, H + 4.6, 0); torch(x - s * 2.3, 3.4, -600 + k * 3.6, -s * Math.PI / 2); } rect(x - 4.6, x + 4.6, -611.5, -588.5); }
-  for (let x = W + 14; x < E - 8; x += 19) if (Math.abs(x) > 14) torch(x, 3.2, S - 1.55, Math.PI); for (let z = N + 16; z < S - 8; z += 21) { torch(W + 1.55, 3.2, z, Math.PI / 2); torch(E - 1.55, 3.2, z, -Math.PI / 2); }
+  // ---- the outer wall. It climbs the hill with the city: each stretch stands on its own terrace and rises nine above it.
+  const H = 9, TH = 3, BANDS = [[S, -574, 0], [-574, -644, 7], [-644, N, 14]];
+  wall(W, S, -11.5, S, 0, H, TH, 1); wall(11.5, S, E, S, 0, H, TH, 1); wall(W, N, E, N, 14, H, TH, -1); gatehouse(0, S, 0, H + 2);
+  for (const [za, zb, y] of BANDS) { wall(W, zb, W, za, y, H, TH, 1); wall(E, zb, E, za, y, H, TH, -1); }
+  [[W, S, 0], [E, S, -5], [W, N, 14], [E, N, 14]].forEach(([x, z, y], i) => tower(x, z, y, 5.2, H + 6 + (y < 0 ? 5 : 0), true, i, 2)); for (const x of [-84, -46, 46, 84]) { tower(x, S, x > 50 ? -5 : 0, 3.6, H + 3.5 + (x > 50 ? 5 : 0), x % 3 === 0, x, 2); tower(x, N, 14, 3.6, H + 3.5, true, x, 2); }
+  for (const [z, y] of [[-574, 0], [-644, 7], [-696, 14]]) for (const x of [W, E]) tower(x, z, y, 4.2, H + 11, 2, z, 2); // where the wall steps up, a taller tower with a steeper cap
+  for (let x = W + 14; x < 50; x += 19) if (Math.abs(x) > 14) torch(x, 3.2, S - 1.55, Math.PI);
 
-  // ---- streets
-  const AV = 0, Z1 = -530, Z2 = -600, Z3 = -660, XW = -62, XE = 62;
-  pave(AV, S - 2, AV, Z3 - 5.5, 7); for (const z of [Z1, Z2, Z3]) pave(W + 4, z, E - 4, z, 5); for (const x of [XW, XE]) pave(x, S - 4, x, Z3, 4.5);
-  for (const z of [Z1, Z2, Z3]) for (const x of [-99.5, -30, 30, 99.5]) { lamp(root, x, z + 2.9); circle(x, z + 2.9, 0.15); } for (let z = S - 18; z > Z3; z -= 26) for (const s of [1, -1]) { lamp(root, s * 4.1, z); circle(s * 4.1, z, 0.15); } for (const x of [XW, XE]) for (const z of [-512, -565, -630]) { lamp(root, x + 2.7, z); circle(x + 2.7, z, 0.15); }
-
-  // ---- the buildings. Shapes that are known to work in the village, in the city's stone and slate; each has a plain placeholder name.
-  const STONE = ['#b3ab9b', '#a9a294', '#bdb5a4'], SHUT = ['#4d6b52', '#5a5f7a', '#7a4a3a', '#44474c'], RF = [C.slate, C.tile, C.slate, C.tile, C.thatch]; let bn = 0;
+  // ---- the buildings. Shapes that are known to work in the village, in the city's stone and slate; plain placeholder names.
+  const STONE = ['#b3ab9b', '#a9a294', '#bdb5a4'], SHUT = ['#4d6b52', '#5a5f7a', '#7a4a3a', '#44474c'], RF = [C.slate, C.tile, C.slate, C.tile]; let bn = 0;
   const K = { cot: [{ w: 5.6, d: 4.6, h: 2.4, rise: 1.6, door: 1.0, wins: [[-1.1]], chimney: -1 }, 'home'], two: [{ w: 6.4, d: 5.2, h: 2.6, upper: 2.3, rise: 1.9, door: 1.2, wins: [[-1.4], [-1.6, 'u'], [1.6, 'u']], chimney: -1 }, 'homeup', 'bedroom'],
     hall: [{ w: 7, d: 5.6, h: 2.8, upper: 2.3, rise: 1.9, door: 0, wins: [[-2.2], [2.2], [-1.8, 'u'], [1.8, 'u']], chimney: -1 }, 'hall', 'study'], inn: [{ w: 9, d: 6.4, h: 2.7, upper: 2.4, rise: 2.3, door: 1.6, wins: [[-2.6], [-0.6], [-2.8, 'u'], [0, 'u'], [2.8, 'u']], chimney: -1 }, 'inn', 'innup', true],
     block: [{ w: 9, d: 6.4, h: 2.7, upper: 2.4, rise: 2.0, door: 0, wins: [[-2.8], [2.8], [-2.8, 'u'], [0, 'u'], [2.8, 'u']], chimney: -1 }, 'hall', 'innup'], store: [{ w: 7, d: 5.6, rise: 1.6, door: -1.6, wins: [[1.3], [0, 'w']], chimney: 1 }, 'store'],
     smith: [{ w: 6.4, d: 5.4, rise: 1.7, door: -1.2, wins: [[1.4]], chimney: 1 }, 'smithy'], bake: [{ w: 6.4, d: 5.0, rise: 1.7, door: -1.2, wins: [[1.4]], chimney: 1 }, 'bakery'], barn: [{ w: 8.4, d: 6.2, h: 3.4, rise: 2.4, door: 0, wins: [], chimney: 0 }, 'barn'], mill: [{ w: 6.6, d: 6.0, h: 3.6, rise: 2.2, door: 0, wins: [[-2.0], [2.0]], chimney: 0 }, 'mill'] };
   // put one up: what, its name, where its middle is, which way its door faces (0 south, 1 east, 2 north, 3 west), and anything to change
-  const B = (kind, name, x, z, rot, o = {}, extra) => { const [shape, k0, k1, cellar] = K[kind], n = bn++; build(name + n, { ...shape, x, z, rot, roof: RF[n % 4], wall: STONE[n % 3], shutter: SHUT[n % 4], path: 0.3, ...o }, 0, o.kind || k0, k1, cellar || o.cellar, extra); };
-  // where a row stands: beside a street that runs east-west at z (north or south of it), or north-south at x (west or east of it)
+  const B = (kind, name, x, z, rot, o = {}, extra) => { const [shape, k0, k1, cellar] = K[kind], n = bn++; build(name + n, { ...shape, x, z, y: landY(x, z), rot, roof: RF[n % 4], wall: STONE[n % 3], shutter: SHUT[n % 4], path: 0.3, ...o }, 0, k0, k1, cellar || o.cellar, extra); };
   const northOf = (z, d, w = 5) => z - w / 2 - d / 2 - 0.7, southOf = (z, d, w = 5) => z + w / 2 + d / 2 + 0.7, westOf = (x, d, w = 4.5) => x - w / 2 - d / 2 - 0.7, eastOf = (x, d, w = 4.5) => x + w / 2 + d / 2 + 0.7;
+  const goods = (x, z, s = 0) => { crate(at(x, z), x, z, 0.7, x + s); circle(x, z, 0.55); barrel(at(x, z), x + 1.1, z - 0.5); circle(x + 1.1, z - 0.5, 0.4); };
 
-  // gate ward, west of the avenue: the stables, their yard, and an inn for those who have just come in
-  B('inn', 'gateInn', -14, southOf(Z1, 6.4), 2); B('barn', 'stable', -32, southOf(Z1, 6.2), 2, { wall: '#9a6a4a', roof: C.tile }); B('barn', 'stable', -46, southOf(Z1, 6.2), 2, { wall: '#9a6a4a', roof: C.tile });
+  // ======== THE LOWER TOWN (the hub): the gate, the hearth-fountain, and the foot of the great stair with its gate shut
+  pave(0, S - 2, 0, -560, 7); pave(-108, -530, 44, -530, 5); pave(-104, -552, 44, -552, 3);
+  { const fx = 0, fz = -530, g = on(0); put(g, lathe([[3.4, 0], [3.4, 0.6], [3.1, 0.62], [3.0, 0.3], [0.01, 0.3]], 24), S1, fx, 0, fz); put(g, cyl(3.0, 3.0, 0.04, 24), WATER, fx, 0.46, fz); put(g, lathe([[0.7, 0], [0.5, 0.5], [0.34, 1.7], [0.5, 1.85], [1.3, 2.0], [1.35, 2.12], [0.3, 2.14], [0.22, 2.9], [0.4, 3.0], [0.7, 3.08], [0.01, 3.1]], 16), S3, fx, 0.3, fz); put(g, lathe([[0.2, 0], [0.26, 0.12], [0.14, 0.4], [0.02, 0.7]], 8), FLAME, fx, 3.4, fz); circle(fx, fz, 3.5); lowTop(0.62, 1);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.52, x = fx + Math.sin(a) * 6.4, z = fz + Math.cos(a) * 6.4; if (Math.abs(x) < 4) continue; bench(g, x, z, a + Math.PI); rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6); lowTop(0.5, 1); } for (const [x, z] of [[-7, -523], [7, -523], [-7, -537], [7, -537]]) brazier(x, z); }
+  B('inn', 'gateInn', -14, southOf(-530, 6.4), 2); B('barn', 'stable', -32, southOf(-530, 6.2), 2, { wall: '#9a6a4a', roof: C.tile }); B('barn', 'stable', -46, southOf(-530, 6.2), 2, { wall: '#9a6a4a', roof: C.tile });
   fence(root, A.cols, -112, -524, -70, -524); fence(root, A.cols, -112, -498, -70, -498); fence(root, A.cols, -112, -524, -112, -498); fence(root, A.cols, -70, -524, -70, -514); fence(root, A.cols, -70, -508, -70, -498);
   for (const [x, z, r] of [[-104, -503, 0.3], [-99, -502, 1.2], [-78, -519, 0.6], [-52, -508, 0.2], [-38, -507, 1.5]]) { hay(root, x, z, r); circle(x, z, 0.6); } cart(root, -24, -506, 0.4); circle(-24, -506, 1.0); cart(root, -60, -503, 1.9); circle(-60, -503, 1.0);
-  for (let i = 0; i < 4; i++) { const g = grp(root, -92 + i * 6, 0, -511, 0.3 * i); put(g, box(0.16, 1.0, 0.16), WOOD, 0, 0.5, 0); put(g, box(1.7, 0.12, 0.12), WOOD, 0, 1.0, 0); circle(-92 + i * 6, -511, 0.3); } // hitching posts
-  // gate ward, east of the avenue: the slums. Small thatched houses packed three rows deep between the street and the wall
-  for (let i = 0; i < 7; i++) { const x = 13 + i * 6.5; if (Math.abs(x - XE) > 6) B('cot', 'hovel', x, southOf(Z1, 4.6), 2, { roof: C.thatch, wall: ['#b9ab8c', '#a89a7c', '#c2b596'][i % 3] }); }
-  for (let i = 0; i < 6; i++) B('cot', 'hovel', 70 + i * 6.5, southOf(Z1, 4.6), 2, { roof: C.thatch, wall: ['#a89a7c', '#b9ab8c', '#c2b596'][i % 3] });
-  for (let i = 0; i < 12; i++) { const x = 15 + i * 7.6; if (Math.abs(x - XE) > 6) B('cot', 'hovel', x, -501.5, 0, { roof: C.thatch, wall: ['#c2b596', '#a89a7c', '#b9ab8c'][i % 3] }); }
-  for (const [x, z] of [[20, -513], [34, -512.5], [47, -513.5], [72, -513], [88, -512.4], [103, -513.2]]) { barrel(root, x, z, 0.9); circle(x, z, 0.4); crate(root, x + 1.3, z + 0.4, 0.6, x); circle(x + 1.3, z + 0.4, 0.5); } for (const [x, z] of [[27, -512.6], [58, -508], [80, -513], [110, -507]]) brazier(x, z);
+  ['store', 'bake', 'store'].forEach((k, i) => B(k, 'shop', 14 + i * 9, southOf(-530, K[k][0].d), 2));
+  for (const x of [-20, -29, -38, -47, -56, -65, -74, -83]) B('two', 'townhouse', x, northOf(-530, 5.2), 0); for (const x of [13, 22, 31, 40]) B('cot', 'house', x, northOf(-530, 4.6), 0);
+  for (const x of [-24, -36, -48, -60, -72, -84, 16, 28, 40]) B('cot', 'house', x, northOf(-552, 4.6, 3), 0); for (const x of [-18, -30, -42, -54, -66, -78, -90, 14, 26, 38]) B('cot', 'house', x, -568.6, 0);
+  for (const [x, z] of [[-96, -530], [-40, -527], [-10, -545], [10, -545], [-100, -561], [48, -563], [75, -565], [92, -566]]) lampAt(x, z + 3); for (const [x, z] of [[-106, -540], [50, -548], [70, -560], [86, -562]]) goods(x, z);
+  portcullis('stair', 0, -574, 12, -1); for (const s of [1, -1]) { statue(s * 10.5, -562, 5, s > 0 ? -0.5 : 0.5); brazier(s * 7.6, -558.5); }
+  portcullis('side', 63, -574, 6, -1);
 
-  // the market: shops along the south side, guild halls and the great inn along the north, the square between
-  ['store', 'bake', 'store', 'smith', 'store', 'bake'].forEach((k, i) => { const x = [-50, -41.5, -33, 33, 41.5, 50][i]; B(k, 'shop', x, northOf(Z1, K[k][0].d), 0); });
-  ['hall', 'hall', 'inn', 'hall', 'hall'].forEach((k, i) => { const x = [-50, -41, -27, 41, 50][i]; B(k, k === 'inn' ? 'greatInn' : 'guild', x, southOf(Z2, K[k][0].d), 2, k === 'hall' ? { wall: '#a39d92', roof: C.slate } : {}); });
-  { const fx = 0, fz = -565; put(root, lathe([[3.4, 0], [3.4, 0.6], [3.1, 0.62], [3.0, 0.3], [0.01, 0.3]], 24), S1, fx, 0, fz); put(root, cyl(3.0, 3.0, 0.04, 24), WATER, fx, 0.46, fz); put(root, lathe([[0.7, 0], [0.5, 0.5], [0.34, 1.7], [0.5, 1.85], [1.3, 2.0], [1.35, 2.12], [0.3, 2.14], [0.22, 2.9], [0.4, 3.0], [0.7, 3.08], [0.01, 3.1]], 16), S3, fx, 0.3, fz); circle(fx, fz, 3.5); lowTop(0.62, 1);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.39; bench(root, fx + Math.sin(a) * 6.2, fz + Math.cos(a) * 6.2, a + Math.PI); rect(fx + Math.sin(a) * 6.2 - 0.6, fx + Math.sin(a) * 6.2 + 0.6, fz + Math.cos(a) * 6.2 - 0.6, fz + Math.cos(a) * 6.2 + 0.6); lowTop(0.5, 1); if (i % 2) brazier(fx + Math.sin(a + 0.39) * 9, fz + Math.cos(a + 0.39) * 9); } }
-  { const cloth = [C.cloth, '#3f6f8a', '#4d6b52', '#b98a3a', '#7a4a6a'], goods = [['#d8483c', '#e8a040', '#7fae3a'], ['#e8d9a8', '#b98a5a', '#ece4d2'], ['#8a5cc0', '#e8c040', '#d8483c'], ['#b98a5a', '#7fae3a', '#e8d9a8']]; let i = 0;
-    for (const z of [-546, -556, -574, -584]) for (const x of [-24, -16, -8, 8, 16, 24]) { stall(root, x, z, cloth[i % 5], goods[i % 4]); rect(x - 1.3, x + 1.3, z - 0.6, z + 0.6); i++; }
-    for (const x of [-36, 36]) for (const z of [-550, -565, -580]) { stall(root, x, z, cloth[i % 5], goods[i % 4]); rect(x - 1.3, x + 1.3, z - 0.6, z + 0.6); i++; }
-    for (const [x, z] of [[-30, -545], [29, -571], [-12, -589], [13, -541.5], [-44, -572], [45, -558]]) { crate(root, x, z, 0.7, x); circle(x, z, 0.55); barrel(root, x + 1.1, z - 0.5); circle(x + 1.1, z - 0.5, 0.4); } cart(root, -47, -556, 1.2); circle(-47, -556, 1.0); cart(root, 48, -584, 0.3); circle(48, -584, 1.0); }
+  // ======== THE CANAL QUARTER (sunk below the lower town): poor houses on the quays, the footbridge, the mouth of the old vault
+  put(root, box(8, 0.05, 60), WATER, 88, -5.5, -526); for (const z of [-500, -512, -540, -550]) { const g = grp(root, 88 + (z % 3 ? 1.6 : -1.4), -5.45, z, z); put(g, lathe([[0.01, 0], [0.7, 0.1], [0.75, 0.45], [0.6, 0.5], [0.55, 0.2], [0.01, 0.16]], 8), WOOD).scale.set(1, 1, 2.6); } // the canal, and boats on it
+  for (const z of [-502, -510, -518, -541, -549]) { B('cot', 'hovel', westOf(82, 4.6, 3), z, 1, { roof: C.thatch, wall: '#b9ab8c' }); B('cot', 'hovel', eastOf(94, 4.6, 3), z, 3, { roof: C.thatch, wall: '#a89a7c' }); }
+  for (const z of [-503, -512, -546]) B('cot', 'hovel', 62.5, z, 1, { roof: C.thatch, wall: '#c2b596' }); for (const z of [-504, -514, -524, -534]) B('cot', 'hovel', 106, z, 1, { roof: C.thatch, wall: '#b9ab8c' });
+  for (const [x, z] of [[70, -528], [96.5, -528], [70, -500], [112, -546]]) brazier(x, z); for (const [x, z] of [[58, -521], [72, -538], [116, -500], [118.6, -552], [118.2, -554.4], [108.4, -553.6]]) goods(x, z, 1); // (the last three stand in front of the mouth of the old vault)
+  for (const s of [1, -1]) put(root, box(0.2, 0.9, 4), WOOD, 88 + s * 3.9, -4.6, -528); // the rails of the footbridge
+  // the old vault: where the cut runs deep it is roofed over with slabs, so from above it is only paving, and from inside it is a tunnel
+  for (const [z0, z1, y] of [[-566, -556, 0], [-600, -574, 7]]) { for (let z = z0 + 1; z < z1; z += 2) put(root, box(6.6, 0.3, 2.02), z % 4 ? S2 : S1, 113, y - 0.14, z); for (let z = z0 + 2; z < z1; z += 6) { put(root, new THREE.TorusGeometry(2.9, 0.3, 6, 12, Math.PI), S2, 113, y - 3.1, z); torch(110.3, y - 3.4, z + 2, Math.PI / 2); } }
 
-  // the west side: streets of houses
-  for (const z of [-543, -551, -559, -567, -575, -583]) B('cot', 'house', westOf(XW, 4.6), z, 1); for (const z of [-611, -619, -627, -635, -643, -651]) B('cot', 'house', westOf(XW, 4.6), z, 1);
-  for (const x of [-77, -85.5, -94, -102.5, -111]) B('two', 'townhouse', x, northOf(Z1, 5.2), 0); for (const x of [-78, -87, -96, -105]) B('two', 'townhouse', x, northOf(Z2, 5.2), 0); for (const x of [-79, -87, -95, -103, -111]) B('cot', 'house', x, southOf(Z2, 4.6), 2);
-  for (const x of [-80, -90, -100, -110]) B('cot', 'house', x, southOf(Z3, 4.6), 2); for (const [x, z] of [[-73, -596], [-116, -596], [-73, -611], [-116, -648]]) trees.push([x, z, 'oak', 1]);
-  // a back lane through the middle of each block, with houses down both sides
-  pave(-92, Z1 - 9, -92, Z2 + 9, 3); pave(-92, Z2 - 10, -92, Z3 + 9, 3); for (const z of [-547, -555, -563, -571, -579]) { B('cot', 'house', westOf(-92, 4.6, 3), z, 1); B('cot', 'house', eastOf(-92, 4.6, 3), z, 3); } for (const z of [-617, -625, -633, -641]) { B('cot', 'house', westOf(-92, 4.6, 3), z, 1); B('cot', 'house', eastOf(-92, 4.6, 3), z, 3); }
+  // ======== THE MARKET TERRACE: the square with its stalls and its statue, shops, guild halls, the great inn; houses west, trades east
+  pave(-58, -608, 58, -608, 6); pave(0, -576, 0, -630, 7); pave(-62, -642, -62, -576, 4.5); pave(62, -642, 62, -576, 4.5); pave(-92, -636, -92, -582, 3); pave(86, -624, 86, -580, 3);
+  statue(0, -608, 9); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.39, x = Math.sin(a) * 6, z = -608 + Math.cos(a) * 6; if (Math.abs(x) < 3.6) continue; bench(on(7), x, z, a + Math.PI); rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6); lowTop(0.5, 1); }
+  { const cloth = [C.cloth, '#3f6f8a', '#4d6b52', '#b98a3a', '#7a4a6a'], stock = [['#d8483c', '#e8a040', '#7fae3a'], ['#e8d9a8', '#b98a5a', '#ece4d2'], ['#8a5cc0', '#e8c040', '#d8483c'], ['#b98a5a', '#7fae3a', '#e8d9a8']]; let i = 0;
+    for (const z of [-590, -598, -618, -626]) for (const x of [-34, -24, -14, 14, 24, 34]) { stall(on(7), x, z, cloth[i % 5], stock[i % 4]); rect(x - 1.3, x + 1.3, z - 0.6, z + 0.6); i++; } for (const [x, z] of [[-44, -600], [44, -616], [-20, -604], [21, -612]]) goods(x, z); for (const [x, z] of [[-9, -594], [9, -594], [-9, -622], [9, -622], [-46, -608], [46, -608]]) brazier(x, z); }
+  ['store', 'bake', 'store', 'smith', 'store', 'bake'].forEach((k, i) => B(k, 'shop', [-52, -43, -34, 34, 43, 52][i], -574 - K[k][0].d / 2 - 1.2, 2));
+  ['hall', 'hall', 'inn', 'hall', 'hall', 'hall'].forEach((k, i) => B(k, k === 'inn' ? 'greatInn' : 'guild', [-52, -43, -29, 24, 34, 44][i], -644 + K[k][0].d / 2 + 1.2, 0, k === 'hall' ? { wall: '#a39d92', roof: C.slate } : {}));
+  for (const z of [-584, -592, -600, -616, -624, -632]) B('cot', 'house', westOf(-62, 4.6), z, 1); for (const z of [-588, -596, -604, -612, -620, -628]) { B('cot', 'house', westOf(-92, 4.6, 3), z, 1); B(z % 16 ? 'cot' : 'two', 'house', eastOf(-92, z % 16 ? 4.6 : 5.2, 3), z, 3); }
+  for (const x of [-104, -113]) B('two', 'townhouse', x, -644 + 3.8, 0); for (const [x, z] of [[-76, -640], [-110, -584], [-76, -579]]) trees.push([x, z, 'oak', 1]);
+  ['smith', 'barn', 'smith', 'bake', 'barn'].forEach((k, i) => B(k, k === 'barn' ? 'warehouse' : 'works', eastOf(62, K[k][0].d), -584 - i * 9.6, 3, k === 'barn' ? { wall: '#8c6a4a' } : {})); ['smith', 'store', 'bake', 'smith'].forEach((k, i) => { B(k, 'works', westOf(86, K[k][0].d, 3), -586 - i * 9.6, 1); if (i < 3) B(['bake', 'smith', 'store'][i], 'works', eastOf(86, 5.6, 3), -590 - i * 9.6, 3); });
+  for (const [x, z] of [[-60, -590], [-60, -626], [64.5, -634], [-30, -588], [30, -628], [-96, -640], [90, -628], [104, -600]]) lampAt(x + 1.6, z); for (const [x, z] of [[72, -636], [100, -616], [78, -578.5], [-100, -578]]) goods(x, z);
+  portcullis('middle', 0, -644, 12, -1); for (const s of [1, -1]) brazier(s * 7.6, -628.5);
 
-  // the east side: the trades
-  ['smith', 'barn', 'smith', 'bake', 'barn'].forEach((k, i) => B(k, k === 'barn' ? 'warehouse' : 'works', eastOf(XE, K[k][0].d), -544 - i * 9.6, 3, k === 'barn' ? { wall: '#8c6a4a' } : {})); ['barn', 'mill', 'barn', 'smith'].forEach((k, i) => B(k, k === 'barn' ? 'warehouse' : 'works', eastOf(XE, K[k][0].d), -612 - i * 10.4, 3, k === 'barn' ? { wall: '#8c6a4a' } : {}));
-  ['smith', 'store', 'smith', 'bake'].forEach((k, i) => B(k, 'works', 78 + i * 9.5, northOf(Z1, K[k][0].d), 0)); ['barn', 'barn', 'barn'].forEach((k, i) => B(k, 'warehouse', 80 + i * 11.5, southOf(Z2, 6.2), 2, { wall: '#8c6a4a' })); ['store', 'smith', 'barn'].forEach((k, i) => B(k, 'works', 80 + i * 11, northOf(Z2, K[k][0].d), 0));
-  pave(92, Z1 - 9, 92, Z2 + 9, 3); pave(92, Z2 - 10, 92, Z3 + 9, 3); ['smith', 'bake', 'smith', 'store'].forEach((k, i) => { B(k, 'works', westOf(92, K[k][0].d, 3), -548 - i * 9.4, 1); B(['bake', 'smith', 'store', 'smith'][i], 'works', eastOf(92, 5.6, 3), -548 - i * 9.4, 3); }); ['smith', 'store', 'bake'].forEach((k, i) => { B(k, 'works', westOf(92, K[k][0].d, 3), -620 - i * 9.4, 1); B(['store', 'smith', 'smith'][i], 'works', eastOf(92, 5.6, 3), -620 - i * 9.4, 3); });
-  for (const [x, z] of [[92, -592.5], [92, -611], [76, -566], [108, -596]]) { crate(root, x, z, 0.8, x); circle(x, z, 0.6); barrel(root, x + 1, z + 0.5); circle(x + 1, z + 0.5, 0.4); }
+  // ======== THE TEMPLE WARD AND THE UPPER WARDS: the temple and its crypt, the graveyard, halls, the barracks, gardens
+  pave(-116, -670, 108, -670, 5); pave(0, -646, 0, -686, 7); pave(-65, -672, -65, -718, 3.4);
+  build('temple', { x: -34, y: 14, z: northOf(-670, 10), rot: 0, w: 8.4, d: 10, h: 4.4, roof: C.slate, rise: 3.4, wall: '#d6d0c0', door: 0, wins: [[-2.8], [2.8], [0, 'e'], [0, 'w']], chimney: 0, shutter: '#5a5f7a', path: 0.3, local: true, cellarKind: 'crypt' }, 0, 'chapel', null, true, P => {
+    const y = 0.45 + 4.4; put(P.top, lathe([[1.9, 0], [1.9, 5.6], [2.15, 5.9], [2.15, 6.4], [0.01, 6.4]], 4), mat('#d6d0c0'), 0, y + 1.2, 3.2, 0, Math.PI / 4); put(P.top, lathe([[2.5, 0], [1.7, 1.2], [0.7, 5.2], [0.03, 9.6]], 4), mat(C.slate), 0, y + 7.6, 3.2, 0, Math.PI / 4); put(P.top, lathe([[0.01, 0], [0.3, 0.3], [0.01, 0.9]], 8), GOLD, 0, y + 17.2, 3.2); for (let i = 0; i < 4; i++) put(P.top, box(0.6, 1.7, 0.12), mat('#1b1814'), Math.sin(i * TAU / 4) * 1.36, y + 5.4, 3.2 + Math.cos(i * TAU / 4) * 1.36, 0, i * TAU / 4); });
+  for (const s of [1, -1]) { brazier(-34 + s * 5.4, -671.8); statue(-34 + s * 9.5, -674.5, 4.6); }
+  ['hall', 'hall', 'hall', 'hall'].forEach((k, i) => B(k, 'hall', -106 + i * 10, southOf(-670, 5.6), 2, { wall: '#c9c2b2', roof: C.slate })); for (const x of [-110, -100, -90, -80]) B('two', 'townhouse', x, northOf(-670, 5.2), 0, { wall: '#c9c2b2' });
+  for (const [x, z] of [[-112, -700], [-98, -706], [-84, -698], [-106, -722], [-88, -730], [-76, -742], [-112, -742]]) trees.push([x, z, x % 4 ? 'oak' : 'maple', 1.1]); statue(-96, -716, 5.4); for (const [x, z, r] of [[-92, -708, 0], [-100, -708, 0], [-96, -724, Math.PI]]) { bench(on(14), x, z, r); rect(x - 0.75, x + 0.75, z - 0.3, z + 0.3); lowTop(0.5, 1); }
+  fence(root, A.cols, 66, -666, 66, -648); fence(root, A.cols, 66, -666, 84, -666); fence(root, A.cols, 90, -666, 108, -666); // the graveyard, where the old vault comes up
+  for (let i = 0; i < 18; i++) { const x = 70 + (i % 6) * 6.4 + rnd(i, 3), z = -651 - Math.floor(i / 6) * 5 + 0.8 * rnd(i, 4), g = grp(on(14), x, 0, z, 0.2 * (rnd(i, 5) - 0.5)); if (x > 90 && x < 106 && z > -657) continue; if (i % 5 === 4) { put(g, box(0.9, 0.5, 1.9), S2, 0, 0.25, 0); put(g, box(1.0, 0.12, 2.0), S3, 0, 0.56, 0); rect(x - 0.5, x + 0.5, z - 1, z + 1); lowTop(0.62, 1); } else { put(g, lathe([[0.36, 0], [0.36, 0.7], [0.3, 0.9], [0.16, 1.0], [0.01, 1.02]], 10), i % 2 ? S2 : S3, 0, 0, 0).scale.z = 0.3; put(g, box(0.8, 0.1, 0.3), S2, 0, 0.05, 0); circle(x, z, 0.3); } }
+  trees.push([69, -662, 'yew', 1.1]); trees.push([106, -662, 'yew', 1.1]);
+  B('block', 'barracks', 24, northOf(-670, 6.4), 0, { wall: '#a39d92', roof: C.slate }); B('block', 'barracks', 46, northOf(-670, 6.4), 0, { wall: '#a39d92', roof: C.slate });
+  fence(root, A.cols, 70, -684, 70, -740); fence(root, A.cols, 116, -684, 116, -740); fence(root, A.cols, 70, -740, 116, -740); fence(root, A.cols, 70, -684, 88, -684); fence(root, A.cols, 95, -684, 116, -684);
+  for (let i = 0; i < 6; i++) { const x = 78 + (i % 3) * 12, z = -698 - Math.floor(i / 3) * 16, g = grp(on(14), x, 0, z, 0.5 * i); put(g, cyl(0.08, 0.1, 1.7, 6), WOOD, 0, 0.85, 0); put(g, box(1.3, 0.1, 0.1), WOOD, 0, 1.3, 0); put(g, lump(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), 0.03, 4), mat('#b79a55'), 0, 1.05, 0); put(g, lump(new THREE.IcosahedronGeometry(0.2, 1), 0.04, 5), mat('#b79a55'), 0, 1.75, 0); circle(x, z, 0.35); } // straw men to strike at
+  for (let i = 0; i < 3; i++) { const x = 100 + i * 4, g = grp(on(14), x, 0, -736); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, -0.4, 0.7, 0.2, 0.25); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, 0.4, 0.7, 0.2, 0.25); const t = put(g, cyl(0.62, 0.62, 0.2, 18), mat('#d8c9a0'), 0, 1.1, 0, Math.PI / 2 - 0.25); put(t, cyl(0.4, 0.4, 0.21, 18), mat('#b9483a')); put(t, cyl(0.16, 0.16, 0.22, 12), mat('#e8c040')); rect(x - 0.7, x + 0.7, -736.5, -735.5); } // archery butts
+  for (const [x, z] of [[74, -688], [112, -712], [74, -736], [14, -672.6], [56, -672.6], [-70, -716], [-60.5, -716]]) brazier(x, z); for (const [x, z] of [[-70, -667], [-20, -667], [20, -667], [60, -667], [100, -673], [-112, -673]]) lampAt(x, z);
 
-  // the church ward: the church (its crypt is down the stair inside), and the graveyard behind it
-  build('church', { x: -33, z: -613, rot: 0, w: 8.4, d: 10, h: 4.4, roof: C.slate, rise: 3.4, wall: '#c9c2b2', door: 0, wins: [[-2.8], [2.8], [0, 'e'], [0, 'w']], chimney: 0, shutter: '#5a5f7a', path: 0.3, local: true, cellarKind: 'crypt' }, 0, 'chapel', null, true, P => {
-    const y = 0.45 + 4.4; put(P.top, lathe([[1.9, 0], [1.9, 4.6], [2.15, 4.9], [2.15, 5.4], [0.01, 5.4]], 4), mat('#c9c2b2'), 0, y + 1.2, 3.2, 0, Math.PI / 4); put(P.top, lathe([[2.5, 0], [1.7, 1.2], [0.7, 4.2], [0.03, 6.6]], 4), mat(C.slate), 0, y + 6.6, 3.2, 0, Math.PI / 4); for (let i = 0; i < 4; i++) put(P.top, box(0.6, 1.5, 0.12), mat('#1b1814'), Math.sin(i * TAU / 4) * 1.36, y + 4.6, 3.2 + Math.cos(i * TAU / 4) * 1.36, 0, i * TAU / 4); });
-  fence(root, A.cols, -54, -622, -54, -654); fence(root, A.cols, -12, -622, -12, -654); fence(root, A.cols, -54, -654, -12, -654); fence(root, A.cols, -54, -622, -39, -622); fence(root, A.cols, -27, -622, -12, -622);
-  for (let i = 0; i < 22; i++) { const x = -51 + (i % 6) * 7.2 + 1.2 * rnd(i, 3), z = -627 - Math.floor(i / 6) * 7 + rnd(i, 4), g = grp(root, x, 0, z, 0.2 * (rnd(i, 5) - 0.5)); if (i % 5 === 4) { put(g, box(0.9, 0.5, 1.9), S2, 0, 0.25, 0); put(g, box(1.0, 0.12, 2.0), S3, 0, 0.56, 0); rect(x - 0.5, x + 0.5, z - 1, z + 1); lowTop(0.62, 1); } else { put(g, lathe([[0.36, 0], [0.36, 0.7], [0.3, 0.9], [0.16, 1.0], [0.01, 1.02]], 10), i % 2 ? S2 : S3, 0, 0, 0).scale.z = 0.3; put(g, box(0.8, 0.1, 0.3), S2, 0, 0.05, 0); circle(x, z, 0.3); } }
-  for (const [x, z] of [[-50, -650], [-16, -650], [-48, -632]]) trees.push([x, z, 'yew', 1.1]); for (const s of [1, -1]) brazier(-33 + s * 5.4, -606.4);
-
-  // the barracks: two blocks on the street, and the drill yard behind them
-  B('block', 'barracks', 19, northOf(Z2, 6.4), 0, { wall: '#a39d92', roof: C.slate }); B('block', 'barracks', 44, northOf(Z2, 6.4), 0, { wall: '#a39d92', roof: C.slate });
-  fence(root, A.cols, 10, -618, 10, -654); fence(root, A.cols, 56, -618, 56, -654); fence(root, A.cols, 10, -654, 56, -654); fence(root, A.cols, 10, -618, 28, -618); fence(root, A.cols, 35, -618, 56, -618);
-  for (let i = 0; i < 6; i++) { const x = 16 + (i % 3) * 9, z = -628 - Math.floor(i / 3) * 12, g = grp(root, x, 0, z, 0.5 * i); put(g, cyl(0.08, 0.1, 1.7, 6), WOOD, 0, 0.85, 0); put(g, box(1.3, 0.1, 0.1), WOOD, 0, 1.3, 0); put(g, lump(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), 0.03, 4), mat('#b79a55'), 0, 1.05, 0); put(g, lump(new THREE.IcosahedronGeometry(0.2, 1), 0.04, 5), mat('#b79a55'), 0, 1.75, 0); circle(x, z, 0.35); } // straw men to strike at
-  for (let i = 0; i < 3; i++) { const x = 46 + i * 3.4, g = grp(root, x, 0, -650); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, -0.4, 0.7, 0.2, 0.25); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, 0.4, 0.7, 0.2, 0.25); const t = put(g, cyl(0.62, 0.62, 0.2, 18), mat('#d8c9a0'), 0, 1.1, 0, Math.PI / 2 - 0.25); put(t, cyl(0.4, 0.4, 0.21, 18), mat('#b9483a')); put(t, cyl(0.16, 0.16, 0.22, 12), mat('#e8c040')); rect(x - 0.7, x + 0.7, -650.5, -649.5); } // archery butts
-  for (const x of [48, 52]) { const g = grp(root, x, 0, -623); for (const s of [-0.7, 0.7]) put(g, box(0.1, 1.5, 0.1), WOOD, s, 0.75, 0); for (const y of [0.5, 1.3]) put(g, box(1.5, 0.08, 0.08), WOOD, 0, y, 0); for (let i = 0; i < 4; i++) put(g, box(0.05, 1.5, 0.05), IRON, -0.5 + i * 0.33, 0.85, 0.07, 0.08); rect(x - 0.8, x + 0.8, -623.3, -622.7); } // racks of spears
-  for (const [x, z] of [[13, -622], [53, -640], [13, -650]]) brazier(x, z);
-
-  // ---- the castle: a second wall inside the first, its own moat and drawbridge, and the keep
-  const CZ = -676, CW = -60, CE = 60, CH = 11;
-  put(root, box(CE - CW + 8, 0.05, 6.4), WATER, 0, 0.03, CZ + 5.4); put(root, box(CE - CW + 8, 0.052, 3), mat('#2c6688', '#06141c'), 0, 0.045, CZ + 5.4); for (const s of [1, -1]) put(root, box(CE - CW + 8, 0.3, 0.5), S2, 0, 0.15, CZ + 5.4 + s * 3.4); bridge(0, CZ + 1.6, CZ + 9.2); rect(CW - 4, -3.05, CZ + 1.6, CZ + 9); rect(3.05, CE + 4, CZ + 1.6, CZ + 9);
-  wall(CW, CZ, -11.5, CZ, CH, TH, 1); wall(11.5, CZ, CE, CZ, CH, TH, 1); wall(CW, N, CW, CZ, CH, TH, 1); wall(CE, N, CE, CZ, CH, TH, -1); gatehouse(0, CZ, CH + 2, true, 1); rect(-11.5, -3.3, CZ - 2.1, CZ + 2.1); rect(3.3, 11.5, CZ - 2.1, CZ + 2.1);
-  tower(CW, CZ, 4.6, CH + 6, true, 1); tower(CE, CZ, 4.6, CH + 6, true, 2); for (const x of [-34, 34]) tower(x, CZ, 3.4, CH + 3.5, false, x); for (const x of [CW, CE]) tower(x, -712, 3.4, CH + 3.5, true, x);
-  pave(0, CZ - 2, 0, -706, 6); pave(-44, -700, 44, -700, 4);
-  build('keep', { x: 0, z: -716, rot: 0, w: 11, d: 9, h: 3.4, upper: 3.0, roof: C.slate, rise: 1.4, wall: '#8f8a80', door: 0, wins: [[-3.6], [3.6], [-3.2, 'u'], [0, 'u'], [3.2, 'u']], chimney: 0, shutter: '#44474c', path: 0.3 }, 0, 'hall', 'bedroom', true);
-  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = sx * 7.6, z = -716 + sz * 6.6; put(root, lathe([[2.1, -1], [1.9, 1], [1.8, 12.6], [2.1, 13.2], [2.1, 13.9], [0.01, 13.9]], 14), S1, x, 0, z); for (let k = 0; k < 7; k++) put(root, box(0.9, 1.0, 0.5), S3, x + Math.sin(k / 7 * TAU) * 1.9, 14.4, z + Math.cos(k / 7 * TAU) * 1.9, 0, k / 7 * TAU); if (sx * sz > 0) put(root, lathe([[2.5, 0], [1.9, 0.7], [0.8, 2.6], [0.03, 4.4]], 14), SLATE, x, 14.9, z); circle(x, z, 2.2); } // a turret at each corner of the keep, standing clear of its walls
-  { const g = grp(root, -7.6, 0, -722.6); put(g, cyl(0.07, 0.1, 7, 6), IRON, 0, 22.6, 0); put(g, new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(4.6, -0.2), new THREE.Vector2(3.8, -1.0), new THREE.Vector2(4.6, -1.8), new THREE.Vector2(0, -2.0)])), new THREE.MeshLambertMaterial({ color: '#8c3b2c', side: THREE.DoubleSide }), 0.09, 25.8, 0, 0, -0.5); }
-  B('smith', 'armoury', -36, -708, 0, { wall: '#8f8a80', roof: C.slate }); B('hall', 'guardhouse', 36, -708, 0, { wall: '#8f8a80', roof: C.slate }); B('barn', 'castleStable', -36, -732, 0, { wall: '#8c6a4a', roof: C.slate }); B('store', 'castleStore', 36, -732, 0, { wall: '#8f8a80', roof: C.slate });
-  for (const [x, z] of [[-9, -686], [9, -686], [-18, -702], [18, -702], [-9, -708], [9, -708]]) brazier(x, z); for (let z = N + 14; z < CZ - 8; z += 16) { torch(CW + 1.55, 3.4, z, Math.PI / 2); torch(CE - 1.55, 3.4, z, -Math.PI / 2); }
-  { const x = 20, z = -690; put(root, lathe([[1.1, 0], [1.1, 0.8], [0.85, 0.82], [0.85, 0.2], [0.01, 0.2]], 14), S2, x, 0, z); for (const s of [1, -1]) put(root, box(0.12, 1.6, 0.12), WOOD, x + s * 0.95, 1.6, z); put(root, box(2.2, 0.12, 0.12), WOOD, x, 2.4, z); put(root, new THREE.ConeGeometry(1.5, 0.8, 4), SLATE, x, 2.9, z, 0, Math.PI / 4); circle(x, z, 1.2); lowTop(0.82, 1); } // the castle's well
+  // ======== THE CITADEL: a block of rock faced with pale stone, walled along its edge, its great gate shut from inside
+  { const y = 22, CW = -62, CE = 62, CS = -700;
+    wall(CW, CS, -11.5, CS, y, 3.2, 1.6, 1, PALE); wall(11.5, CS, CE, CS, y, 3.2, 1.6, 1, PALE); wall(CE, N + 2, CE, CS, y, 3.2, 1.6, -1, PALE); wall(CW, -740, CW, CS, y, 3.2, 1.6, 1, PALE);
+    gatehouse(0, CS, y, 9, 9, PALE); portcullis('citadel', 0, CS, 6.2, -1, false); tower(CW, CS, 14, 4.6, 19, 2, 1, 2, PALE); tower(CE, CS, 14, 4.6, 19, 2, 2, 2, PALE); for (const x of [-36, 36]) tower(x, CS, 14, 3.2, 15, false, x, 2, PALE); tower(CE, -726, 14, 3.4, 16, true, 3, 2, PALE);
+    pave(0, CS - 2, 0, -719, 6); pave(-44, -708, 44, -708, 4);
+    build('keep', { x: 0, y, z: -728, rot: 0, w: 11, d: 9, h: 3.4, upper: 3.0, roof: C.slate, rise: 1.4, wall: '#c9c4b6', door: 0, wins: [[-3.6], [3.6], [-3.2, 'u'], [0, 'u'], [3.2, 'u']], chimney: 0, shutter: '#44474c', path: 0.3 }, 0, 'hall', 'bedroom', true);
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = sx * 7.6, z = -728 + sz * 6.6, tall = sx < 0 && sz < 0, h = tall ? 30 : 14; put(root, lathe([[2.1, -1], [1.9, 1], [1.8, h - 1.3], [2.1, h - 0.7], [2.1, h], [0.01, h]], 14), PALE, x, y, z); for (let k = 0; k < 7; k++) put(root, box(0.9, 1.0, 0.5), S3, x + Math.sin(k / 7 * TAU) * 1.9, y + h + 0.5, z + Math.cos(k / 7 * TAU) * 1.9, 0, k / 7 * TAU); if (sx * sz > 0) put(root, lathe([[2.5, 0], [1.9, 0.7], [0.8, tall ? 4.4 : 2.6], [0.03, tall ? 8 : 4.4]], 14), SLATE, x, y + h + 1, z); circle(x, z, 2.2); } // a turret at each corner of the keep; one of them is the tall tower that is seen from everywhere
+    { const g = grp(root, -7.6, y, -734.6); put(g, cyl(0.07, 0.1, 7, 6), IRON, 0, 42, 0); put(g, new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(5.6, -0.25), new THREE.Vector2(4.6, -1.2), new THREE.Vector2(5.6, -2.15), new THREE.Vector2(0, -2.4)])), new THREE.MeshLambertMaterial({ color: '#8c3b2c', side: THREE.DoubleSide }), 0.09, 45.2, 0, 0, -0.5); }
+    B('smith', 'armoury', -36, -716, 0, { wall: '#c9c4b6', roof: C.slate }); B('hall', 'guardhouse', 36, -716, 0, { wall: '#c9c4b6', roof: C.slate }); B('barn', 'castleStable', -34, -736, 0, { wall: '#8c6a4a', roof: C.slate }); B('store', 'castleStore', 36, -736, 0, { wall: '#c9c4b6', roof: C.slate });
+    for (const [x, z] of [[-9, -706], [9, -706], [-20, -712], [20, -712], [-9, -720], [9, -720], [-58, -744]]) brazier(x, z);
+    { const x = 20, z = -722, g = on(y); put(g, lathe([[1.1, 0], [1.1, 0.8], [0.85, 0.82], [0.85, 0.2], [0.01, 0.2]], 14), S2, x, 0, z); for (const s of [1, -1]) put(g, box(0.12, 1.6, 0.12), WOOD, x + s * 0.95, 1.6, z); put(g, box(2.2, 0.12, 0.12), WOOD, x, 2.4, z); put(g, new THREE.ConeGeometry(1.5, 0.8, 4), SLATE, x, 2.9, z, 0, Math.PI / 4); circle(x, z, 1.2); lowTop(0.82, 1); } }
 
   bake(root, scene);
-  // where the townsfolk of the city walk: along the avenue, the three cross streets and the two side streets
-  return { ways: [[[AV, S - 6], [AV, Z1], [AV, Z2], [AV, Z3 - 2]], [[W + 8, Z1], [XW, Z1], [-4, Z1], [XE, Z1], [E - 8, Z1]], [[W + 8, Z2], [XW, Z2], [4, Z2], [XE, Z2], [E - 8, Z2]], [[W + 8, Z3], [XW, Z3], [0, Z3 + 1], [XE, Z3], [E - 8, Z3]], [[XW, S - 8], [XW, Z1], [XW, Z2], [XW, Z3]], [[XE, S - 8], [XE, Z1], [XE, Z2], [XE, Z3]], [[-30, -550], [-30, -580], [30, -580], [30, -550]]] };
+  return Object.assign(out, { gates, hub: [0, -536],
+    ways: [[[0, S - 6], [0, -520], [0, -556]], [[-104, -530], [-6, -530], [42, -530]], [[-100, -552], [40, -552]], [[78, -500], [78, -552]], [[-56, -608], [-7, -608], [56, -608]], [[-62, -640], [-62, -578]], [[62, -640], [62, -578]], [[0, -580], [0, -626]], [[-112, -670], [0, -670], [104, -670]], [[-40, -708], [40, -708]]] });
 }

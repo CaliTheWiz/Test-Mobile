@@ -116,11 +116,14 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Puddles** (`src/wind.js`, placed in `src/town.js` and `src/wilds.js`): pools on the streets and on level stretches of the road, there only while the ground is wet.
 - **Night** (`updateHomes` in `src/game.js`): from about half past eight in the evening to half past five in the morning the greeter, farmer, smith, fisher and miner stand just inside the door of a house of their own and can still be talked to there; the other townsfolk stay in once they are home. Nobody is moved while you are within 24 paces.
 
-## The city (build 63)
+## The city (build 64)
 
-- **Where**: through the gate at the top of the pass (now open), down a walled causeway, over a drawbridge and in at the south gatehouse. The land comes down from the pass to a level bowl (`landY`, `CITY` in `src/land.js`), so the city stands on flat ground at height 0 like the village.
-- **How it is built** (`src/city.js`, called from `buildTown`): by the village's own builder, so every building is real walls round real rooms with open doors, upper floors and cellars. 127 buildings; 166 with the village.
-- **Wards**: gate ward (stables, an inn, the slums against the wall), the market square (stalls round a fountain, shops, guild halls, the great inn), the west side (houses), the east side (smithies, bakehouses, warehouses, a mill), the church with its crypt and graveyard, the barracks and drill yard, and the castle behind its own wall, moat and drawbridge (keep, armoury, guardhouse, stable, store).
-- **Walls**: outer wall with corner and side towers, the south gatehouse, two shut gates east and west; torches, braziers and street lamps that glow at night.
-- **People**: sixteen townsfolk walk the streets (`updateCityFolk` in `src/game.js`). Nobody talks, sells or gives quests yet.
-- **Cost**: the whole city is hidden until you reach the pass gate (`town.city.all.visible`). From the top of the causeway looking down on all of it, about 5,900 draw calls were measured; in the streets, 100 to 1,000.
+Rebuilt from a level design (`docs/CITY.md`): one hub, a hill of terraces, a sunk quarter, loops and one-way gates.
+
+- **Where**: through the open gate at the top of the pass, down a walled causeway, over a drawbridge, in at the south gate.
+- **Levels** (`TERRACES`, `RAMPS` in `src/land.js`): canal quarter (-5), lower town (0), market (7), temple ward and upper wards (14), citadel (22). Stairs and a cart road join them; the old vault is a roofed cut from the canal quarter up to the graveyard.
+- **Ground** (`src/city.js`): paving squares at their own heights, with a wall face wherever two differ; a step over half a pace stops you. The country's own ground is sunk under the city.
+- **Gates**: four portcullises (great stair, side stair, middle stair, citadel) that are down on arrival and open only from the uphill side, for good (`openGate` in `src/game.js`, saved as `gate_<id>`).
+- **Buildings**: 114, all open, put up by the village's builder at their terrace's height (`y0`). Past 70 paces each is drawn as a one-piece copy.
+- **People**: twenty townsfolk walk the streets. Nobody talks, sells or gives quests yet.
+- **Hidden until the pass gate** (`town.city.all.visible`).

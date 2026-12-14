@@ -214,3 +214,23 @@ Not done in this batch, and next in line:
 - The east and west gates lead nowhere and are shut.
 
 For the owner: what the wards are called, which guilds there are, who holds the castle, what the crypt is for.
+
+## Batch 64 (asked 2026-12-14): the city, redone as a level
+
+The owner: the first city could be a lot better. Brief: Bloodborne and Elden Ring level design, in a Dungeons and Dragons or
+Lord of the Rings fantasy dress. The design is in `docs/CITY.md`.
+
+| Question | Decision |
+|---|---|
+| Height | Five levels on a hill, joined by stairs and a cart road. Buildings can now stand at any height. |
+| Hub and loops | The hearth-fountain inside the south gate. Four gates that open only from the far side turn the long way round into a straight climb. |
+| Hidden way | The old vault: from behind stacked goods in the canal quarter, under the market, up into the graveyard. |
+| Landmarks | The citadel's tall tower, the market's statue, the temple's spire. |
+| Look | Pale stone for the citadel, statues, banners, braziers. Houses are still the village's shapes in stone. |
+
+Not done, and what would lift it most:
+- Buildings of the city's own (tall narrow houses, arcades, a real temple, towers you climb), in place of village shapes.
+- Bridges and walkways that cross over streets. The ground is one layer, so nothing yet passes over anything else.
+- Lifts and ladders. Every way up is a stair or a ramp.
+- A cue for gates that can be worked, and a second hidden way.
+- The side areas off the road.
