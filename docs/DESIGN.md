@@ -164,3 +164,18 @@ Chosen by the owner from a list: clean up loose ends; make the bakery and the sm
 | Streams | Read as too deep to wade: dark channel, cut banks, reeds. Still crossed only by the bridge. |
 | Things arriving in view | Areas load three chunks away. More is loaded at once; watch the frame rate. |
 | See-through buildings | Roof and upper floor vanish; the ground floor stays as a faint outline. |
+
+## Batch 61 (asked 2026-12-13): corrects batches 59 and 60
+
+The owner's correction: "plain" was the wrong word. The buildings should look like what they are meant to be, but with no shop to
+buy from; the shopkeeper turns you away. And: you save your coin and the special item from the quest for the next areas.
+
+| Item | Decision |
+|---|---|
+| Store, stalls, bakery, smithy | Put back as they looked (sign, awning, counter, stock, tools). |
+| Buying | Still none in the first village. The shopkeeper is back and turns you away. |
+| Coin | The tutorial keeps paying it. It is saved for the next areas, where there will be something to spend it on. |
+| The quest's special item | Kept in the bag; nothing in the first village uses it. What it is for is the owner's to decide. |
+| A bank | Still none. |
+
+The shopkeeper's two lines ("Nothing for sale." / "Not to you. Not today.") are placeholders for the owner to replace.

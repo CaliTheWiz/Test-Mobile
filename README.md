@@ -104,3 +104,8 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Streams** (`src/wilds.js`): a dark channel down the middle, banks of earth and reeds along both sides.
 - **Areas load from three chunks off** instead of one (`updateRegions`), so trees and rocks arrive in the haze, not in view. The forest is loaded while you are in the village.
 - **A building in the way** now loses its roof and upper floor entirely and keeps only a faint ground floor.
+
+## Trades that look like trades, but do not sell (build 61)
+
+- The store (sign, awning, shopkeeper), the two market stalls, the bakery and the smithy look like what they are again. Nothing can be bought in the first village: the shopkeeper turns you away. The buying card (`openStore`) is kept for the first place that trades.
+- Coin and the quest's special item are meant to be carried on to the next areas; nothing here takes them.

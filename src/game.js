@@ -839,7 +839,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const T = TALK[n.id], Q = G.quest, s = jobsAt(), met = G.save.met || (G.save.met = {}), have = (id, k) => bagCount(G.save.bag, id) >= k;
     P.ang = Math.atan2(n.x - P.x, n.z - P.z);
     const done = (id, k, then) => say(n, T.done, () => { take(id, k); then(); Q.advance('jobs'); ui.persist(); });
-    if (n.id === 'shopkeeper') return say(n, T.idle, openStore);
+    if (n.id === 'shopkeeper') return say(n, T.idle); // he turns you away: nothing is sold in the first village. openStore is kept for the first place that trades
     switch (n.id) {
       case 'greeter': { if (s === 6) return say(n, T.pay, () => Q.advance('jobs')); const first = !met.greeter; met.greeter = 1; return say(n, first ? T.first : s === 99 ? T.after : s >= 0 ? T.busy : T.again); }
       case 'farmer':
