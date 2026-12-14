@@ -17,7 +17,7 @@ const LEAF = hook + `
   { float ph = position.x * 0.9 + position.z * 0.7 + position.y * 0.5 + modelMatrix[3].x * 0.5 + modelMatrix[3].z * 0.4, amp = 0.025 + 0.085 * uWK;
     transformed.x += sin(uWT * 1.3 + ph) * amp; transformed.z += cos(uWT * 1.1 + ph * 1.3) * amp; transformed.y += sin(uWT * 1.7 + ph * 0.6) * amp * 0.35; }`;
 function hang(m, code, key) { m.onBeforeCompile = sh => { sh.uniforms.uWT = T; sh.uniforms.uWK = K; sh.vertexShader = head + sh.vertexShader.replace(hook, code); }; m.customProgramCacheKey = () => key; return m; }
-export const swayLeaf = m => hang(m, LEAF, 'wind-leaf');
+export const swayLeaf = m => { m.defines = { ...m.defines, SURF: 9 }; return hang(m, LEAF, 'wind-leaf'); }; // and a crown is dappled like leaves (surf.js)
 export const grassMat = c => hang(new THREE.MeshLambertMaterial({ color: c }), GRASS, 'wind-grass'); // its own material each time: the seasons recolour each field's grass by itself
 
 // ---- puddles: flat pools with ragged edges, there only while the ground is wet

@@ -11,7 +11,8 @@ export const TOWN_SPAWN = { x: -1.6, z: 149.5 };
 export const inTown = z => true; // the old test yard is retired: the whole world is day country now
 
 const mats = {};
-const mat = (c, e) => mats[c + (e || '')] ||= new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide });
+const STUFF = {}; // what each colour is made of (surf.js); filled in below, once the colours are named
+const mat = (c, e) => mats[c + (e || '')] ||= (() => { const m = new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', side: THREE.DoubleSide }); if (!e && STUFF[c]) m.defines = { SURF: STUFF[c] }; return m; })();
 const put = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
 const grp = (parent, x = 0, y = 0, z = 0, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -20,6 +21,9 @@ const lathe = (pts, seg = 12) => new THREE.LatheGeometry(pts.map(([r, y]) => new
 const lump = (geo, amp, f = 9) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 + amp * Math.sin(x * f + y * f * 0.7) * Math.cos(z * f * 1.3 + y); p.setXYZ(i, x * w, y * w, z * w); } geo.computeVertexNormals(); return geo; };
 
 const C = { plaster: '#d9cdb4', plaster2: '#cfc0a2', timber: '#4f3826', stone: '#8a857d', stone2: '#77726b', thatch: '#b79a55', tile: '#8a4a36', slate: '#5f6672', door: '#5c3d24', glass: '#33434f', wood: '#7a5a3a', wood2: '#65482e', dirt: '#8f7754', soil: '#5c4630', leaf: '#5f8f3e', wheat: '#d4b85a', hay: '#cdb267', red: '#8c3b2c', iron: '#44474c', cloth: '#b9483a', cream: '#ece4d2' };
+for (const [k, v] of Object.entries({ plaster: 2, plaster2: 2, cream: 2, stone: 1, stone2: 1, timber: 3, door: 3, wood: 3, wood2: 3, thatch: 5, hay: 5, tile: 4, slate: 4, red: 4, dirt: 6, soil: 6 })) STUFF[C[k]] = v;
+for (const c of ['#8f8a80', '#7d786f', '#a39d92', '#c9c4b6', '#8f897c', '#9a958b', '#b9ad98', '#c9c2b2']) STUFF[c] = 1; // the stone of the walls, the pass and the city
+for (const c of ['#5a4230', '#4e3a2a', '#5a3c24', '#4a3422', '#9a7650', '#9a7a48']) STUFF[c] = 3; STUFF['#525863'] = 4; for (const c of ['#a39d93', '#8a857d', '#9a958c', '#b9ad99']) STUFF[c] = 10; STUFF['#e8e0cc'] = STUFF['#ece6d8'] = STUFF['#f4eee0'] = 2;
 
 // ---- a house: stone footing, plastered walls in a timber frame, a pitched roof with a gable, door, shuttered windows, chimney.
 // The door is in the south wall (towards the camera). Returns the group; o.x/o.z is its centre.

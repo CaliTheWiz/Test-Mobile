@@ -127,3 +127,7 @@ Rebuilt from a level design (`docs/CITY.md`): one hub, a hill of terraces, a sun
 - **Buildings**: 114, all open, put up by the village's builder at their terrace's height (`y0`). Past 70 paces each is drawn as a one-piece copy.
 - **People**: twenty townsfolk walk the streets. Nobody talks, sells or gives quests yet.
 - **Hidden until the pass gate** (`town.city.all.visible`).
+
+## Surfaces (build 66)
+
+`src/surf.js` gives every Lambert material that sets `defines.SURF` the look of its stuff, in the shader, from world position. `town.js` sets it by colour (`STUFF`). A new colour is plain until it is added there. Copies of a material keep their marks.

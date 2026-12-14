@@ -234,3 +234,16 @@ Not done, and what would lift it most:
 - Lifts and ladders. Every way up is a stair or a ramp.
 - A cue for gates that can be worked, and a second hidden way.
 - The side areas off the road.
+
+## Batch 66 (asked 2026-12-14): what things are made of
+
+The owner: it all looks very plain. First of four steps (surfaces, shapes, layout, light).
+
+| Question | Decision |
+|---|---|
+| How | No pictures. Each surface's look is worked out where it is drawn, from its place in the world (`src/surf.js`). |
+| Which | Coursed stone, stained plaster, wood grain, roof tiles with lichen, thatch, trodden earth, mottled grass with flowers, cobbles, dappled leaves, natural rock with moss. |
+| Who gets what | By colour: `STUFF` in `src/town.js`. Leaves through `swayLeaf`; the ground and the city's paving mark themselves. |
+| Far off | Fades out between 45 and 120 paces, where it would only shimmer. |
+
+Still to do: shapes (buildings, trees, rocks), layout (streets, clutter, the country), light.

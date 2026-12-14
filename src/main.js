@@ -1,6 +1,7 @@
 // Boot, render loop, camera, menus (title, saves, settings, pause) and persistence.
 import * as THREE from 'three';
 import './atmos.js'; // the haze and the grade; must come before anything is drawn
+import './surf.js'; // what things are made of, as they are drawn
 import { sight, sightOff } from './sight.js'; // nothing between the camera and the hero; likewise
 import { createSky, DAY } from './sky.js';
 import { hillY } from './land.js';
