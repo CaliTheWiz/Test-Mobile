@@ -262,6 +262,7 @@ function frame() {
     // the camera never goes under the hills: where the land rises between it and the hero it is lifted clear, so the hero stays in sight
     if (world.retired) { let need = camPos.y; for (const t of [0.4, 0.6, 0.8, 1]) { const g = hillY(look.x + (camPos.x - look.x) * t, look.z + (camPos.z - look.z) * t) + 1.1; need = Math.max(need, look.y + (g - look.y) / t); } camPos.y = need; }
     camera.position.copy(camPos); camera.lookAt(look); sight(camera, f.x, 1.1 + game.baseY, f.z, game.baseY + 1.0);
+    window.__gl = renderer.info.render;
     if (window.__cam) { camera.position.set(...window.__cam.at); camera.lookAt(...window.__cam.look); } // for looking at far things when testing
   } else if (mode === 'inspect') {
     camera.position.set(2.6, insp.y + 0.45 * insp.d / 4.5, 13.4 + insp.d); camera.lookAt(2.6, insp.y, 13.4); cx = 2; cz = 12;

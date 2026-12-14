@@ -87,7 +87,7 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 
 - **Haze** (`src/atmos.js`): far things fade into the sky's colour, thicker with distance and thinner with height, so the far hills and the castle show as paler and paler shapes, and valleys look hazy from above. It glows warm towards a low sun. Mist, rain and snow close it in. It replaces three.js's fog in every material's shader, so it costs no extra pass. `src/sky.js` sets it each frame (`AIR`).
 - **Colour grade** (also `src/atmos.js`): after the filmic curve, light is warmed, shade cooled a touch, and colour lifted a little by day.
-- **The castle and its city** (`src/citadel.js`): behind the long wall with the shut gate. A lower town in rows, two terraces of houses round a rocky hill with a stair street up the middle, and the castle on the flat top: curtain wall and towers, gatehouse, a square keep, a great hall, a chapel and a round tower. Built in the same stone and slate as the wall and gate towers in front of it and the same plaster, timber and tile as the village. It is built once and is always there, as one fused backdrop with no collision; its windows are lit at night. (Reworked in build 58 from the spired castle on a crag that build 56 added.)
+- **The castle on the skyline** was a backdrop only. It was replaced in build 63 by the real city (below); `src/citadel.js` is gone.
 - **Camera**: drag down to tilt the camera much lower than before; at the bottom it looks over the hero's shoulder to the skyline. The default view is unchanged. The far edge of what is drawn is now 900 m.
 
 ## Nothing in the way of the camera (build 57)
@@ -115,3 +115,12 @@ All in `src/sky.js` (`createSky`), which owns the world's light, fog and backgro
 - **Wind** (`src/wind.js`): grass bends and tree crowns stir, harder in rain and storms. Done in the shaders of the grass and leaf materials, driven by the weather in `src/sky.js`.
 - **Puddles** (`src/wind.js`, placed in `src/town.js` and `src/wilds.js`): pools on the streets and on level stretches of the road, there only while the ground is wet.
 - **Night** (`updateHomes` in `src/game.js`): from about half past eight in the evening to half past five in the morning the greeter, farmer, smith, fisher and miner stand just inside the door of a house of their own and can still be talked to there; the other townsfolk stay in once they are home. Nobody is moved while you are within 24 paces.
+
+## The city (build 63)
+
+- **Where**: through the gate at the top of the pass (now open), down a walled causeway, over a drawbridge and in at the south gatehouse. The land comes down from the pass to a level bowl (`landY`, `CITY` in `src/land.js`), so the city stands on flat ground at height 0 like the village.
+- **How it is built** (`src/city.js`, called from `buildTown`): by the village's own builder, so every building is real walls round real rooms with open doors, upper floors and cellars. 127 buildings; 166 with the village.
+- **Wards**: gate ward (stables, an inn, the slums against the wall), the market square (stalls round a fountain, shops, guild halls, the great inn), the west side (houses), the east side (smithies, bakehouses, warehouses, a mill), the church with its crypt and graveyard, the barracks and drill yard, and the castle behind its own wall, moat and drawbridge (keep, armoury, guardhouse, stable, store).
+- **Walls**: outer wall with corner and side towers, the south gatehouse, two shut gates east and west; torches, braziers and street lamps that glow at night.
+- **People**: sixteen townsfolk walk the streets (`updateCityFolk` in `src/game.js`). Nobody talks, sells or gives quests yet.
+- **Cost**: the whole city is hidden until you reach the pass gate (`town.city.all.visible`). From the top of the causeway looking down on all of it, about 5,900 draw calls were measured; in the streets, 100 to 1,000.

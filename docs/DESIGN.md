@@ -190,3 +190,27 @@ The owner said to continue; this was the next item on the list offered earlier, 
 | Puddles | Appear as rain wets the ground and go as it dries. No effect on play. |
 | Night | Named villagers go to a house and stand inside the door; the tutorial can still be done at night by finding them there, or by sleeping at the inn till morning. Which house each one has is a placeholder (hall, farmhouse, smithy, two cottages). |
 | Mug and candle | Not done. Giving them a use means inventing a mechanic (drinking, carried light), which is the owner's call. |
+
+## Batch 63 (asked 2026-12-13): the city
+
+Asked for: the whole city and side areas, no quests, just the basics. A big bustling castle city: large market, residential
+areas, church, industries, main castle, slums, drawgates, large walls and towers, stone, cobblestone, torches, fire lanterns;
+a lively hub with guilds and stables, an army barracks, crypts. Everything open just like the first area.
+
+| Question | Decision |
+|---|---|
+| Where it stands | Beyond the gate at the top of the pass, in a level bowl below it. Level ground at the village's height is what lets the village's builder be used unchanged, which is what makes every building open. |
+| The castle that stood on the skyline | Removed. It was a picture of a city; this is the city. The price: nothing shows on the skyline from the village any more. |
+| The gate at the pass | Open, its portcullis drawn up. |
+| Size | 244 by 260 inside the walls, 127 buildings. |
+| Names of buildings and wards | Plain placeholders (shop, guild, works, hovel, barracks, keep). |
+| Trade, talk, quests | None, as asked. |
+
+Not done in this batch, and next in line:
+- The side areas off the road (forest, valley, mountain). Still stubs.
+- Signs for the trades and guilds, and furnishings of their own for guild halls, barracks, stables and the keep (they borrow the village's hall, inn, barn and bedroom interiors).
+- Night for the city's people (they walk at all hours), and anybody standing at a stall or a post.
+- Making it cheaper to draw. Each building is many separate pieces so that it can be seen through; far buildings should be one piece each.
+- The east and west gates lead nowhere and are shut.
+
+For the owner: what the wards are called, which guilds there are, who holds the castle, what the crypt is for.

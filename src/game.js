@@ -5,9 +5,8 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, roadX } from './land.js';
+import { landY, roadX, GATE } from './land.js';
 import { buildGround } from './ground.js';
-import { buildCitadel } from './citadel.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
@@ -576,7 +575,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const nodes = G.nodes = [], fires = [];
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
-  world.retire(); buildCitadel(scene); const land = buildGround(scene), town = buildTown(scene, world.cols);
+  world.retire(); const land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
   const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
@@ -782,8 +781,20 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const n of npcs) { if (!n.bed || !!n.abed === !!G.night) continue; const to = G.night ? n.bed : n.day; if (G.time > 1 && (Math.hypot(P.x - n.x, P.z - n.z) < 24 || Math.hypot(P.x - to[0], P.z - to[1]) < 24)) continue;
       if (G.night && n.dayB === undefined) n.dayB = n.B || null; n.abed = !!G.night; n.x = n.col.x = to[0]; n.z = n.col.z = to[1]; n.ang = n.home = to[2]; n.B = G.night ? n.bedB : n.dayB; n.ch.root.position.set(n.x, 0, n.z); n.ch.root.rotation.y = n.ang; if (!n.B) n.ch.root.visible = true; }
   }
+  // The people of the city: they walk its streets end to end and back, keeping to one side, and stop for you.
+  // They are only there (and only cost anything) while you are near the city.
+  const cityFolk = []; { const ways = town.city.ways; for (let i = 0; i < 16; i++) { const way = ways[i % ways.length];
+      const ch = buildHumanoid({ kind: 'human', app: { hair: 'short', top: 'shirt', legs: 'trousers', feet: 'boots', feetc: 0, build: ['slim', 'athletic', 'heavy', 'brawny'][(i + 1) % 4], skin: (i * 5) % 6, hairc: (i * 2 + 1) % 7, topc: (i * 7 + 3) % 12, legsc: (i * 3 + 1) % 7, face: i % 2 }, gear: {}, weapon: 'none' }); setWeapon(ch, 'none'); ch.root.scale.setScalar(0.9 + 0.04 * (i % 4)); ch.root.visible = false; scene.add(ch.root);
+      const col = { t: 'c', x: 1e5, z: 1e5, r: 0.34 }; world.cols.push(col); const k = (i * 7) % way.length; cityFolk.push({ ch, way, k, dir: i % 2 ? 1 : -1, x: way[k][0], z: way[k][1], ang: 0, side: (i % 2 ? 1 : -1) * (0.8 + 0.5 * (i % 3)), wait: i * 0.7, walk: i, col, speed: 1.25 + 0.1 * (i % 4) }); } }
+  function updateCityFolk(dt) {
+    const near = P.z < GATE + 40; town.city.all.visible = P.z < GATE + 30; // the city is not drawn at all until you are at the gate of the pass
+    for (const w of cityFolk) { if (!near) { if (w.ch.root.visible) { w.ch.root.visible = false; w.col.x = w.col.z = 1e5; } continue; } w.ch.root.visible = true; let moving = false;
+      if (w.wait > 0) w.wait -= dt; else { let n = w.k + w.dir; if (n < 0 || n >= w.way.length) { w.dir = -w.dir; n = w.k + w.dir; w.side = -w.side; } const a = w.way[w.k], b = w.way[n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w.side, nz = (b[0] - a[0]) / L * w.side, tx = b[0] + nx, tz = b[1] + nz, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
+        if (d < 0.3) { w.k = n; if (Math.random() < 0.3) w.wait = 2 + Math.random() * 6; } else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 6); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.8 && !P.lv; if (!blocked) { w.x += dx / d * w.speed * dt; w.z += dz / d * w.speed * dt; w.walk += dt * 6.5; moving = true; } } }
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, 0, w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
+  }
   function updateWalkers(dt) {
-    updateHomes();
+    updateHomes(); updateCityFolk(dt);
     for (const w of walkers) {
       let moving = false;
       if (w.path.length) { const [tx, tz] = w.path[0], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.12) w.path.shift(); else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 7); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.75 && !P.lv; if (!blocked) { w.x += dx / d * 1.5 * dt; w.z += dz / d * 1.5 * dt; w.walk += dt * 6.5; moving = true; } } // it stops for you if you stand in its way

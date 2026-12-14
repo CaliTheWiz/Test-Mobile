@@ -2,6 +2,7 @@
 // It stands well south of the old test yard, in the same world. Names are placeholders.
 import * as THREE from 'three';
 import { grassMat, puddles } from './wind.js';
+import { buildCity } from './city.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { treeModel, tableModel, shelfModel } from './stations.js';
 
@@ -192,6 +193,7 @@ function chestBox(g, x, z, ry = 0) { solid(x, z, 0.7, 0.45, ry, 0.5); const c = 
 function wallTable(g, x, z, ry, n = 2) { solid(x, z, 1.3, 0.8, ry, 0.8); const t = tableModel().g; t.position.set(x, 0, z); t.rotation.y = ry; g.add(t); const c = Math.cos(ry), s = Math.sin(ry); (n > 1 ? [-0.35, 0.35] : [0]).forEach(a => stool(g, x + a * c + 0.72 * s, z - a * s + 0.72 * c)); put(g, cyl(0.07, 0.06, 0.12, 8), mat(C.cream), x + 0.2 * c, 0.84, z - 0.2 * s); }
 // Every room keeps its furniture against the walls and leaves the middle, the doorway and the way to the stairs clear.
 const FURNISH = {
+  crypt(g, R, X, Z) { for (const x of [-0.4, 2.0]) for (const s of [1, -1]) { const tx = X(x), tz = Z(s * (R.hd - 0.8)); put(g, box(1.8, 0.5, 0.8), mat(C.stone2), tx, 0.25, tz); put(g, box(1.95, 0.12, 0.95), mat(C.stone), tx, 0.56, tz); put(g, lathe([[0.3, 0], [0.34, 0.1], [0.2, 0.2], [0.01, 0.22]], 8), mat(C.stone), tx, 0.62, tz); solid(tx, tz, 1.95, 0.95, 0, 0.62); } put(g, cyl(0.04, 0.06, 1.2, 6), mat(C.iron), X(R.hw - 0.5), 0.6, Z(0)); put(g, box(0.16, 0.22, 0.16), mat('#ffd98a', '#a8782a'), X(R.hw - 0.5), 1.3, Z(0)); }, // stone tombs along the walls, and one light
   bakery(g, R, X, Z) { hearth(g, X(-R.hw + 1.2), Z(-R.hd + 0.35)); counter(g, X(0.9), Z(-0.2), 2.0); shelves(g, X(R.hw - 0.22), Z(-0.8), -Math.PI / 2); for (let i = 0; i < 4; i++) put(g, new THREE.SphereGeometry(0.12, 8, 6), mat('#c9944e'), X(0.3 + i * 0.4), 1.08, Z(-0.2)).scale.set(1.3, 0.6, 0.9); sack(g, X(-R.hw + 0.4), Z(0.6)); sack(g, X(-R.hw + 0.4), Z(1.2), 0.85); barrel(g, X(R.hw - 0.4), Z(R.hd - 0.4), 0.9); },
   chapel(g, R, X, Z) { const t = tableModel().g; t.position.set(X(0), 0, Z(-R.hd + 0.5)); g.add(t); solid(X(0), Z(-R.hd + 0.5), 1.3, 0.8, 0, 0.8); for (const s of [-0.4, 0.4]) put(g, cyl(0.03, 0.04, 0.3, 6), mat(C.cream), X(s), 0.95, Z(-R.hd + 0.5)); for (let r = 0; r < 3; r++) for (const s of [-1, 1]) { put(g, box(1.5, 0.06, 0.3), mat(C.wood), X(s * 1.7), 0.42, Z(-0.6 + r * 0.9)); put(g, box(1.5, 0.4, 0.06), mat(C.wood2), X(s * 1.7), 0.62, Z(-0.44 + r * 0.9)); for (const q of [-0.65, 0.65]) put(g, box(0.06, 0.42, 0.3), mat(C.wood2), X(s * 1.7 + q), 0.21, Z(-0.6 + r * 0.9)); solid(X(s * 1.7), Z(-0.55 + r * 0.9), 1.5, 0.4, 0, 0.45); } rug(g, X(0), Z(0.5), 1.0, 3.4, '#5a5f7a'); },
   mill(g, R, X, Z) { put(g, lump(cyl(0.9, 0.95, 0.35, 16), 0.01, 5), mat(C.stone), X(0), 0.5, Z(-0.8)); put(g, lump(cyl(1.0, 1.05, 0.34, 16), 0.01, 5), mat(C.stone2), X(0), 0.17, Z(-0.8)); put(g, cyl(0.09, 0.09, 2.4, 8), mat(C.timber), X(0), 1.8, Z(-0.8)); solid(X(0), Z(-0.8), 1.9, 1.9, 0, 0.7); for (let i = 0; i < 4; i++) sack(g, X(-R.hw + 0.4), Z(-1.6 + i * 0.6), 0.9 + 0.1 * (i % 2)); crate(g, X(R.hw - 0.5), Z(-R.hd + 0.5), 0.7, 0.2); crate(g, X(R.hw - 0.5), Z(-R.hd + 1.25), 0.6, 0.5); barrel(g, X(R.hw - 0.4), Z(R.hd - 0.4)); },
@@ -290,7 +292,7 @@ export function buildTown(scene, cols) {
       B.floors[1] = own(g1);
     }
     if (cellar) {
-      const gc = floor(-1, id + 'Cellar', -DN, { stone: true, kind: 'cellar', wallH: DN }); flight(gc, xw + SW / 2, 0, zb, -Math.PI / 2, 3.0, DN, -1, true);
+      const gc = floor(-1, id + 'Cellar', -DN, { stone: true, kind: o.cellarKind || 'cellar', wallH: DN }); flight(gc, xw + SW / 2, 0, zb, -Math.PI / 2, 3.0, DN, -1, true);
       colL([0, -0.5, -1], { x0: xw + SW, x1: xw + SW + 0.3, z0: zb, z1: zt }); colL([0], { x0: xw, x1: xw + SW, z0: zb - 0.3, z1: zb }); colL([-1], { x0: xw, x1: xw + SW, z0: zt, z1: zt + 0.3 }); colL([-0.5], { x0: xw - 3, x1: xw, z0: zb - 1, z1: zt + 1 });
       ramp({ x0: xw, x1: xw + SW, z0: zb, z1: zt, ax: 'z', from: zt, to: zb, y0: 0, y1: -DN, a: 0, b: -1, mid: -0.5 });
       rail(g0, xw + SW + 0.06, zb, xw + SW + 0.06, zt); rail(g0, xw, zb - 0.04, xw + SW + 0.06, zb - 0.04);
@@ -370,6 +372,10 @@ export function buildTown(scene, cols) {
   const baked = bake(stage, scene); for (const o of [...stage.children]) if (o.isInstancedMesh) scene.add(o);
   const inn = rooms.inn, innUp = rooms.innUp, store = rooms.store;
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
+  // ---- the city beyond the pass is put up by the same builder, so its buildings work exactly as these do (city.js)
+  const cityFrom = scene.children.length, cityAll = new THREE.Group(); // everything the city puts in the world is gathered under one parent, so that it can all be put out of sight when you are far from it
+  const city = buildCity({ scene, cols, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees });
+  for (const o of scene.children.slice(cityFrom)) cityAll.add(o); scene.add(cityAll); city.all = cityAll;
   { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
     const clear = (x, z) => { if (BARE.some(b => x > b[0] - 0.5 && x < b[2] + 0.5 && z > b[1] - 0.5 && z < b[3] + 0.5)) return false; if (buildings.some(b => Math.abs(x - b.x) < b.hw + 1.1 && Math.abs(z - b.z) < b.hd + 1.1)) return false;
       for (const [x0, z0, x1, z1, w] of RD) { const dx = x1 - x0, dz = z1 - z0, u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - x0 - dx * u, z - z0 - dz * u) < w / 2 + 0.7) return false; }
@@ -379,7 +385,7 @@ export function buildTown(scene, cols) {
     // puddles along the streets, for after rain
     const pools = []; RD.forEach(([x0, z0, x1, z1, w], r) => { const len = Math.hypot(x1 - x0, z1 - z0); for (let d = 3, i = 0; d < len - 2; d += 4 + 5 * rnd(r * 31 + i, 41), i++) { if (rnd(r * 31 + i, 42) < 0.4) continue; const u = d / len, side = (rnd(r * 31 + i, 43) - 0.5) * w * 0.55, nx = -(z1 - z0) / len, nz = (x1 - x0) / len; pools.push([x0 + (x1 - x0) * u + nx * side, 0.05, z0 + (z1 - z0) * u + nz * side, 0.45 + 0.6 * rnd(r * 31 + i, 44)]); } }); scene.add(puddles(pools, 3)); }
   return {
-    baked, pens, buildings, FLOOR,
+    baked, pens, buildings, FLOOR, city,
     // where the working things, the townspeople and the animals go
     trees: trees.concat([[-43, 105, 'tree'], [-41, 109, 'tree'], [-43.5, 112.5, 'oak'], [-41.2, 116, 'oak']]),
     plants: [[-17, 143.2, 'cabbage'], [-15, 143.3, 'cabbage'], [-13, 143.1, 'cabbage'], [-11, 143.3, 'cabbage'], [-9, 143.2, 'cabbage'], [-38, 143, 'wheat'], [-35, 143.1, 'wheat'], [-32, 142.9, 'wheat'], [-29, 143.1, 'wheat'], [-26, 143, 'wheat'], [-30, 87, 'berries'], [20, 87.2, 'berries'], [-58.5, 141, 'berries'], [58.5, 141, 'berries'], [10, 87, 'herb'], [-12, 87.3, 'herb'], [-58.5, 100, 'herb']], rocks: [[36.5, 90], [40, 88.5], [43, 91.5]], pond: [38, 109.5], gap: [39.8, 97], furnace: [27.9, 111.9], anvil: [27.5, 114.3],
