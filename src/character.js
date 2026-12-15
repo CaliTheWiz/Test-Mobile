@@ -116,18 +116,18 @@ let headF = null; const headField = () => headF || (headF = compile({ head: { ma
 function bodyPrims(P) {
   // A lean figure, modelled on a sculptor's mannequin: square shoulders that slope up into the neck, a ribcage that narrows to
   // the waist and widens again at the hips, and limbs that taper to the joints with the muscle standing out between them.
-  const D = P.depth, L = P.limb, q = L / 0.05, T = P.torso, A = P.armLen, G = P.leg, H = P.head, sy = 0.62 * T - 0.12, list = [];
+  const D = P.depth, L = P.limb, q = L / 0.05, T = P.torso, A = P.armLen, G = P.leg, H = P.head, sy = 0.62 * T - 0.12, sc = sy - 0.3 * T, list = [];
   const add = (bone, part, a, b, ra, rb, s = [1, 1, 1], k = 0.04, side = 0, op = 'add') => list.push({ bone, part, a, b: b || a, ra, rb: rb == null ? ra : rb, s, k, side, op });
   add('hips', 'pelvis', [0, 0, 0], [0, 0.05, 0], P.hw * 0.9, P.ww, [1, 0.6, D * 0.92], 0.035);                                      // hips: a shallow block that ends high, so the legs part right under it
   for (const s of [1, -1]) add('hips', 'pelvis', [s * P.hw * 0.42, -0.052, -P.hw * 0.5], null, P.hw * 0.6 * (P.seat || 0.77), null, [1, 1.05, 0.86], 0.035); // seat
   add('hips', 'pelvis', [0, -0.012, P.hw * 0.3], null, P.hw * 0.62, null, [1.25, 0.85, 0.62], 0.05);   // the lower belly, so the front of the hips curves instead of lying flat
   if (P.groin) add('hips', 'pelvis', [0, -0.05, P.hw * 0.47], null, P.hw * 0.3 * P.groin, null, [1, 1.05, 0.78], 0.03); // a light fullness at the fork of the trousers
   add('spine', 'torso', [0, 0, 0], [0, 0.2 * T, 0], P.ww * 0.97, P.ww * 1.04, [1, 1, D * 1.08], 0.035);                           // waist
-  add('spine', 'torso', [0, 0.22 * T, 0], [0, 0.42 * T, 0], P.cw * 0.86, P.cw * 1.05, [1, 1, D], 0.045);                           // ribcage
-  add('spine', 'torso', [-P.sw * 0.82, sy, 0], [P.sw * 0.82, sy, 0], P.girdle, null, [1, 1, 1], 0.045);                           // across the shoulders
-  for (const s of [1, -1]) add('spine', 'torso', [s * 0.03, sy + 0.08, -0.022], [s * P.sw * 0.76, sy + 0.014, -0.012], P.girdle * 0.72, P.girdle * 0.8, [1, 1, 1], 0.05); // the slope from neck to shoulder
-  for (const s of [1, -1]) add('spine', 'torso', [s * P.cw * 0.5, sy - 0.07, -P.cw * D * 0.62], null, P.cw * 0.42, null, [1, 1.25, 0.5], 0.05); // shoulder blades
-  if (P.pec) add('spine', 'torso', [0, sy - 0.095, P.cw * D * 0.42], null, 0.456 * P.cw * P.pec, null, [1.62, 0.7, 0.5], 0.035); // chest
+  add('chest', 'torso', [0, -0.08 * T, 0], [0, 0.12 * T, 0], P.cw * 0.86, P.cw * 1.05, [1, 1, D], 0.045);                           // ribcage
+  add('chest', 'torso', [-P.sw * 0.82, sc, 0], [P.sw * 0.82, sc, 0], P.girdle, null, [1, 1, 1], 0.045);                           // across the shoulders
+  for (const s of [1, -1]) add('chest', 'torso', [s * 0.03, sc + 0.08, -0.022], [s * P.sw * 0.76, sc + 0.014, -0.012], P.girdle * 0.72, P.girdle * 0.8, [1, 1, 1], 0.05); // the slope from neck to shoulder
+  for (const s of [1, -1]) add('chest', 'torso', [s * P.cw * 0.5, sc - 0.07, -P.cw * D * 0.62], null, P.cw * 0.42, null, [1, 1.25, 0.5], 0.05); // shoulder blades
+  if (P.pec) add('chest', 'torso', [0, sc - 0.095, P.cw * D * 0.42], null, 0.456 * P.cw * P.pec, null, [1.62, 0.7, 0.5], 0.035); // chest
   if (P.belly) { add('spine', 'torso', [0, 0.14 * T, P.ww * D * 0.3], null, P.ww * P.belly, null, [1.02, 0.95, 0.92], 0.06); add('hips', 'pelvis', [0, 0.02, P.ww * D * 0.22], null, P.ww * P.belly * 0.9, null, [1.04, 0.8, 0.9], 0.06); } // gut, carried over the belt
   const ua = 0.04 * q * P.arm, el = 0.031 * q * P.arm, wr = 0.0215 * q * P.fore, th = 0.074 * q * P.thigh, kn = 0.045 * q, cf = 0.046 * q * P.calf, an = 0.03 * q;
   for (const s of [1, -1]) {
@@ -144,8 +144,8 @@ function bodyPrims(P) {
     add('shin' + n, 'shin', [0, 0, 0.006], null, kn, null, [1, 1.1, 1], 0.03, s);                                           // knee
     add('shin' + n, 'shin', [0, 0, 0], [0, -0.4 * G, 0], kn * 0.96, an, [1, 1, 1], 0.03, s);                                // shin, tapering to the ankle
     add('shin' + n, 'shin', [0, -0.13 * G, -0.014], null, cf, null, [0.95, 2.0, 1], 0.03, s);                               // calf
-    add('shin' + n, 'foot', [0, -0.42 * G - 0.022, -0.012], null, 0.036 * P.foot, null, [0.95, 0.8, 1.1], 0.02, s);         // heel
-    add('shin' + n, 'foot', [0, -0.42 * G - 0.022, 0], [0, -0.42 * G - 0.034, 0.165 * P.foot], 0.04 * P.foot, 0.03 * P.foot, [1, 0.8, 1], 0.025, s); // foot
+    add('foot' + n, 'foot', [0, -0.022, -0.012], null, 0.036 * P.foot, null, [0.95, 0.8, 1.1], 0.02, s);         // heel
+    add('foot' + n, 'foot', [0, -0.022, 0], [0, -0.034, 0.165 * P.foot], 0.04 * P.foot, 0.03 * P.foot, [1, 0.8, 1], 0.025, s); // foot
   }
   // ---- neck: a column set back under the skull. The lower piece melts into the shoulders; the upper piece is added after
   // the head with very little melting, so the flat underside of the jaw keeps its own edge above it.
@@ -156,7 +156,7 @@ function bodyPrims(P) {
   for (const s of [1, -1]) add('head', 'neck', [s * 0.082, 0.1, -0.05], [s * 0.022, -0.085 / H, 0.05], 0.014, 0.017, [1, 1, 1], 0.022); // the cord from behind each ear down to the collarbone
   return list;
 }
-const BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR'];
+const BONES = ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR', 'chest', 'footL', 'footR'];
 // Arms out and legs slightly apart while the surface is generated, so they do not fuse to the body.
 function bindPose(J, on) { J.armL.rotation.z = on ? 0.9 : 0; J.armR.rotation.z = on ? -0.9 : 0; J.legL.rotation.z = on ? 0.15 : 0; J.legR.rotation.z = on ? -0.15 : 0; }
 // Turn a list of rounded volumes into one distance function: added volumes melt together, carved ones are scooped out.
@@ -421,11 +421,13 @@ export function buildHumanoid(o) {
   const pelvisM = legGearM || M.cloth;
 
   // joints
-  J.hips = grp(rig, 0, hipY, 0); J.spine = grp(J.hips, 0, 0.06, 0); J.head = grp(J.spine, 0, 0.62 * P.torso, 0); J.head.scale.setScalar(P.head);
+  J.hips = grp(rig, 0, hipY, 0); J.spine = grp(J.hips, 0, 0.06, 0); J.chest = grp(J.spine, 0, 0.3 * P.torso, 0); J.head = grp(J.chest, 0, 0.32 * P.torso, 0); // the back bends in two places: at the waist, and under the ribs
+  J.head.scale.setScalar(P.head);
   for (const s of [1, -1]) {
     const n = s > 0 ? 'L' : 'R';
-    J['leg' + n] = grp(J.hips, s * P.legX, -hipDrop, 0); J['shin' + n] = grp(J['leg' + n], 0, -0.42 * P.leg, 0);
-    J['arm' + n] = grp(J.spine, s * P.sw, 0.62 * P.torso - 0.1, 0); J['fore' + n] = grp(J['arm' + n], 0, -0.28 * P.armLen, 0); J['hand' + n] = grp(J['fore' + n], 0, -0.28 * P.armLen, 0);
+    J['leg' + n] = grp(J.hips, s * P.legX, -hipDrop, 0); J['shin' + n] = grp(J['leg' + n], 0, -0.42 * P.leg, 0); J['foot' + n] = grp(J['shin' + n], 0, -0.42 * P.leg, 0);
+    J['sh' + n] = grp(J.chest, s * P.sw * 0.3, 0.32 * P.torso - 0.1, 0); J['arm' + n] = grp(J['sh' + n], s * P.sw * 0.7, 0, 0); // the arm hangs from a shoulder that can itself lift and roll
+    J['fore' + n] = grp(J['arm' + n], 0, -0.28 * P.armLen, 0); J['hand' + n] = grp(J['fore' + n], 0, -0.28 * P.armLen, 0);
   }
   // the body: one blended, skinned surface, generated once per build and reused
   bindPose(J, true); root.updateMatrixWorld(true);
@@ -560,9 +562,10 @@ export function buildHumanoid(o) {
     const rod = W.rod = grp(J.handR, 0, -0.07, 0); mesh(rod, cyl(0.006, 0.014, 1.9, 5), M.wood, 0, 0.12, 0.85).rotation.x = Math.PI / 2 - 0.13;
     mesh(rod, cyl(0.0025, 0.0025, 1.5, 3), M.trim, 0, -0.5, 1.8, false); mesh(rod, sph(0.022, 6, 4), M.trim, 0, -1.25, 1.8, false);
   }
+  { const cy = 0.3 * P.torso; for (const c of [...J.spine.children]) if (c !== J.chest && c.position.y > cy + 0.04) { c.position.y -= cy; J.chest.add(c); } } // what is worn on the upper body goes with the ribs
   const T = {};
-  for (const k of ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR', 'cape']) T[k] = new THREE.Vector3();
-  const ch = { root, J, T, W, M, mats, kind, lift: 0, weapon: 'sword', scale: 1, skin, hipY, liftK: P.leg, cloth };
+  for (const k of ['hips', 'spine', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'legR', 'shinR', 'cape', 'chest', 'footL', 'footR', 'shL', 'shR']) T[k] = new THREE.Vector3();
+  const ch = { root, J, T, W, M, mats, kind, lift: 0, weapon: 'sword', scale: 1, skin, hipY, liftK: P.leg, cloth, leg: P.leg, tall: P.tall || 1, V: {} };
   setWeapon(ch, o.weapon || 'sword');
   return ch;
 }
@@ -607,6 +610,9 @@ function flowCape(c, t, flow, dt) {
     p[k + 2] = r[k + 2] - f * 0.5 * w - 0.045 * w * Math.sin(t * 2.6 + u * 2 + v * 2.5) * (0.5 + f) + f * 0.055 * v * Math.sin(t * 11 - v * 8 + u * 2.2); } }
   c.geo.attributes.position.needsUpdate = true; c.geo.computeVertexNormals();
 }
+// how quickly each joint answers (against the move's own pace), and how firmly it is damped: 1 settles without passing, less runs past
+const SPRING = { _: [1, 1], hips: [1.25, 1], spine: [1.1, 0.9], chest: [0.92, 0.72], head: [0.75, 0.62], shL: [1, 0.8], shR: [1, 0.8], armL: [1, 0.7], armR: [1, 0.7], foreL: [0.86, 0.6], foreR: [0.86, 0.6], handL: [0.72, 0.55], handR: [0.72, 0.55],
+  legL: [1.6, 1], legR: [1.6, 1], shinL: [1.6, 1], shinR: [1.6, 1], footL: [1.6, 1], footR: [1.6, 1], cape: [1, 1] };
 export function animate(ch, st, dt) {
   const T = ch.T, J = ch.J; for (const n in T) T[n].set(0, 0, 0);
   const t = st.t, sp = st.speed || 0, ph = st.walk || 0, w = ch.weapon, act = st.act, p = st.p || 0;
@@ -634,6 +640,20 @@ export function animate(ch, st, dt) {
     T.spine.x += 0.22 * sp; T.spine.y += s * 0.26 * sp; T.hips.y += -s * 0.15 * sp; T.head.y += -s * 0.1 * sp; T.spine.z += c * 0.04 * sp; lift += (Math.abs(c) * 0.075 - 0.035) * sp;
     T.cape.x = 0.25 + 0.55 * sp + Math.sin(t * 7) * 0.06;
   } else T.cape.x = 0.08 + Math.sin(t * 1.7) * 0.03;
+  // Feet that grip. When the caller says how far the cycle turns for each pace travelled (st.kpm), each foot is put down
+  // ahead, stays where it landed while the body passes over it, then lifts and swings through; the thigh and knee are
+  // worked back from where the foot must be. The hips ride lower at a run and bob once for each step.
+  let toeL = 0, toeR = 0, planted = 0;
+  if (st.kpm && sp > 0.02 && !st.air) {
+    const G = ch.leg, l = 0.42 * G, q = Math.min(1, sp), f = 0.42 - 0.12 * q, S = Math.min(1.35 * G, 6.2832 * f / st.kpm / ch.tall), w = Math.min(1, sp * 4), c0 = (ph - Math.PI / 2) / 6.2832;
+    const dyh = 0.84 * G * (0.975 - 0.02 * q) - 0.035 * G * q * Math.cos(2 * (6.2832 * c0 - Math.PI * f)); planted = w;
+    for (const n of ['L', 'R']) { let c = c0 + (n === 'L' ? 0 : 0.5); c -= Math.floor(c); let z, y, pitch;
+      if (c < f) { const u = c / f; z = S * (0.5 - u); y = 0; pitch = u < 0.2 ? -0.32 * (1 - u / 0.2) : u > 0.55 ? 0.8 * (u - 0.55) / 0.45 : 0; } // strike on the heel, roll, push off the toe
+      else { const v = (c - f) / (1 - f), e = v * v * (3 - 2 * v); z = S * (-0.5 + e); y = (0.05 + 0.1 * q) * G * Math.sin(Math.PI * Math.pow(v, 0.72)); pitch = 0.6 * (1 - v) * (1 - v) - 0.3 * v * v * v; }
+      const dn = dyh - y, D = Math.min(Math.hypot(z, dn), 1.99 * l), al = Math.acos(D / (2 * l)), a = Math.atan2(z, dn) + al, leg = T['leg' + n], shin = T['shin' + n];
+      leg.x += (-a - leg.x) * w; shin.x += (2 * al - shin.x) * w; if (n === 'L') toeL = pitch * w; else toeR = pitch * w; }
+    lift += ((dyh - 0.84 * G) * ch.tall / G - lift) * w;
+  }
   if (ch.cloth) { T.cape.x = 0; flowCape(ch.cloth, t, Math.max(sp, st.air ? 0.75 : 0, st.act === 'dash' ? 1 : 0), dt || 0.016); } // a cloth cape is not swung from a hinge: it flows
   if (st.block && !act) {
     if (w === 'sword') { T.armL.set(-1.25, -0.5, 0.1); T.foreL.set(-0.75, 0, -0.5); T.armR.x = -0.2; }
@@ -772,8 +792,17 @@ export function animate(ch, st, dt) {
     case 'roar': { rate = 14; const u = k(p, 0, 0, 0.25, 1, 0.8, 1, 1, 0); T.spine.x = -0.4 * u; T.head.x = -0.5 * u; T.armL.set(-0.4, 0, 1.3 * u); T.armR.set(-0.4, 0, -1.3 * u); T.foreL.x = T.foreR.x = -0.6; lift = 0.05 * u; break; }
     case 'dead': { rate = 7; spinX = -Math.PI / 2 * ss(p * 1.6); lift = -0.78 * ss(p * 1.6); T.armL.z = 1.1; T.armR.z = -1.1; T.legL.x = -0.2; T.legR.x = 0.15; T.head.x = -0.3; break; }
   }
-  const kk = 1 - Math.exp(-dt * rate);
-  for (const n in T) { const r = J[n].rotation, g = T[n]; r.x += (g.x - r.x) * kk; r.y += (g.y - r.y) * kk; r.z += (g.z - r.z) * kk; }
+  // the feet stay level with the ground whatever the legs do (less so in the air, or folded right under)
+  for (const n of ['L', 'R']) { const lg = T['leg' + n], sh = T['shin' + n], fl = (st.air ? 0.3 : 0.9) * (1 - ss((sh.x - 1.0) / 0.5)) * (act === 'dead' ? 0 : 1); T['foot' + n].x = Math.max(-0.9, Math.min(0.9, -(lg.x + sh.x))) * Math.max(fl, planted) + (n === 'L' ? toeL : toeR); }
+  // the back bends in two places, so a turn or a bow is shared between the waist and the ribs
+  T.chest.x += T.spine.x * 0.5; T.chest.y += T.spine.y * 0.55; T.chest.z += T.spine.z * 0.5; T.spine.x *= 0.5; T.spine.y *= 0.45; T.spine.z *= 0.5;
+  // a shoulder goes with its arm: it lifts as the arm rises past level, and rolls forward or back with a reach
+  for (const [n, sd] of [['L', 1], ['R', -1]]) { const a = T['arm' + n], up = Math.max(0, Math.min(1.4, Math.abs(a.x) - 1.1)) + Math.max(0, sd * a.z - 0.5) * 0.6, h = T['sh' + n]; h.z += sd * 0.26 * up; h.y += -sd * 0.16 * Math.max(-1.2, Math.min(1.6, -a.x)); }
+  // Every joint is on a spring, and they are not alike. The hips and legs answer at once; the ribs, arms, hands and head
+  // come after and run a little past before they settle. So a move starts in the hips and arrives at the hand.
+  const h0 = Math.min(dt || 0.016, 0.05), wb = rate * 1.5, steps = Math.max(1, Math.min(8, Math.ceil(wb * 1.6 * h0 / 0.35))), h = h0 / steps;
+  for (const n in T) { const r = J[n].rotation, g = T[n], v = ch.V[n] || (ch.V[n] = new THREE.Vector3()), sp_ = SPRING[n] || SPRING._, w = wb * sp_[0], kq = w * w, kd = 2 * sp_[1] * w;
+    for (let i = 0; i < steps; i++) { v.x += (kq * (g.x - r.x) - kd * v.x) * h; v.y += (kq * (g.y - r.y) - kd * v.y) * h; v.z += (kq * (g.z - r.z) - kd * v.z) * h; r.x += v.x * h; r.y += v.y * h; r.z += v.z * h; } }
   ch.lift += (lift - ch.lift) * (1 - Math.exp(-dt * 25));
   J.spin.rotation.x = spinX; J.spin.rotation.y = spinY; J.spin.position.y = ch.hipY + ch.lift * ch.liftK;
 }

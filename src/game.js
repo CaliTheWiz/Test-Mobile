@@ -240,7 +240,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     // movement
     const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > (P.top || 0) + 0.01 ? 0.9 : 1);
     if (act) sp *= act.move || 0;
-    if (moving() && sp > 0) { const m = Math.min(1, Math.hypot(I.mx, I.my)); mvx = I.mx * sp; mvz = I.my * sp; if (!act || act.move >= 1) { const to = I.aim && !act ? Math.atan2(I.aim.x, I.aim.z) : G.lock && G.lock.alive && !act ? Math.atan2(G.lock.x - P.x, G.lock.z - P.z) : stickAng(); turn(P, to, dt * 16); } P.walk += dt * m * sp * 1.75; }
+    if (moving() && sp > 0) { const m = Math.min(1, Math.hypot(I.mx, I.my)); mvx = I.mx * sp; mvz = I.my * sp; if (!act || act.move >= 1) { const to = I.aim && !act ? Math.atan2(I.aim.x, I.aim.z) : G.lock && G.lock.alive && !act ? Math.atan2(G.lock.x - P.x, G.lock.z - P.z) : stickAng(); turn(P, to, dt * 16); } P.kpm = 1.75 + 1.5 * (1 - Math.min(1, m * sp / RUN)); P.walk += dt * m * sp * P.kpm; }
     else if (!act && I.aim) turn(P, Math.atan2(I.aim.x, I.aim.z), dt * 14); // while you aim, the hero turns to face it: that is the only aiming feedback
     else if (!act && G.lock && G.lock.alive) turn(P, Math.atan2(G.lock.x - P.x, G.lock.z - P.z), dt * 12);
     const k = 1 - Math.exp(-dt * 14); P.vx += (mvx - P.vx) * k; P.vz += (mvz - P.vz) * k;
@@ -291,7 +291,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     world.resolve(P, 0.4);
     const spd = Math.hypot(P.vx, P.vz) / RUN;
     const an = P.act ? P.act.name : null;
-    animate(P.ch, { t: G.time, speed: an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
+    animate(P.ch, { kpm: P.kpm || 1.75, t: G.time, speed: an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
     P.ch.root.position.set(P.x, P.y + G.baseY, P.z); P.ch.root.rotation.y = P.ang;
     P.blob.position.set(P.x, 0.06 + G.baseY + (P.top || 0), P.z); P.blob.scale.setScalar(0.55 / (1 + Math.max(0, P.y - (P.top || 0)) * 0.5));
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
@@ -448,7 +448,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (e.type === 'grunt') updateGrunt(e, dt); else { updateBoss(e, dt); bossLight.position.set(e.x, 3.2 + e.y, e.z + 2.4); bossLight.intensity = e.phase === 2 ? 26 : 16; }
       for (const o of G.enemies) if (o !== e && o.alive) { const ex = e.x - o.x, ez = e.z - o.z, d = Math.hypot(ex, ez), m = e.r + o.r + 0.2; if (d < m && d > 1e-3) { e.x += ex / d * (m - d) * 0.5; e.z += ez / d * (m - d) * 0.5; } }
       if (e.state !== 'leap') world.resolve(e, e.r);
-      st.speed = Math.min(1, e.spd / (e.type === 'brute' ? 4 : 3.3)); st.walk = e.walk;
+      st.speed = Math.min(1, e.spd / (e.type === 'brute' ? 4 : 3.3)); st.walk = e.walk; st.kpm = e.type === 'brute' ? 0.95 : 1.9;
       animate(e.ch, st, dt); e.ch.root.position.set(e.x, e.y, e.z); e.ch.root.rotation.y = e.ang;
       e.blob.position.set(e.x, 0.06, e.z); e.blob.scale.setScalar((e.type === 'brute' ? 1.6 : 0.55) / (1 + e.y * 0.3));
     }
@@ -795,14 +795,14 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const near = P.z < GATE + 40; town.city.all.visible = P.z < GATE + 30; // the city is not drawn at all until you are at the gate of the pass
     for (const w of cityFolk) { if (!near) { if (w.ch.root.visible) { w.ch.root.visible = false; w.col.x = w.col.z = 1e5; } continue; } w.ch.root.visible = true; let moving = false;
       if (w.wait > 0) w.wait -= dt; else { let n = w.k + w.dir; if (n < 0 || n >= w.way.length) { w.dir = -w.dir; n = w.k + w.dir; w.side = -w.side; } const a = w.way[w.k], b = w.way[n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w.side, nz = (b[0] - a[0]) / L * w.side, tx = b[0] + nx, tz = b[1] + nz, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
-        if (d < 0.3) { w.k = n; if (Math.random() < 0.3) w.wait = 2 + Math.random() * 6; } else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 6); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.8 && !P.lv; if (!blocked) { w.x += dx / d * w.speed * dt; w.z += dz / d * w.speed * dt; w.walk += dt * 6.5; moving = true; } } }
-      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, landY(w.x, w.z), w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
+        if (d < 0.3) { w.k = n; if (Math.random() < 0.3) w.wait = 2 + Math.random() * 6; } else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 6); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.8 && !P.lv; if (!blocked) { w.x += dx / d * w.speed * dt; w.z += dz / d * w.speed * dt; w.walk += dt * w.speed * 3.4; moving = true; } } }
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, landY(w.x, w.z), w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { kpm: 3.4, t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
   }
   function updateWalkers(dt) {
     updateHomes(); updateCityFolk(dt);
     for (const w of walkers) {
       let moving = false;
-      if (w.path.length) { const [tx, tz] = w.path[0], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.12) w.path.shift(); else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 7); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.75 && !P.lv; if (!blocked) { w.x += dx / d * 1.5 * dt; w.z += dz / d * 1.5 * dt; w.walk += dt * 6.5; moving = true; } } // it stops for you if you stand in its way
+      if (w.path.length) { const [tx, tz] = w.path[0], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.12) w.path.shift(); else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 7); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.75 && !P.lv; if (!blocked) { w.x += dx / d * 1.5 * dt; w.z += dz / d * 1.5 * dt; w.walk += dt * 1.5 * 3.4; moving = true; } } // it stops for you if you stand in its way
         if (!w.path.length) w.wait = w.home || G.night ? 0 : 3 + Math.random() * 6; }
       else if ((w.wait -= dt) <= 0) {
         if (w.home && G.night) w.wait = 4; // the door stays shut till morning
@@ -811,7 +811,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         else w.path = [w.lane, w.door];
       }
       if (!w.ch.root.visible) continue;
-      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, 0, w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt);
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, 0, w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { kpm: 3.4, t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt);
     }
   }
   const npcNear = () => { if (P.lv) return null; let b = null, bd = 2.3; for (const n of npcs) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };

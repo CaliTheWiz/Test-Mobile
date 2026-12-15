@@ -272,3 +272,18 @@ Third step, first part: the village only, and without moving a building (the tut
 | By houses | A chopping block with its axe and split logs, beside some. |
 
 None of it is solid. In `buildTown` in `src/town.js`, under "dressing". Not done: moving or turning buildings, bending the roads, the same for the city and the country, and light.
+
+## Batch 69 (asked 2026-12-14): how bodies move
+
+The owner: animation is the biggest part of how movement and combat feel. First three of seven steps.
+
+| What | How (`src/character.js`) |
+|---|---|
+| More joints | A second joint in the back (`chest`, under the ribs), a shoulder for each arm (`shL`, `shR`), and feet (`footL`, `footR`). The upper torso and the feet are bound to the new ones; what is worn on the upper body goes with the ribs. |
+| The back | Any turn or bow a move asks of the spine is shared between the waist and the ribs. |
+| Shoulders | Follow their arm: up as it rises past level, forward or back with a reach. |
+| Feet | Level with the ground by default. When the caller gives `st.kpm` (how far the cycle turns per pace), each foot lands ahead, stays where it landed while the body passes over, then swings through; thigh and knee are worked back from where the foot must be. Heel strike, roll, toe-off. |
+| Step length | The hero's steps shorten as he slows (`P.kpm` in `src/game.js`). Villagers and enemies now turn their cycle by distance, not time. |
+| Springs | Every joint is on its own spring (`SPRING`). Hips and legs answer at once; ribs, arms, hands and head come after and run a little past. |
+
+Still to do: attack chains, a locomotion set (start, stop, pivot, strafe), hit reactions by direction, and the same for enemies' wind-ups. Feet are planted only when moving straight ahead.
