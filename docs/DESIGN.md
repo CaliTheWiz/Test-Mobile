@@ -259,3 +259,16 @@ Second of the four steps. Every house, in the village and the city, from `house(
 | Firs | Seven skirts whose hems hang in points, long and short by turns. |
 
 Still to do: layout (streets, clutter, the country), light, and rocks.
+
+## Batch 68 (asked 2026-12-14): the village's ground
+
+Third step, first part: the village only, and without moving a building (the tutorial stands on where they are).
+
+| What | How |
+|---|---|
+| Roads | Worn ground spills past their edges in rounds of different sizes, biggest where ways meet. |
+| Cobbles | A ragged round under the well, and before the inn and the store. |
+| Growth | Low clumps of leaf (some in flower), drifts of flowers on stalks, small stones. Placed by chance that is the same every time; never on a road, in a field, or against a building. |
+| By houses | A chopping block with its axe and split logs, beside some. |
+
+None of it is solid. In `buildTown` in `src/town.js`, under "dressing". Not done: moving or turning buildings, bending the roads, the same for the city and the country, and light.
