@@ -111,7 +111,7 @@ function settingsHTML() {
   const ch = (k, label, opts) => `<div class="row"><span class="lab">${label}</span><div class="chips">${opts.map(([v, n]) => `<button class="chip ${String(S[k]) === String(v) ? 'on' : ''}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
   const tg = (k, label) => ch(k, label, [[true, 'On'], [false, 'Off']]);
   return `<h3>Sound</h3>${sl('master', 'Master', 0, 1, 0.05)}${sl('music', 'Music', 0, 1, 0.05)}${sl('sfx', 'Effects', 0, 1, 0.05)}
-  <h3>Controls</h3>${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
+  <h3>Controls</h3>${ch('ui', 'Interface size', [['tiny', 'Tiny'], ['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']])}${tg('vibrate', 'Vibration')}
   <h3>Camera and display</h3>${tg('shake', 'Screen shake')}
   <h3>Graphics</h3>${ch('quality', 'Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}${tg('fps', 'Show FPS')}
   ${document.documentElement.requestFullscreen ? `<div class="row"><span class="lab">Screen</span><div class="chips"><button class="chip" data-full="1">Toggle fullscreen</button></div></div>` : ''}
@@ -127,7 +127,7 @@ function bindSettings(root) {
     for (const b of t.parentElement.children) b.classList.toggle('on', b === t); applySettings();
   };
 }
-function applySettings() { saveSettings(S); applyVolume(); applyQuality(); $('#fps').style.display = S.fps ? 'block' : 'none'; }
+function applySettings() { document.documentElement.style.setProperty('--ui', window.__ui = { tiny: 0.66, small: 0.82, medium: 1, large: 1.2 }[S.ui] || 0.82); saveSettings(S); applyVolume(); applyQuality(); $('#fps').style.display = S.fps ? 'block' : 'none'; }
 
 // ---------- pause
 let ptab = 'settings'; // the pause screen is now only the settings; everything else is in the side panel
@@ -226,7 +226,12 @@ const TABS = [['bag', 'Inventory', '<path d="M6 9h12l1 11H5z"/><path d="M9 9V6a3
   ['spells', 'Spells', '<path d="M5 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5z"/><path d="M19 5h-4a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4z"/>'], ['menu', 'Menu', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>']];
 let tab = null, psig = '', pT = 0, qopen = null;
 $('#tabs').innerHTML = TABS.map(([id, n, d]) => `<button data-tab="${id}" aria-label="${n}">${svg(d)}</button>`).join('');
-$('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t || mode !== 'play') return; sfx('ui'); if (t.dataset.tab === 'menu') return pause(); openTab(tab === t.dataset.tab ? null : t.dataset.tab); });
+// A tap of our own making, from pointer events, so that it never depends on the browser turning a touch into a click:
+// the finger comes down and goes up on the same spot. fn is given the element first touched and where.
+function onTap(el, fn) { let d = null; el.addEventListener('pointerdown', e => { d = { t: e.target, x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  el.addEventListener('pointerup', e => { const p = d; d = null; if (p && p.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 12) fn({ target: p.t, clientX: e.clientX, clientY: e.clientY }); });
+  el.addEventListener('pointercancel', () => { d = null; }); }
+onTap($('#tabs'), e => { const t = e.target.closest('[data-tab]'); if (!t || mode !== 'play') return; sfx('ui'); if (t.dataset.tab === 'menu') return pause(); openTab(tab === t.dataset.tab ? null : t.dataset.tab); });
 function openTab(id) { tab = id; qopen = null; $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); show('panel', !!tab); psig = ''; if (tab) renderPanel(); }
 const bagActs = (s, i) => { const x = s.bag[i], it = x && ITEMS[x.id]; if (!it) return []; const B = game.bag, a = [];
   if (it.eat) a.push(['Eat', () => { B.eat(i); }]); if (it.wield) a.push([s.weapon === it.wield ? 'Put away' : 'Wield', () => { B.wield(i); }]); if (it.slot) a.push(['Wear', () => { B.equip(i); }]);
@@ -253,7 +258,7 @@ function renderPanel() {
   c.addEventListener('pointerdown', e => { const t = e.target.closest('[data-bag],[data-worn]'); held = false; clearTimeout(lp); if (!t) return; const x = e.clientX, y = e.clientY; lp = setTimeout(() => { held = menuFor(t, x, y); }, 430); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(ev, () => clearTimeout(lp)); c.addEventListener('pointermove', e => { if (Math.abs(e.movementY) > 6) clearTimeout(lp); });
   c.addEventListener('contextmenu', e => { e.preventDefault(); const t = e.target.closest('[data-bag],[data-worn]'); if (t) held = menuFor(t, e.clientX, e.clientY); });
-  c.addEventListener('click', e => { if (held) { held = false; return; } const t = e.target.closest('button'), s = game.save; if (!t || mode !== 'play') return;
+  onTap(c, e => { if (held) { held = false; return; } const t = e.target.closest('button'), s = game.save; if (!t || mode !== 'play') return;
     if (t.dataset.bag != null) { const a = bagActs(s, +t.dataset.bag); if (a.length) a[0][1](); }
     else if (t.dataset.worn) { if (s.gear[t.dataset.worn]) game.bag.unequip(t.dataset.worn); }
     else if (t.dataset.sk) { const k = t.dataset.sk, lv = game.levels()[k], x = s.xp[k]; ui.toast(`${SKILL_INFO[k].name} ${lv}: ${Math.floor(x).toLocaleString()} xp${lv >= 99 ? '' : `, ${Math.ceil(xpFor(lv + 1) - x).toLocaleString()} to level ${lv + 1}`}`); return; }

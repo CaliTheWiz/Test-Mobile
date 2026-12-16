@@ -278,7 +278,7 @@ export const KIT = {
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.45, sfx: 0.85, quality: 'auto', fps: false,
-  joystick: 'float', lefty: false, vibrate: true,
+  joystick: 'float', lefty: false, vibrate: true, ui: 'small',
   shake: true, backstep: 'neutral'
 };
 

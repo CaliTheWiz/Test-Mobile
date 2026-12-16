@@ -242,6 +242,12 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #pcontent .pl{padding:6px 5px;font-size:11.5px}#pcontent p{font-size:11px}#pcontent .prow{padding:2px 3px}
 #tapmenu{min-width:104px;font:600 12px system-ui,sans-serif;padding-bottom:2px}#tapmenu .tmh{padding:2px 6px;font-size:11px}#tapmenu .tmr{padding:6px 8px}
 @media (max-height:372px){#tabs button{height:25px}#pcontent .cell{height:26px}}
+
+/* build 73: the size of the whole interface is a setting (--ui) */
+#mini{zoom:var(--ui,1)!important}#orbs,#tabs,#panel{zoom:var(--ui,1)}#topr{zoom:var(--ui,1)!important}
+#panel{max-height:calc((100% - var(--st0) - var(--sb) - 12px) / var(--ui,1))}
+#tapmenu{transform:scale(var(--ui,1));transform-origin:0 0}
+#buildno{position:absolute;left:calc(var(--sl) + 4px);bottom:calc(var(--sb) + 2px);font:10px system-ui,sans-serif;color:#fff;opacity:.45;text-shadow:0 0 2px #000}
 </style>
 </head>
 <body>
@@ -279,6 +285,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div id="tabs" class="pe"></div>
   <div id="panel" class="pe"><header><b id="ptitle"></b><span id="pnote"></span></header><div id="pcontent"></div></div>
   <div id="fps"></div>
+  <div id="buildno">build 73</div>
   <div id="world"></div>
   <div id="bossbar"><div class="bn">Boss</div><div class="bb"><u></u><i></i></div></div>
   <div id="joyZone" class="pe"></div><div id="joy"><div id="knob"></div></div>

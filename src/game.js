@@ -488,9 +488,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     rows = rows.concat([['Cancel', null, null]]);
     menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : r[1].k === 'item' ? 'item' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
     menuEl.classList.add('on');
-    const w = menuEl.offsetWidth, h = menuEl.offsetHeight; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
+    const k = window.__ui || 1, w = menuEl.offsetWidth * k, h = menuEl.offsetHeight * k; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
     let armed = false; menuEl.onpointerdown = e => { e.stopPropagation(); armed = true; }; // only a touch that begins on the list chooses from it: the press that opened it does not
-    menuEl.onclick = e => { e.stopPropagation(); if (!armed) return; const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const f = rows[+el.dataset.i][2]; if (f) f(); }; // chosen on the lift of the finger, so that nothing under the list is tapped by the same touch
+    menuEl.onpointerup = e => { e.stopPropagation(); if (!armed) return; const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const f = rows[+el.dataset.i][2]; if (f) f(); }; // chosen on the lift of the finger, so that nothing under the list is tapped by the same touch
   }
   G.showMenu = showMenu;
   function openMenu(cx, cy, c, ground) {
