@@ -53,10 +53,36 @@ export function createInput(S) {
   // A direction on the screen (right, down) as a direction on the ground, given which way the camera faces.
   I.rot = (x, y) => { const c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [x * c + y * s, -x * s + y * c]; };
   I.turn = () => { [I.mx, I.my] = I.rot(I.sx, I.sy); };
-  let cid = null, cx0 = 0, cy0 = 0; const canvas = $('#c');
-  canvas.addEventListener('pointerdown', e => { if (!I.enabled || cid != null) return; ev(e); cid = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; try { canvas.setPointerCapture(cid); } catch (x) { } });
-  addEventListener('pointermove', e => { if (e.pointerId !== cid) return; ev(e); I.yaw -= (e.clientX - cx0) * 0.0065; I.elev = Math.max(0.14, Math.min(1.3, I.elev + (e.clientY - cy0) * 0.0045)); cx0 = e.clientX; cy0 = e.clientY; I.turn(); }, true);
-  const cend = e => { if (e.pointerId === cid) cid = null; }; addEventListener('pointerup', cend, true); addEventListener('pointercancel', cend, true);
+  // Point and click, as in the old-school game on phones: a tap on the world walks there or does the first thing that can be
+  // done to what was tapped; a long press (or a right click) opens the list of everything that can be done to it. A finger
+  // that drags turns the camera instead; two fingers pinch to zoom (the mouse wheel does the same).
+  // I.onTap(x, y, long) is set by the game.
+  let cid = null, cx0 = 0, cy0 = 0, sx0 = 0, sy0 = 0, dragged = false, lpT = null, pin = null; const canvas = $('#c'), pts = new Map();
+  I.zoom = 1; const zoomBy = f => { I.zoom = Math.max(0.55, Math.min(1.7, I.zoom * f)); };
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener('pointerdown', e => {
+    if (!I.enabled) return; ev(e); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (x) { }
+    if (pts.size === 2) { clearTimeout(lpT); lpT = null; cid = null; pin = spread(); return; } // a second finger: pinch, and the first press is no tap
+    if (pts.size > 2 || cid != null) return;
+    cid = e.pointerId; cx0 = sx0 = e.clientX; cy0 = sy0 = e.clientY; dragged = false;
+    if (e.button === 2) { cid = null; if (I.onTap) I.onTap(sx0, sy0, true); return; } // right click: the list at once
+    lpT = setTimeout(() => { lpT = null; if (cid === e.pointerId && !dragged) { cid = null; if (I.onTap) I.onTap(sx0, sy0, true); } }, 430);
+  });
+  addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
+    if (pin && pts.size === 2 && p) { ev(e); const s = spread(); if (s > 0 && pin > 0) zoomBy(pin / s); pin = s; return; }
+    if (e.pointerId !== cid) return; ev(e);
+    if (!dragged && Math.hypot(e.clientX - sx0, e.clientY - sy0) < 10) return; // a finger that wobbles is still a tap
+    if (!dragged) { dragged = true; clearTimeout(lpT); lpT = null; cx0 = e.clientX; cy0 = e.clientY; }
+    I.yaw -= (e.clientX - cx0) * 0.0065; I.elev = Math.max(0.14, Math.min(1.3, I.elev + (e.clientY - cy0) * 0.0045)); cx0 = e.clientX; cy0 = e.clientY; I.turn();
+  }, true);
+  const cend = (e, cancelled) => {
+    pts.delete(e.pointerId); if (pts.size < 2) pin = null;
+    if (e.pointerId !== cid) return; cid = null; const wasLp = lpT == null; clearTimeout(lpT); lpT = null;
+    if (!cancelled && !dragged && !wasLp && I.onTap) I.onTap(sx0, sy0, false);
+  };
+  addEventListener('pointerup', e => cend(e, false), true); addEventListener('pointercancel', e => cend(e, true), true);
+  canvas.addEventListener('wheel', e => { if (!I.enabled) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   // joystick
   zone.addEventListener('pointerdown', e => {
     ev(e); if (!I.enabled) return; if (jid != null) jdrop(); jid = e.pointerId; try { zone.setPointerCapture(jid); } catch (x) { } // a second press here means the first was lost: start again
@@ -68,7 +94,7 @@ export function createInput(S) {
   addEventListener('pointermove', e => { if (e.pointerId === jid) { ev(e); jmove(e); } }, true);
   addEventListener('pointerup', jend, true); addEventListener('pointercancel', jend, true);
   // Every held control, so a press whose release never arrives (a system gesture took the finger, the page lost focus) can be let go.
-  held.push(jdrop, () => { cid = null; });
+  held.push(jdrop, () => { cid = null; clearTimeout(lpT); lpT = null; pts.clear(); pin = null; });
   // buttons
   function bind(id, el) {
     // Abilities and the dodge can be aimed by dragging off the button. The dodge is one button: aimed (by dragging it, or by

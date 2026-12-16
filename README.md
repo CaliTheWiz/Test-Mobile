@@ -1,6 +1,6 @@
 # Test Mobile
 
-A soulslike action RPG prototype for phones: isometric camera, virtual joystick, MOBA-style ability buttons.
+An RPG prototype for phones, played point and click in the manner of old-school RuneScape on mobile.
 One area, one enemy type and one boss. All names and story text are placeholders.
 
 ## Play it on your phone
@@ -17,11 +17,23 @@ Saves live in the browser on that phone. Clearing site data deletes them.
 
 The game's source is in `src/`. After editing it, run `npm install` once, then `npm run build` to regenerate `index.html`. Also change `VERSION` at the top of `sw.js` so phones fetch the new build.
 
-## Controls
+## Controls (build 70: point and click)
 
-Left thumb moves. The gold button attacks. Drag an ability to aim it and release; tapped, it goes the way you face. Nothing aims for you except lock on. There are no attack markers: read the wind-up.
-Dodge is one button: hold the stick or drag the button to aim and it dashes that way; press it with no aim and it backsteps. Dash through the boss's shockwaves as they reach you.
-Keyboard: WASD, J attack, Shift dodge, Space jump, 1/2/3/4 abilities (4 is the ultimate), Q flask, Tab lock on, E interact, Esc pause.
+- **Tap the ground** to walk there. The hero finds his way round walls and fences, in at doors, and up or down stairs (tap the stairs, or tap anything on another floor). A yellow cross marks a walk, a red one an action.
+- **Tap a thing** to do the first thing it offers: Attack a beast, Talk-to a person, Take an item, Chop, Mine, Fish, Pick, Cook, Make, Open a gate or chest, Sleep in a bed.
+- **Press and hold** (or right click) for the full list: every action, Walk here, Examine, Cancel.
+- **Camera**: drag to turn and tilt, pinch (or the mouse wheel) to zoom.
+- **In a conversation**, a tap anywhere goes on to the next line.
+- Keys still move the hero on a computer (WASD) and take over from a tap.
+
+### Fights
+
+- Tap a foe once. The hero walks into reach (melee 1.25, bow and staff 7.5 from the foe's edge) and strikes on the game tick (0.6 s): sword and bow every 4 ticks, staff every 5 (`TICK`, `ATK_TICKS`, `REACH` in `src/game.js`).
+- Every blow rolls to hit (`calc`): a miss is a blue 0 splat, a hit a red splat with the damage. Armour gives the hero a chance to block (`hurtPlayer`).
+- Shots always fly to their mark. A swing strikes only the foe being fought.
+- Struck while idle, the hero turns on what hit him (auto retaliate). Nothing is chosen for you after a kill.
+- No stamina is spent fighting; spells still cost mana. The stamina bar is hidden.
+- Gone: the joystick, the attack, ability, dodge, jump and lock-on buttons, knockback and flinching. The flask button stays.
 
 ## Systems
 

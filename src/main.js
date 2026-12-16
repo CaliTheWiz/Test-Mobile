@@ -111,7 +111,7 @@ function settingsHTML() {
   const ch = (k, label, opts) => `<div class="row"><span class="lab">${label}</span><div class="chips">${opts.map(([v, n]) => `<button class="chip ${String(S[k]) === String(v) ? 'on' : ''}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
   const tg = (k, label) => ch(k, label, [[true, 'On'], [false, 'Off']]);
   return `<h3>Sound</h3>${sl('master', 'Master', 0, 1, 0.05)}${sl('music', 'Music', 0, 1, 0.05)}${sl('sfx', 'Effects', 0, 1, 0.05)}
-  <h3>Controls</h3>${ch('joystick', 'Joystick', [['float', 'Floating'], ['fixed', 'Fixed']])}${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
+  <h3>Controls</h3>${tg('lefty', 'Left-handed')}${tg('vibrate', 'Vibration')}
   <h3>Camera and display</h3>${tg('shake', 'Screen shake')}
   <h3>Graphics</h3>${ch('quality', 'Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}${tg('fps', 'Show FPS')}
   ${document.documentElement.requestFullscreen ? `<div class="row"><span class="lab">Screen</span><div class="chips"><button class="chip" data-full="1">Toggle fullscreen</button></div></div>` : ''}
@@ -248,7 +248,7 @@ const camPos = new THREE.Vector3(), look = new THREE.Vector3(), ss = (a, b, x) =
 const pst = { t: 0, speed: 0, walk: 0 };
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta()); t += dt;
+  const dt = Math.min(window.__dtMax || 0.05, clock.getDelta()); // __dtMax: the automated tests run faster on a slow machine t += dt;
   if (mode === 'play' || mode === 'dead') {
     while (input.take('pause')) pause();
     game.night = sky.hour < 5.5 || sky.hour > 20.5; game.update(dt); saveT += dt; if (saveT > 45) { saveT = 0; ui.persist(); }
@@ -257,7 +257,7 @@ function frame() {
   if (game.active) {
     const f = game.focus, z = 1.38 * (camera.aspect < 1 ? 1.12 : 1); // closer in when indoors cx = f.x; cz = f.z; // the camera distance is fixed
     shake = S.shake ? game.shake : 0; game.shake = Math.max(0, game.shake - dt * 2.4);
-    const el = input.elev, low = ss(0.58, 0.14, el), D = Math.hypot(11.3, 7.9) * z * (1 - 0.2 * low), sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
+    const el = input.elev, low = ss(0.58, 0.14, el), D = Math.hypot(11.3, 7.9) * z * (1 - 0.2 * low) * (input.zoom || 1), sy = Math.sin(input.yaw), cy = Math.cos(input.yaw), back = D * Math.cos(el); // the camera orbits the hero at a fixed distance
     camPos.set(f.x + back * sy + (Math.random() - .5) * shake * 0.5, game.baseY + D * Math.sin(el) + (Math.random() - .5) * shake * 0.4, f.z + back * cy + (Math.random() - .5) * shake * 0.5); look.set(f.x, 0.9 + game.baseY + 1.7 * low, f.z); // tilted low, it looks over the hero's head, so he stands in the lower part of the picture and the skyline is above him
     heroLight.position.set(f.x + 2.2 * sy, 3.4, f.z + 2.2 * cy); heroLight.intensity = world.day ? 0 : 9;
     // the camera never goes under the hills: where the land rises between it and the hero it is lifted clear, so the hero stays in sight

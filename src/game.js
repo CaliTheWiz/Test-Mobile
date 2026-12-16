@@ -53,6 +53,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (src === 'melee') { base = 20 * (1 + (L.melee - 1) * 0.03); crit = 0.06 + L.melee * 0.004; }
     else if (src === 'ranged') { base = 16 * (1 + (L.ranged - 1) * 0.03); crit = 0.06 + L.ranged * 0.003; }
     else { base = 19 * (1 + (L.magic - 1) * 0.032); crit = 0.05 + L.magic * 0.002; }
+    const lvl = src === 'melee' ? L.melee : src === 'ranged' ? L.ranged : L.magic; if (Math.random() > Math.min(0.97, 0.62 + lvl * 0.004)) return { d: 0, crit: false }; // a miss: the blue splat
     base *= mult * (1 + gs.dmg / 100) * (0.9 + Math.random() * 0.2); const c = Math.random() < crit; if (c) base *= 1.6;
     return { d: Math.max(1, Math.round(base)), crit: c };
   }
@@ -87,6 +88,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (!e.alive || e.state === 'dormant') return;
     if (src === 'melee' && !level(e)) return;
     if (e.state === 'stun') d = Math.round(d * 1.3);
+    splat(e.x, (e.beast ? surfY(e.x, e.z) : G.baseY) + e.h * 0.6, e.z, Math.max(0, Math.min(d, Math.ceil(e.hp))));
+    if (d <= 0) { e.aggro = true; sfx('block'); return; }
     e.hp -= d; e.flash = 0.1; e.aggro = true; tint(e, '#7a2a20');
     fx.burst(e.x, e.h * 0.55, e.z, e.type === 'brute' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
     sfx(crit ? 'crit' : src === 'ranged' ? 'arrowHit' : 'hit'); vibrate(crit ? 30 : 12); G.hitstop = Math.max(G.hitstop, crit ? 0.07 : 0.035); G.shake = Math.max(G.shake, crit ? 0.25 : 0.1);
@@ -99,7 +102,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
     if (e.type === 'fox' && !e.area) G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
-    if (G.lock === e) { G.lock = null; const n = nearest(11); if (n) G.lock = n; }
+    if (G.lock === e) G.lock = null; if (G.fight === e) G.fight = null; // no new target is chosen for you
     if (e.type === 'brute') {
       G.save.bossDown = true; G.save.flasks = Math.min(6, G.save.flasks + 1); P.flasks = G.save.flasks; G.inBoss = false; world.gateSolid = false; world.setFog(false); setTension(0); $('#bossbar').style.display = 'none';
       for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear(); G.hitstop = 0.5; G.shake = 1;
@@ -116,17 +119,16 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.dead) return false;
     if (src && src.alive && typeof src.x === 'number' && !level(src)) return false;
     if (P.iframe > 0) return false;
-    const toSrc = Math.atan2(sx - P.x, sz - P.z);
+    retaliate(src); P.iframe = 0.5; // one blow at a time, as a tick fight goes
+    if (Math.random() < Math.min(0.6, 0.22 + P.def * 0.6)) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; } // blocked by armour: the blue splat
     dmg = Math.max(1, Math.round(dmg * (1 - P.def)));
-    P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(60); G.shake = Math.max(G.shake, 0.45); fx.burst(P.x, 1.2, P.z, '#ff3030', 10, 4, 0.4);
-    P.kx += -Math.sin(toSrc) * (o.kb || 6); P.kz += -Math.cos(toSrc) * (o.kb || 6);
+    splat(P.x, G.baseY + P.y + 1.3, P.z, Math.min(dmg, Math.ceil(P.hp)));
+    P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(40); G.shake = Math.max(G.shake, 0.2); fx.burst(P.x, G.baseY + 1.2, P.z, '#ff3030', 6, 3, 0.4);
     if (P.hp <= 0) return die();
-    const armored = P.act && (P.act.name === 'leap' || P.act.name === 'whirl' || P.act.name === 'rush' || P.act.name === 'cleave');
-    if (!armored) startAct('hurt', 0.48);
-    return true;
+    return true; // no knockback and no flinch: a blow does not break the hero's stride or his swing
   }
   function die() {
-    P.hp = 0; P.dead = true; P.act = { name: 'dead', t: 0, dur: 99, f: {} }; G.lock = null; G.save.deaths++;
+    P.hp = 0; P.dead = true; G.goal = null; G.fight = null; P.act = { name: 'dead', t: 0, dur: 99, f: {} }; G.lock = null; G.save.deaths++;
     if (G.save.coin > 0) { G.save.drop = { x: P.x, z: P.z, n: G.save.coin }; G.save.coin = 0; }
     sfx('death'); setTension(0); G.hitstop = 0.3; I.reset(); ui.persist(); setTimeout(() => ui.died(), 1300);
     return true;
@@ -149,19 +151,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const stickAng = () => Math.atan2(I.mx, I.my), moving = () => Math.hypot(I.mx, I.my) > 0.1;
   function aimAt() { const t = G.lock && G.lock.alive ? G.lock : null; if (t) P.ang = Math.atan2(t.x - P.x, t.z - P.z); else if (moving()) P.ang = stickAng(); return t; } // no aim assist: attacks go where you face, unless you have locked on to something
   function melee(range, half, mult, poise, kind = 'slash', flip = 1) {
-    let n = 0; for (const e of G.enemies) if (e.alive && inCone(P.x, P.z, P.ang, range, half, e.x, e.z, e.r)) { const c = calc('melee', mult); damageEnemy(e, c.d, c.crit, 'melee', poise); n++; }
+    let n = 0; for (const e of G.enemies) if (e.alive && (!G.fight || e === G.fight) && inCone(P.x, P.z, P.ang, range, half, e.x, e.z, e.r)) { const c = calc('melee', mult); damageEnemy(e, c.d, c.crit, 'melee', poise); n++; }
     return n;
   }
   function shoot(kind, ang, mult, o = {}) {
     const pierce = !!o.pierce, sp = o.speed || (kind === 'bolt' ? 21 : 30);
     const m = new THREE.Mesh(kind === 'bolt' ? boltGeo : arrowGeo, pierce ? pierceMat : kind === 'bolt' ? boltMat : arrowMat); if (pierce) m.scale.set(3, 3, 2);
     const x = P.x + Math.sin(ang) * 0.8, z = P.z + Math.cos(ang) * 0.8; m.position.set(x, 1.25, z); m.rotation.y = ang; scene.add(m);
-    G.projs.push({ m, x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, life: (o.range || 16) / sp, kind, mult, pierce, src: kind === 'bolt' ? 'magic' : 'ranged', r: pierce ? 0.6 : 0.25, hit: new Set(), poise: o.poise || 8 });
+    G.projs.push({ m, x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, life: (o.range || 16) / sp, kind, mult, pierce, src: kind === 'bolt' ? 'magic' : 'ranged', r: pierce ? 0.6 : 0.25, hit: new Set(), poise: o.poise || 8, tgt: G.fight && G.fight.alive ? G.fight : null }); // in a tick fight, a shot always flies to its mark
   }
   function tryAttack() {
     if (P.weapon === 'none') return false;
     const w = P.weapon, k = KIT[w].atk;
-    if (!spend(k.st, k.mp)) return false;
+    if (!spend(0, k.mp)) return false; // no stamina in a tick fight; spells still cost mana
     const t = aimAt(k.range);
     if (w === 'sword') { const v = P.combo % 3; startAct('atk', (v === 2 ? 0.95 : 0.68) * SWING.sword, { v, hitAt: v === 2 ? 0.57 : 0.4, chain: v === 2 ? 0.84 : 0.58, lunge: t ? clamp(Math.hypot(t.x - P.x, t.z - P.z) - 1.6, 0, 1.8) : 1.1 }); P.combo++; P.comboT = 1.25 * SWING.sword; sfx(v === 2 ? 'heavy' : 'swing'); }
     else if (w === 'bow') startAct('shoot', 0.72 * SWING.bow, { move: 0.2, chain: 0.62, fireAt: 0.43 });
@@ -205,7 +207,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function tryFlask() { if (P.flasks <= 0) { sfx('nostam');  return false; } P.flasks--; startAct('flask', 1.5, { move: 0.22, heal: Math.round(P.hpMax * 0.45 + 20) }); sfx('flask'); return true; }
   function wield(w) { P.weapon = G.save.weapon = w; setWeapon(P.ch, w); P.combo = 0; P.cds = P.allCds[w]; refreshKit(); }
-  function refreshKit() { const k = KIT[P.weapon], bare = P.weapon === 'none'; if (!bare) I.icon('atk', k.atk.icon); k.a.forEach((a, i) => I.icon('a' + i, a.icon)); for (const id of ['atk', 'a0', 'a1', 'a2', 'a3', 'lock']) I.hide(id, bare); if (bare) G.lock = null; } // empty hands: no attack, ability or lock-on buttons
+  function refreshKit() { const k = KIT[P.weapon], bare = P.weapon === 'none'; if (!bare) I.icon('atk', k.atk.icon); k.a.forEach((a, i) => I.icon('a' + i, a.icon)); for (const id of ['atk', 'a0', 'a1', 'a2', 'a3', 'lock', 'dash', 'jump']) I.hide(id, true); if (bare) G.lock = null; } // tap to fight: no attack, ability, lock-on, dodge or jump buttons
   function toggleLock() { if (G.lock) { G.lock = null; sfx('uiBack'); return; } const t = nearest(18, 2.6, P.ang) || nearest(18); if (t) { G.lock = t; sfx('ui'); } }
   function rest() {
     startAct('rest', 99, {}); P.hp = P.hpMax; P.mp = P.mpMax; P.st = P.stMax; P.flasks = G.save.flasks; sfx('rest'); if (!inTown(P.z)) { G.save.home = 'yard'; fx.ring(LANTERN.x, LANTERN.z, 0.5, 5, 0.9, '#ffd27a'); fx.burst(LANTERN.x + 0.6, 2.3, LANTERN.z, '#ffd27a', 30, 3, 1.4, 1, 2); }
@@ -213,7 +215,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
 
   function updatePlayer(dt) {
-    const a = P.act; I.poll();
+    const a = P.act; I.poll(); steer(dt);
     for (let i = 0; i < 4; i++) for (const w of WEAPONS) if (P.allCds[w][i] > 0) P.allCds[w][i] -= dt;
     P.iframe -= dt; P.dashCd = (P.dashCd || 0) - dt; P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; P.hpLag -= dt;
     if (P.dead) { a.t += dt; animate(P.ch, { t: G.time, act: 'dead', p: Math.min(1, a.t / 1.2) }, dt); P.ch.root.position.set(P.x, G.baseY, P.z); return; }
@@ -311,6 +313,240 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (!world.retired && Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !G.inBoss) { if (!P.act) rest(); }
     else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) { G.save.bossDown = false; spawnBoss(); world.setFog(true); fx.burst(boss.x, 2, boss.z, '#ff7a2a', 50, 6, 1.2, 1, 2); sfx('fog'); }
   }
+  // ---------- point and click
+  // Everything is done by tapping the world, as in the old-school game on phones. A tap on open ground walks there; a tap on
+  // something does the first thing that can be done to it (attack a beast, talk to a person, chop a tree, take an item); a
+  // long press lists everything that can be done to it. The hero walks round walls and through doors to get there, then acts.
+  // Fights go by the game tick (0.6 s): standing in reach, the hero strikes once every so many ticks, by weapon.
+  const TICK = 0.6, ATK_TICKS = { sword: 4, bow: 4, magic: 5 }, REACH = { sword: 1.25, bow: 7.5, magic: 7.5 };
+  G.goal = null; G.fight = null;
+  const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
+  const foeName = e => e.elite || FOE_NAME[e.type] || e.type;
+  const NODE_NAME = { mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
+  const nodeName = n => n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
+  const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
+  const surfY = (x, z) => world.groundY ? world.groundY(x, z) : landY(x, z);
+  // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
+  // the hero has to be to do it.
+  function tappables() {
+    const out = [], lv0 = Math.round(P.lv) === 0;
+    for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && e.state !== 'dead') out.push({ k: 'foe', ref: e, x: e.x, z: e.z, y: e.beast ? surfY(e.x, e.z) : G.baseY, r: Math.max(0.5, e.r), h: e.h, name: foeName(e), acts: ['Attack'], lv: 0 });
+    if (lv0) for (const n of npcs) out.push({ k: 'npc', ref: n, x: n.x, z: n.z, y: surfY(n.x, n.z), r: 0.5, h: 1.8, name: (TALK[n.id] && TALK[n.id].who) || 'Villager', acts: ['Talk-to'], reach: 1.9, lv: 0 });
+    for (const l of G.loot) out.push({ k: 'loot', ref: l, x: l.x, z: l.z, y: l.m ? l.m.position.y - 0.4 : surfY(l.x, l.z), r: 0.45, h: 0.6, name: lootName(l), acts: ['Take'], reach: 1.3, lv: l.lv || 0 });
+    if (lv0) {
+      for (const n of nodes) {
+        let acts = [], name = nodeName(n), reach = n.reach - 0.2, h = 1.2;
+        if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
+        else if (n.kind === 'range') acts = ['Cook'];
+        else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
+        else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
+        else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
+        else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
+        else continue;
+        out.push({ k: 'node', ref: n, x: n.x, z: n.z, y: surfY(n.x, n.z), r: Math.max(0.5, n.r || 0.5), h, name, acts, reach: Math.max(0.9, reach), lv: 0 });
+      }
+      for (const f of fires) if ((f.lv || 0) === 0) out.push({ k: 'fire', ref: f, x: f.x, z: f.z, y: surfY(f.x, f.z), r: 0.5, h: 0.6, name: 'Fire', acts: ['Cook'], reach: 1.5, lv: 0 });
+      for (const g of town.city.gates) if (!g.open) out.push({ k: 'gate', ref: g, x: g.x, z: g.z, y: (g.y || 0), r: g.w / 2, h: 3, name: 'Gate', acts: ['Open'], lv: 0 });
+    }
+    out.push({ k: 'bed', x: town.bed[0], z: town.bed[1], y: null, r: 0.7, h: 0.7, name: 'Bed', acts: ['Sleep'], reach: 1.4, lv: 1 });
+    return out;
+  }
+  // The floor under a point: a building's floor at the hero's own storey when it is the one he is in, otherwise the land.
+  function floorAt(x, z) { const b = at(x, z); if (!b) return landY(x, z); const mine = at(P.x, P.z) === b; return lvY(b, mine ? Math.round(P.lv) : 0); }
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  // A tap on the screen: the nearest thing under the finger, or else the point of floor or land it falls on.
+  function pick(cx, cy) {
+    ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    let ground = null;
+    for (let t = 0.5, prev = 0; t < 320; prev = t, t += t < 60 ? 0.25 : 0.6) {
+      const x = o.x + d.x * t, z = o.z + d.z * t, y = o.y + d.y * t;
+      if (y <= floorAt(x, z)) { let a = prev, b = t; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (o.y + d.y * m <= floorAt(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } ground = { x: o.x + d.x * b, z: o.z + d.z * b, t: b }; break; }
+    }
+    let best = null, bt = 1e9;
+    for (const c of tappables()) {
+      if (c.k === 'bed') { const b = at(P.x, P.z); if (!b || Math.round(P.lv) !== 1 || at(c.x, c.z) !== b) continue; c.y = lvY(b, 1); }
+      const pad = 0.35;
+      for (const f of [0.15, 0.5, 0.85]) { const y = c.y + c.h * f; if (Math.abs(d.y) < 1e-4) continue; const t = (y - o.y) / d.y; if (t <= 0) continue; const hx = o.x + d.x * t - c.x, hz = o.z + d.z * t - c.z; if (Math.hypot(hx, hz) < c.r + pad && t < bt && (!ground || t < ground.t + 2)) { bt = t; best = c; } }
+      if (ground && c.k !== 'gate') { const g = Math.hypot(ground.x - c.x, ground.z - c.z); const s = ground.t + g * 4; if (g < c.r + 0.45 && s < bt) { bt = s; best = c; } } // a near miss on the ground still counts, for small things and fat fingers
+    }
+    return { thing: best, ground };
+  }
+
+  // ---- paths: the floor round the hero, cut into half-metre squares, open or blocked by walls, furniture and fences on his storey
+  const PG = { cs: 0.5 };
+  function pathGrid(ax, az, bx, bz, lv) {
+    const cs = PG.cs, pad = 14, R = 0.42;
+    let x0 = Math.min(ax, bx) - pad, x1 = Math.max(ax, bx) + pad, z0 = Math.min(az, bz) - pad, z1 = Math.max(az, bz) + pad;
+    const cap = 150; if (x1 - x0 > cap) { const m = (ax + bx) / 2; x0 = Math.max(x0, m - cap / 2); x1 = Math.min(x1, m + cap / 2); } if (z1 - z0 > cap) { const m = (az + bz) / 2; z0 = Math.max(z0, m - cap / 2); z1 = Math.min(z1, m + cap / 2); }
+    const w = Math.ceil((x1 - x0) / cs), h = Math.ceil((z1 - z0) / cs), b = new Uint8Array(w * h);
+    const mark = (cx0, cx1, cz0, cz1, test) => { const i0 = Math.max(0, Math.floor((cx0 - x0) / cs)), i1 = Math.min(w - 1, Math.floor((cx1 - x0) / cs)), j0 = Math.max(0, Math.floor((cz0 - z0) / cs)), j1 = Math.min(h - 1, Math.floor((cz1 - z0) / cs)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (!test || test(x0 + (i + 0.5) * cs, z0 + (j + 0.5) * cs)) b[j * w + i] = 1; } };
+    for (const c of world.cols) {
+      if ((c.lv || 0) !== lv) continue;
+      if (c.t === 'c') { const r = c.r + R; if (c.x + r < x0 || c.x - r > x1 || c.z + r < z0 || c.z - r > z1) continue; if (npcs.some(n => n.col === c)) continue; mark(c.x - r, c.x + r, c.z - r, c.z + r, (x, z) => Math.hypot(x - c.x, z - c.z) < r); } // people step aside; they are not walls
+      else { if (c.x1 + R < x0 || c.x0 - R > x1 || c.z1 + R < z0 || c.z0 - R > z1) continue; mark(c.x0 - R, c.x1 + R, c.z0 - R, c.z1 + R, (x, z) => { const nx = clamp(x, c.x0, c.x1), nz = clamp(z, c.z0, c.z1); return Math.hypot(x - nx, z - nz) < R; }); }
+    }
+    // flights of stairs are kept off every path: they are climbed on purpose, end to end, never cut across by chance
+    for (const B of town.buildings) if (B.ramps && B.x + B.hw > x0 && B.x - B.hw < x1 && B.z + B.hd > z0 && B.z - B.hd < z1) for (const r of B.ramps) if (r.a === lv || r.b === lv) mark(r.x0 - R, r.x1 + R, r.z0 - R, r.z1 + R);
+    return { x0, z0, w, h, b, cs };
+  }
+  const gcell = (g, x, z) => { const i = Math.floor((x - g.x0) / g.cs), j = Math.floor((z - g.z0) / g.cs); return i < 0 || j < 0 || i >= g.w || j >= g.h ? -1 : j * g.w + i; };
+  const gx = (g, c) => g.x0 + (c % g.w + 0.5) * g.cs, gz = (g, c) => g.z0 + (Math.floor(c / g.w) + 0.5) * g.cs;
+  function gopen(g, x, z, rad = 6) { const c = gcell(g, x, z); if (c >= 0 && !g.b[c]) return c; let best = -1, bd = 1e9; for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) { const k = gcell(g, x + di * g.cs, z + dj * g.cs); if (k < 0 || g.b[k]) continue; const d = Math.hypot(gx(g, k) - x, gz(g, k) - z); if (d < bd) { bd = d; best = k; } } return best; }
+  function gclear(g, x0, z0, x1, z1) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2)); for (let i = 1; i < n; i++) { const c = gcell(g, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (c < 0 || g.b[c]) return false; } return true; }
+  // A* over the squares, eight ways, never cutting a corner. If the goal can't be reached, the nearest square to it that can.
+  function findPath(ax, az, bx, bz, lv) {
+    const g = pathGrid(ax, az, bx, bz, lv), s = gopen(g, ax, az, 3), t = gopen(g, bx, bz, 8); if (s < 0 || t < 0) return [[bx, bz]];
+    const N = g.w * g.h, cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N), heap = [], tx = t % g.w, tz = Math.floor(t / g.w);
+    const H = c => { const dx = Math.abs(c % g.w - tx), dz = Math.abs(Math.floor(c / g.w) - tz); return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz); };
+    const push = (c, f) => { heap.push([f, c]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top[1]; };
+    cost[s] = 0; push(s, H(s)); let near = s, nh = H(s), n = 0;
+    while (heap.length && n++ < 60000) {
+      const c = pop(); if (shut[c]) continue; shut[c] = 1; if (c === t) { near = t; break; }
+      const hc = H(c); if (hc < nh) { nh = hc; near = c; }
+      const i = c % g.w, j = Math.floor(c / g.w);
+      for (const [di, dj] of NB) { const a = i + di, d = j + dj; if (a < 0 || d < 0 || a >= g.w || d >= g.h) continue; const k = d * g.w + a; if (g.b[k] || shut[k]) continue; if (di && dj && (g.b[j * g.w + a] || g.b[d * g.w + i])) continue; const nc = cost[c] + (di && dj ? Math.SQRT2 : 1); if (nc < cost[k]) { cost[k] = nc; from[k] = c; push(k, nc + H(k)); } }
+    }
+    const cells = []; for (let c = near; c >= 0; c = from[c]) cells.push(c); cells.reverse();
+    // pull the string: from each corner, on to the farthest square that can be reached in a straight line
+    const pts = []; let cx = ax, cz = az, k = 0;
+    while (k < cells.length - 1) { let f = k + 1; for (let m = cells.length - 1; m > k + 1; m--) if (gclear(g, cx, cz, gx(g, cells[m]), gz(g, cells[m]))) { f = m; break; } cx = gx(g, cells[f]); cz = gz(g, cells[f]); pts.push([cx, cz]); k = f; }
+    if (near === t && gclear(g, cx, cz, bx, bz) && !g.b[gcell(g, bx, bz)]) pts.push([bx, bz]);
+    return pts.length ? pts : [[bx, bz]];
+  }
+  // A goal on another storey: walk to the foot (or head) of the stairs, up (or down) them, and plan again from there.
+  function stairsToward(lvTo) {
+    const B = at(P.x, P.z) || (G.goal && at(G.goal.x, G.goal.z)); if (!B || !B.ramps) return null;
+    const lv = P.lv;
+    for (const r of B.ramps) {
+      const enter = t => { const v = r.from + (r.to - r.from) * t + (t ? 1 : -1) * Math.sign(r.to - r.from) * 0.45, c = r.ax === 'x' ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2; return r.ax === 'x' ? [v, c] : [c, v]; }; // just off one end of the flight
+      if (lv === r.mid) { const up = Math.abs(r.b - lvTo) < Math.abs(r.a - lvTo); const [x, z] = enter(up ? 1 : 0); return { pts: [[x, z]], ramp: true }; } // already on the stairs: carry on to the end nearer the goal
+      if (lv === r.a && Math.abs(r.b - lvTo) < Math.abs(r.a - lvTo)) return { foot: enter(0), top: enter(1) };
+      if (lv === r.b && Math.abs(r.a - lvTo) < Math.abs(r.b - lvTo)) return { foot: enter(1), top: enter(0) };
+    }
+    return null;
+  }
+  function plan() {
+    const g = G.goal; if (!g) return;
+    const lvTo = g.lv ?? Math.round(P.lv);
+    if (P.lv !== lvTo) { const s = stairsToward(lvTo); if (s) { if (s.ramp) { g.path = s.pts; g.stairs = true; } else { g.path = findPath(P.x, P.z, s.foot[0], s.foot[1], P.lv).concat([s.top]); g.stairs = true; } g.left = g.path.length; return; } }
+    g.stairs = false; g.path = findPath(P.x, P.z, g.x, g.z, Math.round(P.lv)); g.left = g.path.length;
+  }
+  // The yellow cross for a walk, the red one for anything else, where the finger came down.
+  function cross(x, y, red) { const el = document.createElement('div'); el.className = 'tapx' + (red ? ' red' : ''); el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 520); }
+  function walkTo(x, z) {
+    G.fight = null; G.lock = null; const B = at(x, z), mine = B && B === at(P.x, P.z); let lv = mine ? Math.round(P.lv) : 0;
+    // a tap on a flight of stairs means up them, or down them: to just off the far end
+    if (B && B.ramps) for (const r of B.ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { const cur = mine ? P.lv : 0, upTo = Math.abs(cur - r.a) < Math.abs(cur - r.b) ? r.b : r.a, t = upTo === r.b ? 1 : 0, v = r.from + (r.to - r.from) * t + (t ? 1 : -1) * Math.sign(r.to - r.from) * 0.45, c = r.ax === 'x' ? (r.z0 + r.z1) / 2 : (r.x0 + r.x1) / 2; [x, z] = r.ax === 'x' ? [v, c] : [c, v]; lv = upTo; break; }
+    G.goal = { x, z, lv, thing: null }; plan();
+  }
+  function goDo(c, act) {
+    if (act === 'Examine') { ui.toast(examine(c)); return; }
+    if (c.k === 'foe') { if (P.weapon === 'none') { sfx('nostam'); ui.toast('Wield a weapon first (Bag)'); return; } G.goal = null; G.fight = c.ref; G.fightPath = null; return; }
+    G.fight = null; G.lock = null;
+    let x = c.x, z = c.z; if (c.k === 'gate') z = P.z < c.z ? c.z - 1.1 : c.z + 1.1; // a gate is opened from the side the hero stands on
+    G.goal = { x, z, lv: c.lv, thing: c, act }; plan();
+  }
+  function examine(c) {
+    if (c.k === 'foe') return `${c.name}. Hitpoints ${c.ref.hpMax}.`;
+    if (c.k === 'node' && c.ref.tier) return `${c.name}. Woodcutting ${c.ref.tier.lv}.`;
+    if (c.k === 'node' && c.ref.out > 0) return `${c.name}. Nothing left for now.`;
+    if (c.k === 'loot') return `${c.name}${c.ref.n > 1 ? ' ×' + c.ref.n : ''}.`;
+    return c.name + '.';
+  }
+  // Doing the thing, once in reach. Jobs are put together the way the old prompt did, then go the same way.
+  function doThing(c, act) {
+    if (P.dead || P.act && P.act.name !== 'rest') return;
+    P.ang = Math.atan2(c.x - P.x, c.z - P.z);
+    if (c.k === 'npc') return talk(c.ref);
+    if (c.k === 'loot') return G.loot.includes(c.ref) ? takeLoot(c.ref) : null;
+    if (c.k === 'bed') { G.save.home = 'town'; return rest(); }
+    let job = null; const n = c.ref;
+    if (c.k === 'gate') { if (!n.open) openGate(n); return; }
+    if (c.k === 'fire') { if (!rawHeld()) { ui.toast('Nothing raw to cook'); return; } job = { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n }; }
+    else if (n.kind === 'range') job = { kind: 'cook', word: 'Cook', x: n.x, z: n.z, fire: n };
+    else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
+    else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
+    else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
+    else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
+    else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
+    if (!job) return;
+    if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+  }
+  function inReach(c) {
+    const d = Math.hypot(c.x - P.x, c.z - P.z);
+    if (c.k === 'gate') return Math.abs(P.x - c.x) < c.ref.w / 2 + 0.3 && Math.abs(P.z - c.z) < 1.7;
+    return d <= c.reach && Math.round(P.lv) === (c.lv || 0);
+  }
+  // the list a long press opens
+  const menuEl = document.createElement('div'); menuEl.id = 'tapmenu'; document.body.appendChild(menuEl);
+  const closeMenu = () => { menuEl.classList.remove('on'); };
+  function openMenu(cx, cy, c, ground) {
+    const rows = [];
+    if (c) for (const a of c.acts) rows.push([a, c]);
+    if (ground) rows.push(['Walk here', null]);
+    if (c) rows.push(['Examine', c]);
+    rows.push(['Cancel', null]);
+    menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
+    menuEl.classList.add('on');
+    const w = menuEl.offsetWidth, h = menuEl.offsetHeight; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
+    menuEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const [a, t] = rows[+el.dataset.i];
+      if (a === 'Cancel') return; if (a === 'Walk here') { cross(cx, cy, false); walkTo(ground.x, ground.z); return; } cross(cx, cy, true); goDo(t, a); };
+  }
+  addEventListener('pointerdown', e => { if (menuEl.classList.contains('on') && !menuEl.contains(e.target)) closeMenu(); }, true);
+  I.onTap = (cx, cy, long) => {
+    if (!G.active || P.dead) return;
+    if (G.say) { sayNext(); return; } // in a conversation, a tap anywhere goes on to the next line
+    closeMenu(); const { thing, ground } = pick(cx, cy);
+    if (long) { if (thing || ground) openMenu(cx, cy, thing, ground); return; }
+    if (thing && thing.acts.length) { cross(cx, cy, true); goDo(thing, thing.acts[0]); }
+    else if (ground) { cross(cx, cy, false); walkTo(ground.x, ground.z); }
+  };
+  // Each frame: walk the path by setting the stick, as a thumb would; act on arrival; fight by the tick.
+  function steer(dt) {
+    P.atkCd = (P.atkCd || 0) - dt;
+    if (P.dead) { G.goal = null; G.fight = null; return; }
+    if (Math.hypot(I.sx, I.sy) > 0.1) { G.goal = null; G.fight = null; return; } // keys still work on a computer, and take over
+    const e = G.fight;
+    if (e) {
+      if (!e.alive || e.state === 'dead') { G.fight = null; G.lock = null; return; }
+      const d = Math.hypot(e.x - P.x, e.z - P.z) - e.r, rch = REACH[P.weapon] || 1.25;
+      if (d > rch) { // close in, on a path refreshed as the foe moves
+        const fp = G.fightPath; if (!fp || G.time - fp.t > 0.5 || Math.hypot(fp.ex - e.x, fp.ez - e.z) > 1.5) G.fightPath = { t: G.time, ex: e.x, ez: e.z, path: findPath(P.x, P.z, e.x, e.z, Math.round(P.lv)) };
+        G.lock = null; follow(G.fightPath.path, 0.25); return;
+      }
+      G.fightPath = null; G.lock = e;
+      if (!P.act) turn(P, Math.atan2(e.x - P.x, e.z - P.z), dt * 14);
+      if (P.atkCd <= 0 && (!P.act || P.act.name === 'rest')) { if (P.act) P.act = null; P.ang = Math.atan2(e.x - P.x, e.z - P.z); if (tryAttack(true)) P.atkCd = TICK * (ATK_TICKS[P.weapon] || 4); else P.atkCd = TICK; }
+      return;
+    }
+    const g = G.goal; if (!g) return;
+    if (g.thing && inReach(g.thing)) { const c = g.thing, a = g.act; G.goal = null; I.mx = I.my = 0; doThing(c, a); return; }
+    if (!g.path || !g.path.length) {
+      if (g.stairs) { plan(); if (!g.path.length) G.goal = null; return; }
+      if (g.thing && !g.tried) { g.tried = true; plan(); return; } // came up short of it: try once more
+      if (g.thing) ui.toast("I can't reach that.");
+      G.goal = null; return;
+    }
+    // stuck against something: plan again, and give up after a few tries
+    g.st = g.st || { t: G.time, x: P.x, z: P.z, n: 0 };
+    if (G.time - g.st.t > 0.8) { const moved = Math.hypot(P.x - g.st.x, P.z - g.st.z); if (moved < 0.25) { if (++g.st.n > 3) { G.goal = null; return; } plan(); } g.st.t = G.time; g.st.x = P.x; g.st.z = P.z; }
+    follow(g.path, g.thing ? 0.3 : 0.12);
+  }
+  function follow(path, near) {
+    while (path.length) { const [x, z] = path[0]; if (Math.hypot(x - P.x, z - P.z) < (path.length > 1 ? 0.35 : near)) path.shift(); else break; }
+    if (!path.length) { I.mx = I.my = 0; return; }
+    const [x, z] = path[0], dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz), sl = path.length > 1 ? 1 : Math.min(1, 0.35 + d * 1.2);
+    I.mx = dx / d * sl; I.my = dz / d * sl;
+  }
+  // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
+  function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
+  G.dbg = { wield, pick, walkTo, goDo, tappables, findPath, project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  // Hit splats: red with the damage, blue for a miss.
+  const splats = [];
+  function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
+  function updateSplats(dt) { for (let i = splats.length - 1; i >= 0; i--) { const s = splats[i]; s.t += dt; if (s.t > 1.1) { s.el.remove(); splats.splice(i, 1); continue; } const [x, y, v] = fx.project(s.x, s.y, s.z); s.el.style.display = v ? 'flex' : 'none'; s.el.style.transform = `translate(${x + s.o}px,${y - s.t * 14}px)`; s.el.style.opacity = s.t > 0.8 ? (1.1 - s.t) / 0.3 : 1; } }
   function startBoss() { G.inBoss = true; world.gateSolid = true; world.setFog(true); boss.state = 'intro'; boss.t = 0; boss.aggro = true; sfx('fog'); setTimeout(() => sfx('roar'), 500); $('#bossbar').style.display = 'block'; setTension(1); if (P.z > GATE_Z - 1.6) P.z = GATE_Z - 1.6; }
 
   // ---------- enemy AI
@@ -455,10 +691,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function updateWorldFx(dt) {
     for (let i = G.projs.length - 1; i >= 0; i--) {
-      const p = G.projs[i]; p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt; p.m.position.set(p.x, 1.25, p.z); let dead = p.life <= 0;
+      const p = G.projs[i]; if (p.tgt) { const t = p.tgt; if (!t.alive) p.life = 0; else { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz) || 1, sp = Math.hypot(p.vx, p.vz); p.vx = dx / d * sp; p.vz = dz / d * sp; p.life = Math.max(p.life, 0.2); p.m.rotation.y = Math.atan2(dx, dz); } } p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt; p.m.position.set(p.x, 1.25, p.z); let dead = p.life <= 0;
       if (p.kind === 'bolt') fx.burst(p.x, 1.25, p.z, '#ff8a30', 1, 0.8, 0.3, 0); else if (p.pierce) fx.burst(p.x, 1.25, p.z, '#b8f0ff', 2, 0.8, 0.3, 0);
-      for (const e of G.enemies) { if (!e.alive || e.state === 'dormant' || p.hit.has(e) || e.y > 2.5) continue; if (Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r) { p.hit.add(e); const c = calc(p.src, p.mult); damageEnemy(e, c.d, c.crit, p.src, p.poise); if (p.kind === 'bolt') { fx.flash(p.x, 1.25, p.z, 0.9, '#ffb050'); } if (!p.pierce) { dead = true; break; } } }
-      if (!dead) { const q = { x: p.x, z: p.z }; if (world.resolve(q, 0.1) && Math.hypot(q.x - p.x, q.z - p.z) > 0.02) { dead = true; fx.burst(p.x, 1.25, p.z, p.kind === 'bolt' ? '#ffb050' : '#e0d8c0', 6, 3, 0.3); } }
+      for (const e of G.enemies) { if (!e.alive || e.state === 'dormant' || p.hit.has(e) || e.y > 2.5 || (p.tgt && e !== p.tgt)) continue; if (Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r) { p.hit.add(e); const c = calc(p.src, p.mult); damageEnemy(e, c.d, c.crit, p.src, p.poise); if (p.kind === 'bolt') { fx.flash(p.x, 1.25, p.z, 0.9, '#ffb050'); } if (!p.pierce) { dead = true; break; } } }
+      if (!dead && !p.tgt) { const q = { x: p.x, z: p.z }; if (world.resolve(q, 0.1) && Math.hypot(q.x - p.x, q.z - p.z) > 0.02) { dead = true; fx.burst(p.x, 1.25, p.z, p.kind === 'bolt' ? '#ffb050' : '#e0d8c0', 6, 3, 0.3); } }
       if (dead) { scene.remove(p.m); G.projs.splice(i, 1); }
     }
     for (let i = G.waves.length - 1; i >= 0; i--) {
@@ -492,7 +728,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     k.a.forEach((a, i) => { const cd = P.cds[i]; I.show('a' + i, { cd: cd > 0 ? cd / a.cd : 0, text: cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '', off: P.mp < a.mp }); });
     I.show('dash', { off: P.st <= 0 }); I.show('jump', { off: P.st < JUMP_ST || P.y > (P.top || 0) + 0.01 }); I.show('flask', { count: P.flasks, off: P.flasks <= 0 }); I.show('lock', { on: !!G.lock });
     // prompt
-    let pr = ''; const free = !P.dead && !P.act && !lootNear(), job = free && !npcNear() && jobNear(); if (G.say) pr = 'Next'; else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss && !world.retired) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
+    let pr = ''; const free = false, job = null; if (G.say) pr = 'Next'; else if (true) { } else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss && !world.retired) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     // and what, or who, it is
     let what = ''; if (pr === 'Take') { const l = lootNear(), it = ITEMS[l.id] || gearItem(l.id); what = it ? it.n : ''; } else if (pr === 'Talk') { const n = npcNear(); what = (TALK[n.id] && TALK[n.id].who) || ''; }
     else if (job && pr === job.word) what = job.kind === 'chop' ? (job.node.tier ? job.node.tier.n : 'Tree') : job.kind === 'pick' ? ITEMS[job.node.gives].n : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'Range' : 'Fire') : ({ mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', bench: 'Work table' })[job.kind] || '';
@@ -506,6 +742,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (G.lock && G.lock.alive) { lockRing.visible = true; lockRing.position.set(G.lock.x, 0.12, G.lock.z); lockRing.scale.setScalar(G.lock.r + 0.6 + Math.sin(G.time * 6) * 0.06); lockRing.rotation.y = G.time * 1.5; if (Math.hypot(G.lock.x - P.x, G.lock.z - P.z) > 24) G.lock = null; } else lockRing.visible = false;
     const d = G.save.drop; dropMesh.visible = !!d; if (d) { dropMesh.position.set(d.x, 0.8 + Math.sin(G.time * 2) * 0.15, d.z); if (Math.random() < 0.3) fx.burst(d.x, 0.8, d.z, '#ffb040', 1, 1, 0.8, 1.5, 1); }
     if (hud.fl.textContent) hud.fl.textContent = ''; // the flask button shows its own count, and the weapon is in the hero's hand
+    updateSplats(dt);
     miniT -= dt; if (miniT <= 0) { miniT = 0.12; drawMini(); }
   }
   function drawMini() {

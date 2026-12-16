@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Test Mobile</title>
-<meta name="claude:search" content="Test Mobile is a mobile-first 3D action RPG prototype with an isometric MOBA-style camera, a virtual joystick and circular ability buttons. You play a single hero and fight undead soldiers and a giant armored boss in a candle-lit gothic courtyard with sword and shield, bow or magic, dashes and backsteps. It resembles a soulslike crossed with a mobile MOBA, with RuneScape-style skill levels.">
+<meta name="claude:search" content="Test Mobile is a mobile-first 3D action RPG prototype with a free-turning camera and point-and-click controls: tap to walk, tap to act, press and hold for a list of options. Fights go by the game tick with sword, bow or magic. It plays like old-school RuneScape on a phone, with its skill levels.">
 <meta name="theme-color" content="#07060a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -184,6 +184,21 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 .q.none{color:#e0565c}.q.going{color:#e6c84a}.q.done{color:#5fb04f}.q.on{border-color:var(--line);background:#17121b}
 .qlog h3{font-size:17px;color:#f3e3bd;margin:0 0 6px}.qlog p{margin:0 0 6px;font-size:14px}.qlog .past{text-decoration:line-through;color:var(--dim)}.qlog .fin{color:#5fb04f;font-weight:700}.qlog .req{color:var(--dim);font-size:13px}
 @media (max-width:600px){.slots{grid-template-columns:1fr}.skills,.bagwrap,.qwrap,.charwrap{grid-template-columns:1fr}.doll{justify-content:center}.grid{grid-template-columns:repeat(8,minmax(0,44px))}.grid .cell{width:auto;aspect-ratio:1;height:auto}}
+
+/* point and click: no joystick; tap crosses, the long-press list, hit splats */
+#joy,#joyZone,.bars .b.st{display:none!important}
+.tapx{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;z-index:40;animation:tapx .5s steps(4) forwards}
+.tapx:before,.tapx:after{content:'';position:absolute;left:7px;top:0;width:4px;height:18px;background:#ffe23a;box-shadow:0 0 0 1px #000;transform:rotate(45deg)}
+.tapx:after{transform:rotate(-45deg)}.tapx.red:before,.tapx.red:after{background:#ff2a1a}
+@keyframes tapx{from{transform:scale(1.15)}to{transform:scale(.55);opacity:.2}}
+#tapmenu{position:fixed;display:none;z-index:60;min-width:150px;max-width:86vw;background:#5d5447;border:2px solid #000;box-shadow:inset 0 0 0 1px #2a251e,0 6px 18px rgba(0,0,0,.6);font:600 15px system-ui,sans-serif;color:#fff;padding-bottom:3px}
+#tapmenu.on{display:block}
+#tapmenu .tmh{background:#000;color:#5d5447;padding:3px 8px;font-size:13px}
+#tapmenu .tmr{padding:9px 10px;white-space:nowrap;text-shadow:1px 1px 0 #000;cursor:pointer}
+#tapmenu .tmr:active{background:rgba(255,255,255,.15)}
+#tapmenu b{font-weight:600}#tapmenu b.foe{color:#ffff00}#tapmenu b.npc{color:#ffff00}#tapmenu b.obj{color:#00ffff}
+.splat{position:absolute;left:0;top:0;width:24px;height:22px;margin:-11px 0 0 -12px;display:flex;align-items:center;justify-content:center;font:800 13px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;background:radial-gradient(circle at 50% 45%,#d42020 55%,#7a0a0a 72%,transparent 74%);pointer-events:none}
+.splat.miss{background:radial-gradient(circle at 50% 45%,#2a6ad8 55%,#0c2a6a 72%,transparent 74%)}
 </style>
 </head>
 <body>
@@ -236,14 +251,14 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 </div></div>
 
 <div id="howto" class="screen modal"><div class="panel"><header><h2>Controls</h2><button class="x" data-act="closeHow" aria-label="Close">×</button></header><div class="scroll howto"><table>
-<tr><td>Move</td><td>Left thumb</td></tr>
-<tr><td>Attack</td><td>Gold button</td></tr>
-<tr><td>Abilities</td><td>Drag to aim, release</td></tr>
-<tr><td>Dodge</td><td>Aimed, a dash. Unaimed, a backstep</td></tr>
-<tr><td>Jump</td><td>Clears a shockwave</td></tr>
+<tr><td>Walk</td><td>Tap the ground</td></tr>
+<tr><td>Act</td><td>Tap a thing: attack, talk, take, chop, cook</td></tr>
+<tr><td>Options</td><td>Press and hold a thing, or right click</td></tr>
+<tr><td>Camera</td><td>Drag to turn, pinch to zoom</td></tr>
+<tr><td>Stairs</td><td>Tap the stairs</td></tr>
+<tr><td>Fight</td><td>Tap a foe once; the hero strikes every few ticks</td></tr>
 <tr><td>Flask</td><td>Heal</td></tr>
-<tr><td>Lock</td><td>Hold a target</td></tr>
-<tr><td>Swap</td><td>Change weapon</td></tr>
+<tr><td>Weapon</td><td>Wield from the bag</td></tr>
 </table></div></div></div>
 
 <div id="confirm" class="screen modal"><div class="panel cbox"><h2 id="cfT">Are you sure?</h2><p id="cfP"></p><div class="two"><button class="btn" data-act="cfNo">Cancel</button><button class="btn gold" data-act="cfYes" id="cfY">Confirm</button></div></div></div>
