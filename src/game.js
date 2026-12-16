@@ -39,23 +39,22 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function recalc() {
     for (const s of SKILLS) L[s] = levelFor(G.save.xp[s]);
     gs = gearStats(G.save.gear);
-    P.hpMax = Math.round(40 + L.hp * 8 + gs.hp); P.stMax = Math.round(110 + gs.st); P.mpMax = Math.round(60 + L.magic * 1.5 + gs.mp);
+    P.hpMax = L.hp + Math.round(gs.hp / 10); // small numbers with room to grow: health is the Health level (10 to begin with), one more a level
+    P.stMax = Math.round(110 + gs.st); P.mpMax = Math.round(60 + L.magic * 1.5 + gs.mp);
     P.def = Math.min(0.6, gs.def / 100); // no defence skill: what protects you is health and what you wear
     $('#clvl').textContent = combatLevel(L);
   }
   function addXp(skill, amt) {
     if (amt <= 0) return; const before = L[skill]; G.save.xp[skill] += amt; const now = levelFor(G.save.xp[skill]);
-    xpFrac[skill] = (xpFrac[skill] || 0) + amt; if (xpFrac[skill] >= 8) { ui.xpDrop(skill, Math.round(xpFrac[skill])); xpFrac[skill] = 0; }
+    xpFrac[skill] = (xpFrac[skill] || 0) + amt; if (xpFrac[skill] >= 4) { ui.xpDrop(skill, Math.round(xpFrac[skill])); xpFrac[skill] = 0; }
     if (now > before) { const hp = P.hpMax; recalc(); if (skill === 'hp') P.hp += P.hpMax - hp; ui.toast(`${SKILL_INFO[skill].name} level ${now}`); sfx('level'); fx.burst(P.x, 1.2, P.z, SKILL_INFO[skill].c, 26, 4, 0.9, 1, 1.5); fx.ring(P.x, P.z, 0.5, 2.6, 0.5, SKILL_INFO[skill].c); }
   }
   function calc(src, mult) {
-    let base, crit;
-    if (src === 'melee') { base = 20 * (1 + (L.melee - 1) * 0.03); crit = 0.06 + L.melee * 0.004; }
-    else if (src === 'ranged') { base = 16 * (1 + (L.ranged - 1) * 0.03); crit = 0.06 + L.ranged * 0.003; }
-    else { base = 19 * (1 + (L.magic - 1) * 0.032); crit = 0.05 + L.magic * 0.002; }
+    // Small numbers, as in the old-school game: a blow either misses (0) or does 1 up to the most the hero can hit.
+    // The most he can hit is 2 at level 1 and one more every six levels; gear that adds damage adds a point or two.
     const lvl = src === 'melee' ? L.melee : src === 'ranged' ? L.ranged : L.magic; if (Math.random() > Math.min(0.97, 0.62 + lvl * 0.004)) return { d: 0, crit: false }; // a miss: the blue splat
-    base *= mult * (1 + gs.dmg / 100) * (0.9 + Math.random() * 0.2); const c = Math.random() < crit; if (c) base *= 1.6;
-    return { d: Math.max(1, Math.round(base)), crit: c };
+    const max = Math.max(1, Math.round((2 + Math.floor(lvl / 6) + Math.round(gs.dmg / 4)) * mult));
+    return { d: 1 + Math.floor(Math.random() * max), crit: false };
   }
 
   // ---------- enemies
@@ -63,13 +62,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function spawnGrunt(x, z) {
     const ch = buildHumanoid({ kind: 'grunt', gear: { body: 'rags', legs: 'bone', feet: 'bone', head: Math.random() < 0.6 ? 'hood' : 'none', hands: 'bare', back: Math.random() < 0.4 ? 'tatter' : 'none' } });
     ch.root.scale.setScalar(0.97); scene.add(ch.root);
-    const e = { type: 'grunt', ch, x, z, y: 0, ang: Math.random() * TAU, hp: 70, hpMax: 70, r: 0.45, h: 1.9, state: 'idle', t: 0, home: { x, z }, poise: 26, poiseMax: 26, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.55, true), bar: mkBar(''), coin: 45, st: { t: 0 } };
+    const e = { type: 'grunt', ch, x, z, y: 0, ang: Math.random() * TAU, hp: 14, hpMax: 14, r: 0.45, h: 1.9, state: 'idle', t: 0, home: { x, z }, poise: 26, poiseMax: 26, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.55, true), bar: mkBar(''), coin: 45, st: { t: 0 } };
     G.enemies.push(e); return e;
   }
   function spawnBoss() {
     const ch = buildHumanoid({ kind: 'brute', gear: { body: 'plate', legs: 'plate', feet: 'sabatons', head: 'horned', hands: 'gauntlets', back: 'wcape' } });
     ch.weapon = 'great'; ch.root.scale.setScalar(2.05); scene.add(ch.root);
-    boss = { type: 'brute', ch, x: ARENA.x, z: ARENA.z - 2, y: 0, ang: 0, hp: 720, hpMax: 720, r: 1.25, h: 4, state: 'dormant', t: 0, home: { x: ARENA.x, z: ARENA.z - 2 }, poise: 110, poiseMax: 110, slow: 0, stun: 0, cool: 1, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(1.5, true), bar: null, coin: 1500, phase: 1, st: { t: 0 }, shown: 1 };
+    boss = { type: 'brute', ch, x: ARENA.x, z: ARENA.z - 2, y: 0, ang: 0, hp: 120, hpMax: 120, r: 1.25, h: 4, state: 'dormant', t: 0, home: { x: ARENA.x, z: ARENA.z - 2 }, poise: 110, poiseMax: 110, slow: 0, stun: 0, cool: 1, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(1.5, true), bar: null, coin: 1500, phase: 1, st: { t: 0 }, shown: 1 };
     G.enemies.push(boss); return boss;
   }
   function removeEnemy(e) { if (e.type === 'brute') bossLight.intensity = 0; if (e.beast) scene.remove(e.ch.root); else disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
@@ -120,8 +119,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (src && src.alive && typeof src.x === 'number' && !level(src)) return false;
     if (P.iframe > 0) return false;
     retaliate(src); P.iframe = 0.5; // one blow at a time, as a tick fight goes
-    if (Math.random() < Math.min(0.6, 0.22 + P.def * 0.6)) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; } // blocked by armour: the blue splat
-    dmg = Math.max(1, Math.round(dmg * (1 - P.def)));
+    // what strikes the hero does 0 up to its most (an eighth of the old figures); armour turns more blows to 0
+    const most = Math.max(1, Math.round(dmg / 8)); dmg = Math.random() < P.def * 0.8 ? 0 : Math.floor(Math.random() * (most + 1));
+    if (dmg <= 0) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; }
     splat(P.x, G.baseY + P.y + 1.3, P.z, Math.min(dmg, Math.ceil(P.hp)));
     P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(40); G.shake = Math.max(G.shake, 0.2); fx.burst(P.x, G.baseY + 1.2, P.z, '#ff3030', 6, 3, 0.4);
     if (P.hp <= 0) return die();
@@ -207,7 +207,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function tryFlask() { if (P.flasks <= 0) { sfx('nostam');  return false; } P.flasks--; startAct('flask', 1.5, { move: 0.22, heal: Math.round(P.hpMax * 0.45 + 20) }); sfx('flask'); return true; }
   function wield(w) { P.weapon = G.save.weapon = w; setWeapon(P.ch, w); P.combo = 0; P.cds = P.allCds[w]; refreshKit(); }
-  function refreshKit() { const k = KIT[P.weapon], bare = P.weapon === 'none'; if (!bare) I.icon('atk', k.atk.icon); k.a.forEach((a, i) => I.icon('a' + i, a.icon)); for (const id of ['atk', 'a0', 'a1', 'a2', 'a3', 'lock', 'dash', 'jump']) I.hide(id, true); if (bare) G.lock = null; } // tap to fight: no attack, ability, lock-on, dodge or jump buttons
+  function refreshKit() { const k = KIT[P.weapon], bare = P.weapon === 'none'; if (!bare) I.icon('atk', k.atk.icon); k.a.forEach((a, i) => I.icon('a' + i, a.icon)); for (const id of ['atk', 'a0', 'a1', 'a2', 'a3', 'lock', 'dash', 'jump', 'flask']) I.hide(id, true); if (bare) G.lock = null; } // tap to fight: no attack, ability, lock-on, dodge or jump buttons
   function toggleLock() { if (G.lock) { G.lock = null; sfx('uiBack'); return; } const t = nearest(18, 2.6, P.ang) || nearest(18); if (t) { G.lock = t; sfx('ui'); } }
   function rest() {
     startAct('rest', 99, {}); P.hp = P.hpMax; P.mp = P.mpMax; P.st = P.stMax; P.flasks = G.save.flasks; sfx('rest'); if (!inTown(P.z)) { G.save.home = 'yard'; fx.ring(LANTERN.x, LANTERN.z, 0.5, 5, 0.9, '#ffd27a'); fx.burst(LANTERN.x + 0.6, 2.3, LANTERN.z, '#ffd27a', 30, 3, 1.4, 1, 2); }
@@ -221,6 +221,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.dead) { a.t += dt; animate(P.ch, { t: G.time, act: 'dead', p: Math.min(1, a.t / 1.2) }, dt); P.ch.root.position.set(P.x, G.baseY, P.z); return; }
     P.stDelay -= dt; if (P.stDelay <= 0) P.st = Math.min(P.stMax, P.st + 17.3 * (1 + gs.str / 100) * dt);
     P.mp = Math.min(P.mpMax, P.mp + (2.4 + L.magic * 0.07) * (1 + gs.mpr / 100) * dt);
+    if (!P.dead && P.hp < P.hpMax) { P.heal = (P.heal || 0) + dt; if (P.heal >= 30) { P.heal = 0; P.hp = Math.min(P.hpMax, P.hp + 1); } } // one point of health every half minute, on its own
     // input → actions (with a short buffer so presses during recovery still come out)
     if (I.take('lock') && P.weapon !== 'none') toggleLock();
     if (I.take('dash')) { P.buf = 'dash'; P.bufT = 0.3; P.bufAim = I.dashAim; I.dashAim = null; } if (I.take('jump')) { P.buf = 'jump'; P.bufT = 0.2; } if (I.take('flask')) { P.buf = 'flask'; P.bufT = 0.3; } if (I.take('atk')) { P.buf = 'atk'; P.bufT = 0.3; }
@@ -482,17 +483,21 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // the list a long press opens
   const menuEl = document.createElement('div'); menuEl.id = 'tapmenu'; document.body.appendChild(menuEl);
   const closeMenu = () => { menuEl.classList.remove('on'); };
-  function openMenu(cx, cy, c, ground) {
-    const rows = [];
-    if (c) for (const a of c.acts) rows.push([a, c]);
-    if (ground) rows.push(['Walk here', null]);
-    if (c) rows.push(['Examine', c]);
-    rows.push(['Cancel', null]);
-    menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
+  // rows: [words, {name, k} or null, what to do]
+  function showMenu(cx, cy, rows) {
+    rows = rows.concat([['Cancel', null, null]]);
+    menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : r[1].k === 'item' ? 'item' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
     menuEl.classList.add('on');
     const w = menuEl.offsetWidth, h = menuEl.offsetHeight; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
-    menuEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const [a, t] = rows[+el.dataset.i];
-      if (a === 'Cancel') return; if (a === 'Walk here') { cross(cx, cy, false); walkTo(ground.x, ground.z); return; } cross(cx, cy, true); goDo(t, a); };
+    menuEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const f = rows[+el.dataset.i][2]; if (f) f(); };
+  }
+  G.showMenu = showMenu;
+  function openMenu(cx, cy, c, ground) {
+    const rows = [];
+    if (c) for (const a of c.acts) rows.push([a, c, () => { cross(cx, cy, true); goDo(c, a); }]);
+    if (ground) rows.push(['Walk here', null, () => { cross(cx, cy, false); walkTo(ground.x, ground.z); }]);
+    if (c) rows.push(['Examine', c, () => goDo(c, 'Examine')]);
+    showMenu(cx, cy, rows);
   }
   addEventListener('pointerdown', e => { if (menuEl.classList.contains('on') && !menuEl.contains(e.target)) closeMenu(); }, true);
   I.onTap = (cx, cy, long) => {
@@ -716,12 +721,14 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
 
   // ---------- HUD
+  const orbHp = $('#orbHp'), orbMp = $('#orbMp'); let orbMpN = -1;
   const hud = { hp: $('.b.hp i'), hpl: $('.b.hp u'), st: $('.b.st i'), mp: $('.b.mp i'), hpt: $('#hpt'), fl: $('#flaskInfo'), emb: $('#embn'), bb: $('#bossbar .bb i'), bbl: $('#bossbar .bb u'), prompt: $('#prompt'), mini: $('#mini').getContext('2d') };
   let lagHp = 1, lagBoss = 1, lastEmb = -1, lastPrompt = '', miniT = 0, meBar = null;
   function updateHud(dt) {
     const hp = clamp(P.hp / P.hpMax, 0, 1); hud.hp.style.transform = `scaleX(${hp})`; if (P.hpLag <= 0) lagHp += (hp - lagHp) * Math.min(1, dt * 5); if (lagHp < hp) lagHp = hp; hud.hpl.style.transform = `scaleX(${lagHp})`;
     hud.st.style.transform = `scaleX(${clamp(P.st / P.stMax, 0, 1)})`; hud.mp.style.transform = `scaleX(${clamp(P.mp / P.mpMax, 0, 1)})`;
-    const ht = `${Math.ceil(P.hp)} / ${P.hpMax}`; if (hud.hpt.textContent !== ht) hud.hpt.textContent = ht;
+    const ht = `${Math.ceil(P.hp)} / ${P.hpMax}`; if (hud.hpt.textContent !== ht) { hud.hpt.textContent = ht; orbHp.lastChild.textContent = Math.max(0, Math.ceil(P.hp)); orbHp.firstChild.style.height = hp * 100 + '%'; }
+    const mt = Math.floor(P.mp); if (mt !== orbMpN) { orbMpN = mt; orbMp.lastChild.textContent = mt; orbMp.firstChild.style.height = clamp(P.mp / P.mpMax, 0, 1) * 100 + '%'; }
     if (G.save.coin !== lastEmb) { lastEmb = G.save.coin; hud.emb.textContent = lastEmb.toLocaleString(); }
     const k = KIT[P.weapon];
     I.show('atk', { off: P.st <= 0 });
@@ -1053,7 +1060,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   const npcNear = () => { if (P.lv) return null; let b = null, bd = 2.3; for (const n of npcs) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };
   // The stock in the pens and the hens are living things like any other: they can be struck, they run, and they die and leave what they are made of.
-  const LIVE = { cow: { hp: 60, r: 0.75, h: 1.7 }, sheep: { hp: 35, r: 0.5, h: 1.2 }, chicken: { hp: 8, r: 0.22, h: 0.7 } };
+  const LIVE = { cow: { hp: 8, r: 0.75, h: 1.7 }, sheep: { hp: 6, r: 0.5, h: 1.2 }, chicken: { hp: 3, r: 0.22, h: 0.7 } };
   function addLive(type, m, area, x, z) {
     const mats = new Map(), b = LIVE[type]; m.g.traverse(o => { if (o.isMesh) { if (!mats.has(o.material)) { const c = o.material.clone(); c.defines = { NO_SEE: 1 }; mats.set(o.material, c); } o.material = mats.get(o.material); } }); // its own materials, so that one can flash when struck
     m.g.position.set(x, 0, z); m.g.rotation.y = Math.random() * TAU; scene.add(m.g);
@@ -1064,16 +1071,20 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = 0; i < 4; i++) addLive('sheep', sheepModel(), p[1], p[1].x0 + 2 + i * 2, p[1].z0 + 2 + (i % 2) * 4);
     for (let i = 0; i < 5; i++) addLive('chicken', chickenModel(i), town.hens, town.hens.x0 + 0.3 + i * 0.4, town.hens.z0 + 0.4 + (i % 2) * 1.0);
   }
-  // They drift about their pens: pick a spot, amble to it, stand a while. Struck, they bolt from whoever struck them.
+  // They drift about their pens: pick a spot, amble to it, stand a while. Struck, they fight back.
   function updateLive(a, dt) {
     const m = a.ch;
     if (!a.alive) { a.t += dt; m.root.rotation.z = Math.min(1, a.t / 0.35) * 1.5; a.blob.visible = false; if (a.t > 2.2) m.root.position.y = -(a.t - 2.2) * 0.5; return a.t > 3.2; }
     const A = a.area, spot = (x, z) => { a.tx = clamp(x, A.x0 + a.r, A.x1 - a.r); a.tz = clamp(z, A.z0 + a.r, A.z1 - a.r); };
-    if (a.aggro) { a.aggro = false; a.fear = 5; } if (a.fear > 0) { a.fear -= dt; const q = Math.hypot(a.x - P.x, a.z - P.z) || 1; if (q < 5) spot(a.x + (a.x - P.x) / q * 4 + Math.sin(a.ph) * 2, a.z + (a.z - P.z) / q * 4 + Math.cos(a.ph) * 2); }
-    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), run = a.fear > 0 ? 3.2 : 1; let sw = 0;
+    // Struck, they turn on whoever struck them: they come at him, and butt, kick or peck every four ticks while he is in reach.
+    // They keep to their pen, and forget it when he has gone or a while after the last blow.
+    if (a.aggro) { a.aggro = false; a.fear = 12; } const q = Math.hypot(a.x - P.x, a.z - P.z) || 1; let butt = 0;
+    if (a.fear > 0) { a.fear -= dt; a.cool -= dt; if (P.dead || q > 11) a.fear = 0; else { const near = q < a.r + 1.0; if (near) { a.tx = a.x; a.tz = a.z; m.root.rotation.y += (() => { let da = Math.atan2(a.x - P.x, a.z - P.z) - m.root.rotation.y; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; return da; })() * Math.min(1, dt * 8); if (a.cool <= 0) { a.cool = TICK * 4; a.butt = 0.3; hurtPlayer(8, a.x, a.z, a); sfx('grunt'); } } else spot(P.x + (a.x - P.x) / q * (a.r + 0.6), P.z + (a.z - P.z) / q * (a.r + 0.6)); } }
+    if (a.butt > 0) { a.butt -= dt; butt = Math.sin(Math.max(0, a.butt) / 0.3 * Math.PI); }
+    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), run = a.fear > 0 ? 2.6 : 1; let sw = 0;
     if (d > 0.15) { const to = Math.atan2(-dx, -dz); let da = to - m.root.rotation.y; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; m.root.rotation.y += da * Math.min(1, dt * 2.5 * run); a.x += dx / d * a.step * run * dt; a.z += dz / d * a.step * run * dt; a.ph += dt * (a.peck ? 16 : 6) * (run > 1 ? 1.8 : 1); sw = Math.sin(a.ph) * (a.peck ? 0.7 : 0.4) * (run > 1 ? 1.5 : 1); }
     else if ((a.wait -= dt) <= 0) { a.wait = 2 + Math.random() * 6; spot(A.x0 + Math.random() * (A.x1 - A.x0), A.z0 + Math.random() * (A.z1 - A.z0)); }
-    m.legs.forEach((l, i) => { l.rotation.x = sw * (i % 3 ? 1 : -1); }); m.root.position.set(a.x, 0, a.z); a.ang = m.root.rotation.y; a.blob.position.set(a.x, 0.06, a.z);
+    m.legs.forEach((l, i) => { l.rotation.x = sw * (i % 3 ? 1 : -1); }); m.root.position.set(a.x - Math.sin(m.root.rotation.y) * butt * 0.35, 0, a.z - Math.cos(m.root.rotation.y) * butt * 0.35); a.ang = m.root.rotation.y; a.blob.position.set(a.x, 0.06, a.z);
     m.head.rotation.x = d > 0.15 ? 0 : a.peck ? Math.max(0, Math.sin(G.time * 3 + a.ph)) * 1.1 : 0.55 + 0.1 * Math.sin(G.time * 5 + a.ph); // standing: hens peck, beasts graze
     return false;
   }
@@ -1136,10 +1147,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // The beasts of the wilds. ring: how far off it circles; leap: how far it can spring; windS and windN: how long it
   // gathers itself for a spring and for a bite; reach: how far a bite or swipe carries; rest: how long it is spent after.
   const BEAST = {
-    fox: { hp: 48, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
-    wolf: { hp: 85, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
-    boar: { hp: 120, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
-    bear: { hp: 240, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
+    fox: { hp: 10, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
+    wolf: { hp: 20, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
+    boar: { hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
+    bear: { hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
   };
   function spawnBeast(type, den, area, elite) {
     const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;

@@ -70,3 +70,10 @@ the middle stair and the citadel's great gate. With all four up, the way from th
 - **Gates:** `portcullis(id, x, z, width, from)`; state is kept in the save as `gate_<id>`.
 - **Far buildings:** past 70 paces a city building is swapped for a one-piece copy of its outside.
 - **Light cue:** nothing yet marks a workable gate; a lantern colour for "this can be worked" is the next thing to add.
+
+## 7. Added in build 71
+
+- **Parapets:** every edge where one level ends above another has a stone parapet on its upper side (beside each gate at
+  the head of a stair, along each terrace, round the canal quarter). Stairs and ramps are left open.
+- **Houses along the walls:** the inside of the outer wall and of the citadel's wall is lined with houses wherever there is
+  room (`line` in `src/city.js`): never across a street, a stair or its ends, a tree or anything already there.

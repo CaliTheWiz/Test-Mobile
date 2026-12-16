@@ -12,7 +12,7 @@ import { createGame } from './game.js';
 import { buildHumanoid, disposeHumanoid, animate, setWeapon } from './character.js';
 import { loadSettings, saveSettings, loadSlots, writeSlot, deleteSlot, lastSlot, newSave } from './save.js';
 import { initAudio, unlockAudio, applyVolume, sfx, suspendAudio } from './audio.js';
-import { defaultApp, emptyGear, SLOTS, SLOT_NAME, GEAR, SKILLS, COMBAT, TRADES, SKILL_INFO, levelFor, xpFor, combatLevel, ITEMS, QUESTS, QSTATE, gearItem } from './data.js';
+import { svg, defaultApp, emptyGear, SLOTS, SLOT_NAME, GEAR, SKILLS, COMBAT, TRADES, SKILL_INFO, levelFor, xpFor, combatLevel, ITEMS, QUESTS, QSTATE, gearItem } from './data.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,7 +94,7 @@ function openSaves() {
     return `<div class="slot" data-slot="${i}" role="button" tabindex="0"><span class="k">Slot ${i + 1}</span><h3>${esc(s.name)}</h3><p>Combat level ${combatLevel(lv)}</p><p>${fmtTime(s.played)} played · ${s.coin.toLocaleString()} currency</p><p>${s.bossDown ? 'Boss defeated' : 'Boss alive'}${s.deaths ? ` · ${s.deaths} death${s.deaths > 1 ? 's' : ''}` : ''}</p><button class="del" data-del="${i}" aria-label="Delete save">✕</button></div>`;
   }).join('');
 }
-function loadGame(i) { const s = loadSlots()[i]; if (!s) return; slot = i; game.start(s); setMode('play'); writeSlot(i, s); ui.banner('Area 1', ''); goFull(); }
+function loadGame(i) { const s = loadSlots()[i]; if (!s) return; slot = i; game.start(s); setMode('play'); openTab('bag'); writeSlot(i, s); ui.banner('Area 1', ''); goFull(); }
 function goFull() { if (!touch) return; try { const d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } }
 
 // ---------- there is one hero, so a new game starts straight away
@@ -130,7 +130,7 @@ function bindSettings(root) {
 function applySettings() { saveSettings(S); applyVolume(); applyQuality(); $('#fps').style.display = S.fps ? 'block' : 'none'; }
 
 // ---------- pause
-let ptab = 'char';
+let ptab = 'settings'; // the pause screen is now only the settings; everything else is in the side panel
 function pause() { if (mode !== 'play') return; setMode('pause'); renderPause(); sfx('ui'); }
 function resume() { if (mode !== 'pause') return; setMode('play'); sfx('uiBack'); }
 function renderPause() {
@@ -217,6 +217,50 @@ function renderQuests(b) {
   b.onclick = e => { const t = e.target.closest('[data-q]'); if (!t) return; qsel = t.dataset.q; sfx('ui'); renderQuests(b); };
 }
 
+
+// ---------- the side panel: bag, worn, skills, quests, spells. It opens beside the tabs and the world stays live behind it,
+// so the hero can be walked about, and fights go on, with it open. A tap on a thing in the bag does the first thing it
+// offers; a long press (or a right click) lists everything that can be done with it.
+const TABS = [['bag', 'Inventory', '<path d="M6 9h12l1 11H5z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/><path d="M9 14h6"/>'], ['worn', 'Worn', '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'],
+  ['skills', 'Skills', '<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>'], ['quests', 'Quests', '<path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/>'],
+  ['spells', 'Spells', '<path d="M5 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5z"/><path d="M19 5h-4a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4z"/>'], ['menu', 'Menu', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>']];
+let tab = null, psig = '', pT = 0, qopen = null;
+$('#tabs').innerHTML = TABS.map(([id, n, d]) => `<button data-tab="${id}" aria-label="${n}">${svg(d)}</button>`).join('');
+$('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t || mode !== 'play') return; sfx('ui'); if (t.dataset.tab === 'menu') return pause(); openTab(tab === t.dataset.tab ? null : t.dataset.tab); });
+function openTab(id) { tab = id; qopen = null; $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); show('panel', !!tab); psig = ''; if (tab) renderPanel(); }
+const bagActs = (s, i) => { const x = s.bag[i], it = x && ITEMS[x.id]; if (!it) return []; const B = game.bag, a = [];
+  if (it.eat) a.push(['Eat', () => { B.eat(i); }]); if (it.wield) a.push([s.weapon === it.wield ? 'Put away' : 'Wield', () => { B.wield(i); }]); if (it.slot) a.push(['Wear', () => { B.equip(i); }]);
+  if (/logs$/.test(x.id) && s.bag.some(q => q && q.id === 'tinderbox')) a.push(['Light', () => { B.light(i); }]);
+  a.push(['Examine', () => ui.toast(`${it.n}${x.n > 1 ? ' ×' + x.n.toLocaleString() : ''}. ${it.d || ''}${it.eat ? ` Heals ${it.eat}.` : ''}`)], ['Drop', () => { B.drop(i); }]); return a; }; // a tap on a thing with no use of its own only looks at it; dropping is always a choice from the list
+function panelSig() { const s = game.save; if (!s) return ''; return tab + '|' + (tab === 'bag' ? JSON.stringify(s.bag) + s.coin + s.weapon : tab === 'worn' ? JSON.stringify(s.gear) + s.weapon + JSON.stringify(game.stats()) : tab === 'skills' ? SKILLS.map(k => Math.floor(s.xp[k])).join() : tab === 'quests' ? qopen + JSON.stringify(s.quests) : Math.floor(game.player.mp / 5)); }
+function renderPanel() {
+  const s = game.save, c = $('#pcontent'), L = game.levels(); if (!s || !tab) return; psig = panelSig(); $('#ptitle').textContent = TABS.find(t => t[0] === tab)[1]; let note = '';
+  if (tab === 'bag') { note = s.coin.toLocaleString() + ' coins'; c.innerHTML = `<div class="pgrid">${s.bag.map((x, i) => cell(x && ITEMS[x.id], false, `data-bag="${i}"`, x ? x.n : 0)).join('')}</div>`; }
+  else if (tab === 'worn') { const st = game.stats(), w = s.weapon && s.weapon !== 'none' ? { sword: 'Sword', bow: 'Bow', magic: 'Staff' }[s.weapon] : 'None';
+    c.innerHTML = `<div class="pgrid">${SLOTS.map(k => { const id = gearItem(k, s.gear[k]); return cell(id && ITEMS[id], false, `data-worn="${k}" aria-label="${SLOT_NAME[k]}"`, 0, `<small>${SLOT_NAME[k]}</small>`); }).join('')}</div>
+      <div class="prow" style="margin-top:5px"><span>Weapon</span><b>${w}</b></div><div class="prow"><span>Health</span><b>${st.hp}</b></div><div class="prow"><span>Mana</span><b>${st.mp}</b></div><div class="prow"><span>Defence</span><b>${st.def}%</b></div><div class="prow"><span>Damage</span><b>+${st.dmg}%</b></div>`; }
+  else if (tab === 'skills') { note = 'Combat ' + combatLevel(L); c.innerHTML = `<div class="skg">${SKILLS.map(k => `<button class="skc" data-sk="${k}"><span style="background:${SKILL_INFO[k].c}">${SKILL_INFO[k].i}</span><em>${L[k]}</em></button>`).join('')}</div><p style="text-align:center;color:#ffff00">Total level ${SKILLS.reduce((a, k) => a + L[k], 0)}</p>`; }
+  else if (tab === 'quests') { const Q = game.quest, [have, all] = Q.points(), cls = ['none', 'going', 'done'], q = QUESTS.find(x => x.id === qopen); note = `${have} / ${all}`;
+    if (!q) c.innerHTML = QUESTS.map(x => `<button class="pl ${cls[Q.state(x.id)]}" data-q="${x.id}">${esc(x.n)}</button>`).join('');
+    else { const st = Q.state(q.id), stage = Q.stage(q.id), need = q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
+      c.innerHTML = `<button class="pl plain" data-q="">‹ ${esc(q.n)}</button>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? '<p class="fin">Complete</p>' : ''}`; } }
+  else if (tab === 'spells') c.innerHTML = game.spells.list().map(p => `<button class="pl ${p.can ? 'going' : ''}" data-spell="${p.id}">${esc(p.n)} <small>${p.mp} mana</small></button>`).join('');
+  $('#pnote').textContent = note;
+}
+{ const c = $('#pcontent'); let lp = null, held = false;
+  const menuFor = (t, x, y) => { const s = game.save; if (t.dataset.bag != null) { const i = +t.dataset.bag, it = s.bag[i] && ITEMS[s.bag[i].id]; if (!it) return false; game.showMenu(x, y, bagActs(s, i).map(([w, f]) => [w, { name: it.n, k: 'item' }, () => { f(); renderPanel(); }])); return true; }
+    if (t.dataset.worn && s.gear[t.dataset.worn]) { const k = t.dataset.worn, it = ITEMS[gearItem(k, s.gear[k])]; game.showMenu(x, y, [['Remove', { name: it.n, k: 'item' }, () => { game.bag.unequip(k); renderPanel(); }], ['Examine', { name: it.n, k: 'item' }, () => ui.toast(`${it.n}. ${it.d || ''}`)]]); return true; } return false; };
+  c.addEventListener('pointerdown', e => { const t = e.target.closest('[data-bag],[data-worn]'); held = false; clearTimeout(lp); if (!t) return; const x = e.clientX, y = e.clientY; lp = setTimeout(() => { held = menuFor(t, x, y); }, 430); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(ev, () => clearTimeout(lp)); c.addEventListener('pointermove', e => { if (Math.abs(e.movementY) > 6) clearTimeout(lp); });
+  c.addEventListener('contextmenu', e => { e.preventDefault(); const t = e.target.closest('[data-bag],[data-worn]'); if (t) held = menuFor(t, e.clientX, e.clientY); });
+  c.addEventListener('click', e => { if (held) { held = false; return; } const t = e.target.closest('button'), s = game.save; if (!t || mode !== 'play') return;
+    if (t.dataset.bag != null) { const a = bagActs(s, +t.dataset.bag); if (a.length) a[0][1](); }
+    else if (t.dataset.worn) { if (s.gear[t.dataset.worn]) game.bag.unequip(t.dataset.worn); }
+    else if (t.dataset.sk) { const k = t.dataset.sk, lv = game.levels()[k], x = s.xp[k]; ui.toast(`${SKILL_INFO[k].name} ${lv}: ${Math.floor(x).toLocaleString()} xp${lv >= 99 ? '' : `, ${Math.ceil(xpFor(lv + 1) - x).toLocaleString()} to level ${lv + 1}`}`); return; }
+    else if (t.dataset.q != null) { qopen = t.dataset.q || null; sfx('ui'); }
+    else if (t.dataset.spell) { if (game.spells.cast(t.dataset.spell)) openTab(null); return; }
+    renderPanel(); }); }
+
 // ---------- global click routing
 document.addEventListener('pointerdown', unlockAudio, { capture: true });
 document.addEventListener('click', e => {
@@ -277,6 +321,7 @@ function frame() {
   sky.update(mode === 'pause' ? 0 : dt, game.active ? game.focus.x : cx, game.active ? game.baseY : 0, game.active ? game.focus.z : cz);
   renderer.render(scene, camera);
   if (portDirty && mode === 'pause') { portDirty = false; drawPortrait(); }
+  if (tab && mode === 'play' && (pT -= dt) <= 0) { pT = 0.25; if (panelSig() !== psig) renderPanel(); }
   // fps + automatic quality
   fpsA += (1 / Math.max(dt, 0.001) - fpsA) * 0.05; fpsT += dt;
   if (fpsT > 0.5) { fpsT = 0; if (S.fps) $('#fps').textContent = `${Math.round(fpsA)} fps · ${quality}`; if (S.quality === 'auto' && mode === 'play' && t > 4) { lowT = fpsA < 40 ? lowT + 0.5 : 0; if (lowT >= 3 && quality !== 'low') { autoQ = quality === 'high' ? 'medium' : 'low'; lowT = 0; applyQuality(); } } }

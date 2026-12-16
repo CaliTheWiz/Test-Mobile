@@ -61,7 +61,7 @@ export function buildCity(A) {
     const col = { t: 'b', x0: x - w / 2, x1: x + w / 2, z0: z - 0.3, z1: z + 0.3 }; A.cols.push(col); gates.push({ id, x, z, y, from, g, col, w }); };
   const bridge = (x, z0, z1) => { const n = Math.ceil((z1 - z0) / 0.45); for (let i = 0; i < n; i++) put(root, box(6.2, 0.14, 0.4), mat(i % 2 ? '#8a6a42' : '#7a5c38'), x, 0.2, z0 + 0.22 + i * (z1 - z0) / n, 0, 0.02 * Math.sin(i * 7)); for (const s of [1, -1]) { put(root, box(0.22, 0.3, z1 - z0), WOOD, x + s * 3.0, 0.32, (z0 + z1) / 2); const c = put(root, box(0.07, 0.07, 9), IRON, x + s * 2.9, 3.6, z0 + 3.6); c.rotation.x = -0.86; } };
   // a street: paler setts with a gutter line each side (and it puddles after rain)
-  const pave = (ax, az, bx, bz, w) => { const y = landY((ax + bx) / 2, (az + bz) / 2); if (!y) RD.push([ax, az, bx, bz, w]); const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, y + 0.012, (az + bz) / 2, ry); put(g, box(L, 0.02, w), mat('#8f897c')); for (const s of [1, -1]) put(g, box(L, 0.03, 0.16), S2, 0, 0.004, s * w / 2); };
+  const PV = [], pave = (ax, az, bx, bz, w) => { PV.push(az === bz ? [Math.min(ax, bx), Math.max(ax, bx), az - w / 2, az + w / 2] : [ax - w / 2, ax + w / 2, Math.min(az, bz), Math.max(az, bz)]); const y = landY((ax + bx) / 2, (az + bz) / 2); if (!y) RD.push([ax, az, bx, bz, w]); const L = Math.hypot(bx - ax, bz - az), ry = -Math.atan2(bz - az, bx - ax), g = grp(root, (ax + bx) / 2, y + 0.012, (az + bz) / 2, ry); put(g, box(L, 0.02, w), mat('#8f897c')); for (const s of [1, -1]) put(g, box(L, 0.03, 0.16), S2, 0, 0.004, s * w / 2); };
   // a statue on a plinth: a robed figure with a raised arm and a staff (h tall)
   const statue = (x, z, h, ry = 0) => { const g = grp(at(x, z), x, 0, z, ry), k = h / 6; put(g, lathe([[1.5, 0], [1.5, 0.5], [1.2, 0.6], [1.1, 1.8], [1.3, 1.9], [1.3, 2.2], [0.01, 2.2]], 8), S2); put(g, lathe([[0.75, 0], [0.5, 1.2], [0.42, 2.4], [0.5, 3.0], [0.34, 3.5], [0.16, 3.7], [0.01, 3.72]], 10), PALE, 0, 2.2, 0).scale.set(k, k, k * 0.8);
     put(g, lump(new THREE.IcosahedronGeometry(0.3, 1), 0.03, 4), PALE, 0, 2.2 + 4.0 * k, 0).scale.setScalar(k); const arm = put(g, lathe([[0.12, 0], [0.1, 1.5], [0.01, 1.6]], 6), PALE, 0.36 * k, 2.2 + 3.3 * k, 0.1); arm.rotation.z = -0.7; arm.scale.setScalar(k); put(g, lathe([[0.03, 0], [0.03, 2.6], [0.01, 2.9]], 5), GOLD, 1.5 * k, 2.2 + 3.6 * k, 0.1).scale.setScalar(k); circle(x, z, 1.6); };
@@ -155,6 +155,37 @@ export function buildCity(A) {
     B('smith', 'armoury', -36, -716, 0, { wall: '#c9c4b6', roof: C.slate }); B('hall', 'guardhouse', 36, -716, 0, { wall: '#c9c4b6', roof: C.slate }); B('barn', 'castleStable', -34, -736, 0, { wall: '#8c6a4a', roof: C.slate }); B('store', 'castleStore', 36, -736, 0, { wall: '#c9c4b6', roof: C.slate });
     for (const [x, z] of [[-9, -706], [9, -706], [-20, -712], [20, -712], [-9, -720], [9, -720], [-58, -744]]) brazier(x, z);
     { const x = 20, z = -722, g = on(y); put(g, lathe([[1.1, 0], [1.1, 0.8], [0.85, 0.82], [0.85, 0.2], [0.01, 0.2]], 14), S2, x, 0, z); for (const s of [1, -1]) put(g, box(0.12, 1.6, 0.12), WOOD, x + s * 0.95, 1.6, z); put(g, box(2.2, 0.12, 0.12), WOOD, x, 2.4, z); put(g, new THREE.ConeGeometry(1.5, 0.8, 4), SLATE, x, 2.9, z, 0, Math.PI / 4); circle(x, z, 1.2); lowTop(0.82, 1); } }
+
+  // ======== RAILS ALONG EVERY DROP: wherever one level ends above another (beside each gate at the head of a stair, along the
+  // front of every terrace, round the sunk quarter), a stone parapet stands on the upper edge. Stairs and ramps are left open.
+  { const RAIL = mat('#a49e92'), hAt = (i, j) => cellY(i, j, W + (i + 0.5) * G, N + (j + 0.5) * G);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (rampAt(i, j) >= 0) continue;
+      for (const [di, dj] of [[1, 0], [0, 1]]) { const i2 = i + di, j2 = j + dj; if (i2 >= NX || j2 >= NZ || rampAt(i2, j2) >= 0) continue; const a = hAt(i, j), b = hAt(i2, j2); if (Math.abs(a - b) < 1.5) continue;
+        const top = Math.max(a, b), s = a > b ? -1 : 1, ex = W + (i + 1) * G, ez = N + (j + 1) * G, mx = W + (i + 0.5) * G, mz = N + (j + 0.5) * G;
+        if (top === 22 && (dj ? ez === -700 && Math.abs(mx) < 62 : Math.abs(ex) === 62 && (ex > 0 || mz > -740))) continue; // the citadel has its own wall there
+        if (di) { const x = ex + s * 0.24; put(root, box(0.3, 0.2, G), RAIL, x, top + 1.02, mz); put(root, box(0.16, 0.86, G), S2, x, top + 0.48, mz); if (j % 2 === 0) put(root, box(0.4, 1.22, 0.4), S3, x, top + 0.61, N + j * G); }
+        else { const z = ez + s * 0.24; put(root, box(G, 0.2, 0.3), RAIL, mx, top + 1.02, z); put(root, box(G, 0.86, 0.16), S2, mx, top + 0.48, z); if (i % 2 === 0) put(root, box(0.4, 1.22, 0.4), S3, W + i * G, top + 0.61, z); } } } }
+
+  // ======== THE WALLS ARE LINED WITH BUILDINGS: along the inside of the outer wall and of the citadel's wall, wherever there
+  // is room, a house stands with its back to the wall and its door to the town. Nothing is put across a street, a stair
+  // or its foot and head, a tree, or anything that already stands there; each stands on one level.
+  { const paved = (x0, x1, z0, z1) => PV.some(p => p[1] > x0 && p[0] < x1 && p[3] > z0 && p[2] < z1), hit = (x0, x1, z0, z1) => {
+      for (const c of A.cols) { if (c.lv) continue; if (c.t === 'c') { if (c.x + c.r > x0 && c.x - c.r < x1 && c.z + c.r > z0 && c.z - c.r < z1) return true; } else if (c.x1 > x0 && c.x0 < x1 && c.z1 > z0 && c.z0 < z1) return true; }
+      for (const t of trees) if (t[0] > x0 - 2 && t[0] < x1 + 2 && t[1] > z0 - 2 && t[1] < z1 + 2) return true;
+      for (const R of RAMPS) { const ex = R[4] === 'x' ? 9 : 1.5, ez = R[4] === 'z' ? 9 : 1.5; if (R[1] + ex > x0 && R[0] - ex < x1 && R[3] + ez > z0 && R[2] - ez < z1) return true; }
+      const y = landY(x0, z0); for (let a = 0; a <= 5; a++) for (let b = 0; b <= 5; b++) if (Math.abs(landY(x0 + (x1 - x0) * a / 5, z0 + (z1 - z0) * b / 5) - y) > 0.01) return true;
+      return false; };
+    // a run of wall from a to b, the way in from it (nx, nz), how far its inner face is from its middle, what to build, and in what
+    const line = (ax, az, bx, bz, nx, nz, off, kinds, o) => { const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, rot = nz < 0 ? 2 : nz > 0 ? 0 : nx > 0 ? 1 : 3; let n = 0;
+      for (let t = 0; t < L - 5;) { const kind = kinds[n % kinds.length], { w, d } = K[kind][0], cx = ax + ux * (t + w / 2) + nx * (off + d / 2), cz = az + uz * (t + w / 2) + nz * (off + d / 2), ha = w / 2 + 0.5, fx = Math.abs(ux) * ha + Math.abs(nx) * d / 2, fz = Math.abs(uz) * ha + Math.abs(nz) * d / 2;
+        // its own ground, and three paces clear before its door
+        if (t + w > L || paved(cx - fx, cx + fx, cz - fz, cz + fz) || hit(cx - fx - (nx < 0 ? 3 : 0), cx + fx + (nx > 0 ? 3 : 0), cz - fz - (nz < 0 ? 3 : 0), cz + fz + (nz > 0 ? 3 : 0))) { t += 1.5; continue; }
+        B(kind, 'wallhouse', cx, cz, rot, o); n++; t += w + 1.1; } };
+    const OUT = ['cot', 'two', 'cot', 'store', 'cot', 'two', 'bake', 'cot'], off = TH / 2 + 0.55;
+    line(W + 7, S, E - 7, S, 0, -1, off, OUT); line(W + 7, N, E - 7, N, 0, 1, off, OUT); line(W, N + 7, W, S - 7, 1, 0, off, OUT); line(E, N + 7, E, S - 7, -1, 0, off, OUT);
+    const CIT = { wall: '#c9c4b6', roof: C.slate }, KEEP = ['cot', 'store', 'cot', 'smith'];
+    line(-58, -700, 58, -700, 0, -1, 1.35, KEEP, CIT); line(-62, -737, -62, -704, 1, 0, 1.35, KEEP, CIT); line(62, -744, 62, -704, -1, 0, 1.35, KEEP, CIT);
+    out.lined = bn; console.info('city buildings', bn); }
 
   bake(root, scene);
   return Object.assign(out, { gates, hub: [0, -536],

@@ -199,6 +199,38 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #tapmenu b{font-weight:600}#tapmenu b.foe{color:#ffff00}#tapmenu b.npc{color:#ffff00}#tapmenu b.obj{color:#00ffff}
 .splat{position:absolute;left:0;top:0;width:24px;height:22px;margin:-11px 0 0 -12px;display:flex;align-items:center;justify-content:center;font:800 13px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;background:radial-gradient(circle at 50% 45%,#d42020 55%,#7a0a0a 72%,transparent 74%);pointer-events:none}
 .splat.miss{background:radial-gradient(circle at 50% 45%,#2a6ad8 55%,#0c2a6a 72%,transparent 74%)}
+
+/* the screen, laid out like the old-school game on a phone: the map and the health and mana orbs top right, the tabs under
+   them, and whichever tab is open as a panel beside them. The world stays live behind it all. */
+#stat,#pauseBtn,#emb,#cluster .btn.small{display:none!important}
+#mini{left:auto!important;right:calc(var(--sr) + 4px)!important;top:calc(var(--st0) + 2px)!important;width:104px!important;height:104px!important;zoom:1!important;border:2px solid #3a3226;box-shadow:0 0 0 2px #14100b}
+#orbs{position:absolute;right:calc(var(--sr) + 4px);top:calc(var(--st0) + 112px);width:104px;display:flex;justify-content:space-between;align-items:center;padding-right:38px;box-sizing:border-box}
+.orb{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid #3a3226;background:#14100b;overflow:hidden;box-shadow:0 0 0 1px #14100b}
+.orb i{position:absolute;left:0;right:0;bottom:0;height:100%;background:#a31a1a;transition:height .2s}.orb.mp i{background:#2552c4}
+.orb b{position:absolute;inset:0;display:grid;place-items:center;font:800 13px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000,-1px 0 0 #000}
+#topr{right:calc(var(--sr) + 4px)!important;top:calc(var(--st0) + 112px)!important;zoom:1!important}#sky{width:32px;height:32px;border:2px solid #3a3226;box-sizing:content-box}#sky i{left:11px;top:11px}
+#tabs{position:absolute;right:calc(var(--sr) + 2px);top:calc(var(--st0) + 152px);width:108px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#tabs button{height:38px;border:2px solid #2a231a;border-radius:4px;background:linear-gradient(#4c4233,#3a3226);color:#d8c9a8;display:grid;place-items:center;padding:0}
+#tabs button svg{width:22px;height:22px}#tabs button.on{background:linear-gradient(#7a2c1c,#5a1f14);color:#ffd9a0}
+#panel{position:absolute;right:calc(var(--sr) + 114px);bottom:calc(var(--sb) + 6px);width:178px;max-height:calc(100% - var(--st0) - var(--sb) - 12px);display:none;flex-direction:column;background:#3e3529;border:2px solid #14100b;box-shadow:inset 0 0 0 1px #5a4e3c,0 4px 14px rgba(0,0,0,.5);border-radius:4px;font:600 13px system-ui,sans-serif;color:#e8dcc0}
+#panel.on{display:flex}
+#panel header{display:flex;justify-content:space-between;align-items:baseline;padding:4px 8px 3px;color:#ff981f;text-shadow:1px 1px 0 #000;border-bottom:1px solid #2a231a}#panel header span{color:#ffff00;font-size:12px}
+#pcontent{padding:5px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#pcontent .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+#pcontent .cell{width:auto;height:35px;border:1px solid rgba(0,0,0,.25);border-radius:3px;background:rgba(0,0,0,.16);color:#f0e2bc}
+#pcontent .cell svg{width:23px;height:23px}#pcontent .cell.empty{background:rgba(0,0,0,.08)}#pcontent .cell small{font-size:8px;opacity:.5}
+#pcontent .cell u{left:3px;right:auto;top:2px;bottom:auto;color:#ffff00;font-size:10px}
+#pcontent .prow{display:flex;justify-content:space-between;padding:3px 3px;border-bottom:1px solid rgba(0,0,0,.2)}#pcontent .prow b{color:#ffff00;font-weight:700}
+#pcontent .skg{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+#pcontent .skc{display:flex;align-items:center;gap:5px;height:30px;padding:0 5px;border:1px solid rgba(0,0,0,.3);border-radius:3px;background:rgba(0,0,0,.18);color:#ffff00;font:700 13px system-ui,sans-serif;text-shadow:1px 1px 0 #000}
+#pcontent .skc span{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;color:#fff;flex:none}#pcontent .skc span svg{width:14px;height:14px}#pcontent .skc em{margin-left:auto;font-style:normal}
+#pcontent .pl{display:block;width:100%;text-align:left;padding:7px 6px;border:0;border-bottom:1px solid rgba(0,0,0,.25);background:none;font:600 13px system-ui,sans-serif;color:#ff3b30;text-shadow:1px 1px 0 #000}
+#pcontent .pl.going{color:#ffff00}#pcontent .pl.done{color:#32d74b}#pcontent .pl.plain{color:#e8dcc0}#pcontent .pl small{float:right;color:#9fc4ff}
+#pcontent p{margin:5px 3px;font-weight:500;font-size:12.5px;line-height:1.35}#pcontent p.past{opacity:.55;text-decoration:line-through}#pcontent p.fin{color:#32d74b}#pcontent p.req{color:#ffb86b}
+#tapmenu b.item{color:#ff9040}
+#pause .ptabs [data-ptab]{display:none}
+#xpd{top:calc(var(--st0) + 8px)!important}#fps{right:auto!important;left:var(--sl);top:auto!important;bottom:var(--sb)}
+@media (max-height:372px){#tabs button{height:33px}#pcontent .cell{height:32px}}
 </style>
 </head>
 <body>
@@ -232,6 +264,9 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div id="stat"><div class="por"><span id="clvl">3</span></div>
     <div class="bars"><div class="b hp"><u></u><i></i><em id="hpt"></em></div><div class="b st"><i></i></div><div class="b mp"><i></i></div><div id="flaskInfo"></div></div></div>
   <div id="topr"><div id="sky" role="img"><i></i></div><div id="emb"><i></i><span id="embn">0</span></div><button id="pauseBtn" class="pe" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="1" width="4" height="16" fill="#e9d6a6"/><rect x="10" y="1" width="4" height="16" fill="#e9d6a6"/></svg></button></div>
+  <div id="orbs"><div class="orb hp" id="orbHp" title="Health"><i></i><b>10</b></div><div class="orb mp" id="orbMp" title="Mana"><i></i><b>0</b></div></div>
+  <div id="tabs" class="pe"></div>
+  <div id="panel" class="pe"><header><b id="ptitle"></b><span id="pnote"></span></header><div id="pcontent"></div></div>
   <div id="fps"></div>
   <div id="world"></div>
   <div id="bossbar"><div class="bn">Boss</div><div class="bb"><u></u><i></i></div></div>
@@ -257,8 +292,8 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 <tr><td>Camera</td><td>Drag to turn, pinch to zoom</td></tr>
 <tr><td>Stairs</td><td>Tap the stairs</td></tr>
 <tr><td>Fight</td><td>Tap a foe once; the hero strikes every few ticks</td></tr>
-<tr><td>Flask</td><td>Heal</td></tr>
-<tr><td>Weapon</td><td>Wield from the bag</td></tr>
+<tr><td>Bag</td><td>Tap a thing to use it (eat, wield, wear); hold for more</td></tr>
+<tr><td>Tabs</td><td>Bag, worn, skills, quests, spells, settings: under the map</td></tr>
 </table></div></div></div>
 
 <div id="confirm" class="screen modal"><div class="panel cbox"><h2 id="cfT">Are you sure?</h2><p id="cfP"></p><div class="two"><button class="btn" data-act="cfNo">Cancel</button><button class="btn gold" data-act="cfYes" id="cfY">Confirm</button></div></div></div>

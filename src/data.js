@@ -158,6 +158,7 @@ Object.assign(ITEMS, {
   package: { n: 'Sealed package', i: svg(IT.package), d: 'A tower pressed in the wax.' },
 });
 // What a newcomer from the far lands carries: the clothes worn, and a bag of supplies.
+for (const k in ITEMS) if (ITEMS[k].eat) ITEMS[k].eat = Math.max(1, Math.round(ITEMS[k].eat / 5)); // food heals in small numbers too: a cabbage 2, bread 3, a trout 6, a roast 5 to 10
 export const SUPPLIES = [['bread', 3], ['hatchet', 1], ['tinderbox', 1]]; // no weapon, no armour: those are made or earned
 // Gathering. Each try succeeds with a chance that rises with level, as in RuneScape; xp is paid per thing got.
 export const TRADE = {

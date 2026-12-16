@@ -35,6 +35,22 @@ The game's source is in `src/`. After editing it, run `npm install` once, then `
 - No stamina is spent fighting; spells still cost mana. The stamina bar is hidden.
 - Gone: the joystick, the attack, ability, dodge, jump and lock-on buttons, knockback and flinching. The flask button stays.
 
+### The screen (build 71)
+
+Laid out like old-school RuneScape on a phone. Top right: the map, with the health and mana orbs and the time of day under it,
+and six tabs under those: Inventory, Worn, Skills, Quests, Spells, Menu (settings, save and quit). A tab opens as a panel
+beside them (`renderPanel` in `src/main.js`); the world stays live, so the hero can be walked and fights go on with it open.
+A tap on a thing in the bag does the first thing it offers (Eat, Wield, Wear, Light); a long press lists everything, with
+Examine and Drop. There is no flask button: healing is food from the bag, and one point of health comes back every half minute.
+
+### Small numbers (build 71)
+
+- Health is the Health level: 10 to begin with, one more a level.
+- The hero hits 0 (a miss) or 1 up to his most: 2 at level 1, one more every six levels, a point or two from gear (`calc`).
+- What strikes the hero does 0 up to an eighth of its old figure (`hurtPlayer`): a cow 1, a fox 2, a wolf 3, a boar 4, a bear 5.
+- Health of things: chicken 3, sheep 6, cow 8, fox 10, foe 14, wolf 20, boar 26, bear 40, the boss 120. Food heals 2 to 12.
+- Cows, sheep and hens fight back when struck (`updateLive`), every four ticks, and keep to their pens.
+
 ## Systems
 
 - **Skills** level 1 to 99 on the RuneScape experience curve. Combat: Melee, Ranged, Magic, HP (4 xp per point of damage to the style used, 1.33 to HP). Trades: Woodcutting, Fishing, Mining, Cooking, Weapon crafting, Armor crafting, Crafting, Farming, Alchemy. Defence is not a skill; it comes from health and armour.
