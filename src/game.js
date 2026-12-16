@@ -435,7 +435,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     g.stairs = false; g.path = findPath(P.x, P.z, g.x, g.z, Math.round(P.lv)); g.left = g.path.length;
   }
   // The yellow cross for a walk, the red one for anything else, where the finger came down.
-  function cross(x, y, red) { const el = document.createElement('div'); el.className = 'tapx' + (red ? ' red' : ''); el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 520); }
+  function cross(x, y, red) { const el = document.createElement('div'); el.className = 'tapx' + (red ? ' red' : ''); el.style.left = x + 'px'; el.style.top = y + 'px'; el.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3 3L13 13M13 3L3 13" stroke="#000" stroke-width="4.5" stroke-linecap="round"/><path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; document.body.appendChild(el); setTimeout(() => el.remove(), 520); }
   function walkTo(x, z) {
     G.fight = null; G.lock = null; const B = at(x, z), mine = B && B === at(P.x, P.z); let lv = mine ? Math.round(P.lv) : 0;
     // a tap on a flight of stairs means up them, or down them: to just off the far end
@@ -489,7 +489,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : r[1].k === 'item' ? 'item' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
     menuEl.classList.add('on');
     const w = menuEl.offsetWidth, h = menuEl.offsetHeight; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
-    menuEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const f = rows[+el.dataset.i][2]; if (f) f(); };
+    let armed = false; menuEl.onpointerdown = e => { e.stopPropagation(); armed = true; }; // only a touch that begins on the list chooses from it: the press that opened it does not
+    menuEl.onclick = e => { e.stopPropagation(); if (!armed) return; const el = e.target.closest('.tmr'); closeMenu(); if (!el) return; const f = rows[+el.dataset.i][2]; if (f) f(); }; // chosen on the lift of the finger, so that nothing under the list is tapped by the same touch
   }
   G.showMenu = showMenu;
   function openMenu(cx, cy, c, ground) {

@@ -153,8 +153,8 @@ export function createInput(S) {
   };
   I.take = name => { const i = I.q.indexOf(name); if (i < 0) return false; I.q.splice(i, 1); return true; };
   I.reset = () => { dropAll(true); I.q.length = 0; I.casts.length = 0; I.atk = false; I.aim = null; I.dashAim = null; I.mx = I.my = I.sx = I.sy = 0; I.yaw = 0; I.elev = ELEV; };
-  document.addEventListener('touchstart', e => { if (e.target.closest && (e.target.closest('#hud') || e.target.id === 'c')) e.preventDefault(); }, { passive: false });
-  for (const t of ['touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('.scroll,.cscroll,.pbody,.foods,input')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => { if (e.target.closest && !e.target.closest('#tabs,#panel') && (e.target.closest('#hud') || e.target.id === 'c')) e.preventDefault(); }, { passive: false }); // (not on the tabs and the side panel: there a touch must become a click, and a drag must scroll)
+  for (const t of ['touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('.scroll,.cscroll,.pbody,.foods,#pcontent,input')) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
   return I;
 }

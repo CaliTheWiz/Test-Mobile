@@ -187,10 +187,9 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 
 /* point and click: no joystick; tap crosses, the long-press list, hit splats */
 #joy,#joyZone,.bars .b.st{display:none!important}
-.tapx{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;z-index:40;animation:tapx .5s steps(4) forwards}
-.tapx:before,.tapx:after{content:'';position:absolute;left:7px;top:0;width:4px;height:18px;background:#ffe23a;box-shadow:0 0 0 1px #000;transform:rotate(45deg)}
-.tapx:after{transform:rotate(-45deg)}.tapx.red:before,.tapx.red:after{background:#ff2a1a}
-@keyframes tapx{from{transform:scale(1.15)}to{transform:scale(.55);opacity:.2}}
+.tapx{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;pointer-events:none;z-index:40;color:#ffe23a;animation:tapx .45s ease-out forwards}
+.tapx.red{color:#ff2a1a}.tapx svg{display:block;width:100%;height:100%}
+@keyframes tapx{0%{transform:scale(1.25);opacity:1}70%{opacity:1}100%{transform:scale(.5);opacity:0}}
 #tapmenu{position:fixed;display:none;z-index:60;min-width:150px;max-width:86vw;background:#5d5447;border:2px solid #000;box-shadow:inset 0 0 0 1px #2a251e,0 6px 18px rgba(0,0,0,.6);font:600 15px system-ui,sans-serif;color:#fff;padding-bottom:3px}
 #tapmenu.on{display:block}
 #tapmenu .tmh{background:#000;color:#5d5447;padding:3px 8px;font-size:13px}
@@ -231,6 +230,18 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #pause .ptabs [data-ptab]{display:none}
 #xpd{top:calc(var(--st0) + 8px)!important}#fps{right:auto!important;left:var(--sl);top:auto!important;bottom:var(--sb)}
 @media (max-height:372px){#tabs button{height:33px}#pcontent .cell{height:32px}}
+
+/* build 72: the same screen, smaller */
+#mini{width:84px!important;height:84px!important}
+#orbs{top:calc(var(--st0) + 90px);width:84px;padding-right:29px}.orb{width:24px;height:24px;border-width:1.5px}.orb b{font-size:10.5px}
+#topr{top:calc(var(--st0) + 90px)!important}#sky{width:24px;height:24px;border-width:1.5px}#sky i{left:8px;top:8px;width:8px;height:8px}
+#tabs{top:calc(var(--st0) + 121px);width:88px;grid-template-columns:1fr 1fr 1fr;gap:2px}#tabs button{height:27px;border-width:1.5px;border-radius:3px}#tabs button svg{width:16px;height:16px}
+#panel{right:calc(var(--sr) + 94px);width:140px;font-size:11.5px}#panel header{padding:3px 6px 2px;font-size:11.5px}#panel header span{font-size:10.5px}
+#pcontent{padding:4px;touch-action:pan-y}#pcontent .cell{height:28px}#pcontent .cell svg{width:19px;height:19px}#pcontent .cell u{font-size:9px;left:2px;top:1px}#pcontent .cell small{font-size:7px}
+#pcontent .skc{height:24px;font-size:11.5px;gap:3px;padding:0 4px}#pcontent .skc span{width:16px;height:16px}#pcontent .skc span svg{width:11px;height:11px}
+#pcontent .pl{padding:6px 5px;font-size:11.5px}#pcontent p{font-size:11px}#pcontent .prow{padding:2px 3px}
+#tapmenu{min-width:104px;font:600 12px system-ui,sans-serif;padding-bottom:2px}#tapmenu .tmh{padding:2px 6px;font-size:11px}#tapmenu .tmr{padding:6px 8px}
+@media (max-height:372px){#tabs button{height:25px}#pcontent .cell{height:26px}}
 </style>
 </head>
 <body>
