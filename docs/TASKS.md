@@ -91,6 +91,34 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: `npm run shot -- T006_before 30 -712 3.14 0.8 1.6`
 - Status: open (needs a decision). Note, build 74: that wall was rebuilt with the city; the castle's front wall now has houses inside it and houses against its foot outside. The owner may close this.
 
+### T024 The Spells tab does not say what a spell does
+- Where: Spells tab
+- Problem: from review of build 77: a ready spell shows its cost but not its effect ("Bind" is opaque)
+- Check: every spell in the tab shows a line saying what it does
+- Pictures: T024_before
+- Status: open
+
+### T025 Halberd and axe icons look alike; faint thin icons
+- Where: Inventory tab
+- Problem: from review: halberd and axe both read as a stick with a small blade; curved sword and longbow are faint
+- Check: side by side at phone size, each of the 17 weapon classes can be named from its icon
+- Pictures: T025_before
+- Status: open
+
+### T026 Plate and mail are drawn alike; two-handers are held in one hand
+- Where: the hero wearing or holding them
+- Problem: from review: plate and mail use the same drawn pieces; greatsword, halberd and great hammer are held in one hand
+- Check: a hero in mail can be told from one in plate; a two-handed weapon is held in both hands
+- Pictures: T026_before
+- Status: open
+
+### T027 Magic lacks its Elden Ring half
+- Where: fighting with a staff
+- Problem: from review: a gathering cast cannot be broken by a blow, and no staff belongs to a school
+- Check: struck while a long bolt gathers, the cast is lost; (staves by school: needs the owner's word)
+- Pictures: none; a touch test
+- Status: open
+
 ## Done
 
 ### T005 Enemies attack by the tick
