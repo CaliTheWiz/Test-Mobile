@@ -96,7 +96,14 @@ export function buildCity(A) {
   const ROOFS = [], EAVE = 0.8; // the outline of every building with its roof, so that no two roofs ever meet (a roof reaches about 0.75 past the walls)
   const roofAt = (x, z, w, d, rot) => { const hw = (rot % 2 ? d : w) / 2 + EAVE, hd = (rot % 2 ? w : d) / 2 + EAVE; return [x - hw, x + hw, z - hd, z + hd]; };
   const roofFree = (r, m = 0) => !ROOFS.some(q => q[1] + m > r[0] && q[0] - m < r[1] && q[3] + m > r[2] && q[2] - m < r[3]);
-  const B = (kind, name, x, z, rot, o = {}, extra) => { const [shape, k0, k1, cellar] = K[kind], n = bn++; ROOFS.push(roofAt(x, z, o.w || shape.w, o.d || shape.d, rot)); build(name + n, { ...shape, x, z, y: landY(x, z), rot, roof: RF[n % 4], wall: STONE[n % 3], shutter: SHUT[n % 4], path: 0.3, ...o }, 0, k0, k1, cellar || o.cellar, extra); };
+  // what a district's buildings are roofed and walled with, so that each can be told from its neighbours (T017). A building's own colours, if it is given any, win.
+  const LOOKS = { gate: [[C.tile, '#b5552f', C.tile], ['#e6dcc0', '#dcd0b0', '#ece4d2']], commons: [[C.thatch, '#c9b06a', C.thatch], ['#b9ab8c', '#a89a7c', '#c2b596']], canal: [['#6f6248', '#84744f', '#5c5340', '#8a7a58'], ['#8c7a62', '#7d6c56', '#9a8870']],
+    market: [['#c9a23f', C.tile, '#4f8a6a', '#c9a23f'], ['#ece4d2', '#e6dcc0', '#f0e8d4']], trades: [['#44474c', '#3c3a38', '#525863'], ['#8a5a48', '#7d5242', '#94624e']], temple: [['#5f6f8c', '#56657f'], ['#d6d0c0', '#cfc8b6']],
+    upper: [['#34506e', '#3b5878'], ['#dedad0', '#d4cfc2']], barracks: [['#7a3a30', '#6e342c'], ['#a39d92', '#999388']], castle: [[C.slate], ['#c9c4b6']], out: [[C.thatch, '#b89c58', '#a8904e'], ['#b9ab8c', '#a89a7c', '#9c8c6c']] };
+  for (const k in LOOKS) { const th = k === 'commons' || k === 'canal' || k === 'out'; for (const c of LOOKS[k][0]) A.stuff(c, th ? 5 : 4); for (const c of LOOKS[k][1]) A.stuff(c, k === 'barracks' || k === 'temple' || k === 'castle' ? 1 : 2); } /* what each new colour is made of: thatch or tile on top, plaster or stone below (surf.js) */
+  const district = (x, z) => x < W || x > E || z < N || z > S ? 'out' : x > MOUND.x0 - 2 && x < MOUND.x1 + 2 && z > MOUND.z0 - 2 && z < MOUND.z1 + 2 ? 'castle' : x < -52 ? (z > -574 ? 'commons' : z > -664 ? 'market' : 'temple') : x > 52 ? (z > -562 ? 'canal' : z > -664 ? 'trades' : 'barracks') : z > -572 ? 'gate' : z < -664 ? 'upper' : 'gate';
+  const look = (x, z, n) => { const [r, w] = LOOKS[district(x, z)]; return { roof: r[(n * 7 + Math.floor(rnd(n, 31) * 3)) % r.length], wall: w[n % w.length] }; };
+  const B = (kind, name, x, z, rot, o = {}, extra) => { const [shape, k0, k1, cellar] = K[kind], n = bn++; o = { ...look(x, z, n), ...o }; ROOFS.push(roofAt(x, z, o.w || shape.w, o.d || shape.d, rot)); build(name + n, { ...shape, x, z, y: landY(x, z), rot, roof: RF[n % 4], wall: STONE[n % 3], shutter: SHUT[n % 4], path: 0.3, ...o }, 0, k0, k1, cellar || o.cellar, extra); };
   const northOf = (z, d, w = 5) => z - w / 2 - d / 2 - 0.7, southOf = (z, d, w = 5) => z + w / 2 + d / 2 + 0.7;
   const goods = (x, z, s = 0) => { crate(at(x, z), x, z, 0.7, x + s); circle(x, z, 0.55); barrel(at(x, z), x + 1.1, z - 0.5); circle(x + 1.1, z - 0.5, 0.4); };
 
@@ -120,7 +127,7 @@ export function buildCity(A) {
     for (let t = jit * rnd(sd, 1) * 3; t < L - 5;) { sd++;
       const kind = jit ? kinds[Math.floor(rnd(sd, 2) * kinds.length)] : kinds[n % kinds.length], k0 = K[kind][0], big = !!k0.upper || kind === 'inn' || kind === 'block',
         sw = jit ? (big ? 0.95 + 0.17 * rnd(sd, 9) : 0.88 + 0.3 * rnd(sd, 9)) : 1, sdp = jit ? (big ? 0.97 + 0.12 * rnd(sd, 10) : 0.9 + 0.22 * rnd(sd, 10)) : 1,
-        w = +(k0.w * sw).toFixed(2), d = +(k0.d * sdp).toFixed(2), side = jit >= 0.5 && kind !== 'inn' && kind !== 'block' && kind !== 'hall' && rnd(sd, 11) < 0.26 * jit, rr = side ? (rot + (rnd(sd, 12) < 0.5 ? 1 : 3)) % 4 : rot,
+        w = +(k0.w * sw).toFixed(2), d = +(k0.d * sdp).toFixed(2), side = jit >= 0.5 && kind !== 'inn' && kind !== 'block' && kind !== 'hall' && rnd(sd, 11) < (q.turn || 0.26 * jit), rr = side ? (rot + (rnd(sd, 12) < 0.5 ? 1 : 3)) % 4 : rot,
         along = side ? d : w, across = side ? w : d,
         back = off + jit * (2.2 * rnd(sd, 3) + 1.0 * (1 + Math.sin(t * 0.075 + ph))),
         cx = ax + ux * (t + along / 2) + nx * (back + across / 2), cz = az + uz * (t + along / 2) + nz * (back + across / 2),
@@ -136,7 +143,9 @@ export function buildCity(A) {
   const tree = (x, z, i = 0, k) => trees.push([x, z, k || ['oak', 'maple', 'tree', 'oak'][i % 4], 0.9 + 0.35 * rnd(i, 77)]);
   const clutter = (x, z, i) => { const k = i % 5; if (k === 0) goods(x, z, i); else if (k === 1) { cart(at(x, z), x, z, i * 1.3); circle(x, z, 1.0); } else if (k === 2) { hay(at(x, z), x, z, i); circle(x, z, 0.6); } else if (k === 3) { barrel(at(x, z), x, z); circle(x, z, 0.4); } else { woodpile(at(x, z), x, z, i * 0.9); circle(x, z, 0.6); } };
   const well = (x, z) => { const g = at(x, z); put(g, lathe([[1.1, 0], [1.1, 0.8], [0.85, 0.82], [0.85, 0.2], [0.01, 0.2]], 14), S2, x, 0, z); for (const s of [1, -1]) put(g, box(0.12, 1.6, 0.12), WOOD, x + s * 0.95, 1.6, z); put(g, box(2.2, 0.12, 0.12), WOOD, x, 2.4, z); put(g, new THREE.ConeGeometry(1.5, 0.8, 4), SLATE, x, 2.9, z, 0, Math.PI / 4); circle(x, z, 1.2); lowTop(0.82, 1); };
-  const poor = sd => ({ roof: C.thatch, wall: ['#b9ab8c', '#a89a7c', '#c2b596'][sd % 3] }), rich = () => ({ wall: '#c9c2b2', roof: C.slate }), grey = () => ({ wall: '#a39d92', roof: C.slate }), trade = (sd, k) => k === 'barn' ? { wall: '#8c6a4a' } : {};
+  const strawman = (x, z, i, y = 0) => { const g = grp(on(y), x, 0, z, 0.5 * i); put(g, cyl(0.08, 0.1, 1.7, 6), WOOD, 0, 0.85, 0); put(g, box(1.3, 0.1, 0.1), WOOD, 0, 1.3, 0); put(g, lump(new THREE.CapsuleGeometry(0.26, 0.5, 3, 8), 0.03, 4), mat('#b79a55'), 0, 1.05, 0); put(g, lump(new THREE.IcosahedronGeometry(0.2, 1), 0.04, 5), mat('#b79a55'), 0, 1.75, 0); circle(x, z, 0.35); };
+  const butt = (x, z, y = 0) => { const g = grp(on(y), x, 0, z); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, -0.4, 0.7, 0.2, 0.25); put(g, cyl(0.06, 0.07, 1.5, 5), WOOD, 0.4, 0.7, 0.2, 0.25); const t = put(g, cyl(0.62, 0.62, 0.2, 18), mat('#d8c9a0'), 0, 1.1, 0, Math.PI / 2 - 0.25); put(t, cyl(0.4, 0.4, 0.21, 18), mat('#b9483a')); put(t, cyl(0.16, 0.16, 0.22, 12), mat('#e8c040')); rect(x - 0.7, x + 0.7, z - 0.5, z + 0.5); };
+  const poor = () => ({}), rich = () => ({}), grey = () => ({}), trade = (sd, k) => k === 'barn' ? { wall: '#6e4a38' } : {}; /* (colours now come from the district: LOOKS) */
 
   // ======== THE STREETS. One avenue from the south gate to the foot of the castle and another from its back to the north
   // gate; a street all the way round the castle; a road to the west gate and one to the east; and lanes behind them.
@@ -150,7 +159,7 @@ export function buildCity(A) {
   // ======== 1. THE GATE DISTRICT (south, middle): where you come in. The hearth-fountain, the gate inn, stables and carters.
   { const fx = 0, fz = -530, g = on(0); put(g, lathe([[3.4, 0], [3.4, 0.6], [3.1, 0.62], [3.0, 0.3], [0.01, 0.3]], 24), S1, fx, 0, fz); put(g, cyl(3.0, 3.0, 0.04, 24), WATER, fx, 0.46, fz); put(g, lathe([[0.7, 0], [0.5, 0.5], [0.34, 1.7], [0.5, 1.85], [1.3, 2.0], [1.35, 2.12], [0.3, 2.14], [0.22, 2.9], [0.4, 3.0], [0.7, 3.08], [0.01, 3.1]], 16), S3, fx, 0.3, fz); put(g, lathe([[0.2, 0], [0.26, 0.12], [0.14, 0.4], [0.02, 0.7]], 8), FLAME, fx, 3.4, fz); circle(fx, fz, 3.5); lowTop(0.62, 1);
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.52, x = fx + Math.sin(a) * 6.4, z = fz + Math.cos(a) * 6.4; if (Math.abs(x) < 4) continue; bench(g, x, z, a + Math.PI); rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6); lowTop(0.5, 1); } for (const [x, z] of [[-7, -523], [7, -523], [-7, -537], [7, -537]]) brazier(x, z); }
-  B('inn', 'gateInn', -14, southOf(-530, 6.4), 2); B('barn', 'stable', -32, southOf(-530, 6.2), 2, { wall: '#9a6a4a', roof: C.tile }); B('barn', 'stable', -45, southOf(-530, 6.2) + 0.8, 2, { wall: '#9a6a4a', roof: C.tile });
+  B('inn', 'gateInn', -14, southOf(-530, 6.4), 2); B('barn', 'stable', -32, southOf(-530, 6.2), 2, { wall: '#9a6a4a' }); B('barn', 'stable', -45, southOf(-530, 6.2) + 0.8, 2, { wall: '#9a6a4a' });
   ['store', 'bake', 'store'].forEach((k, i) => B(k, 'shop', 14 + i * 9.4, southOf(-530, K[k][0].d) + (i === 1 ? 0.9 : 0), 2));
   row(-44, -532.5, -9, -532.5, 0, -1, ['two', 'two', 'cot', 'hall'], { name: 'townhouse', jit: 0.5 }); row(9, -532.5, 44, -532.5, 0, -1, ['two', 'cot', 'two'], { name: 'townhouse', jit: 0.5 });
   row(-44, -553.5, -6, -553.5, 0, -1, ['cot', 'two', 'cot'], { jit: 0.7 }); row(6, -553.5, 44, -553.5, 0, -1, ['cot', 'cot', 'two'], { jit: 0.7 });
@@ -168,8 +177,8 @@ export function buildCity(A) {
 
   // ======== 3. THE CANAL QUARTER (south-east, sunk below the rest): poor houses on the quays, boats, the one footbridge
   put(root, box(8, 0.05, 60), WATER, 88, -5.5, -526); for (const z of [-500, -512, -540, -550]) { const g = grp(root, 88 + (z % 3 ? 1.6 : -1.4), -5.45, z, z); put(g, lathe([[0.01, 0], [0.7, 0.1], [0.75, 0.45], [0.6, 0.5], [0.55, 0.2], [0.01, 0.16]], 8), WOOD).scale.set(1, 1, 2.6); } // the canal, and boats on it
-  line(82, -554, 82, -498, -1, 0, 0.7, ['cot'], poor, { name: 'hovel', jit: 0.8, face: 1 }); line(94, -554, 94, -498, 1, 0, 0.7, ['cot'], poor, { name: 'hovel', jit: 0.8, face: 1 });
-  line(56, -554, 56, -498, 1, 0, 0.5, ['cot'], poor, { name: 'hovel', jit: 1 }); line(119.5, -552, 119.5, -500, -1, 0, 0.4, ['cot'], poor, { name: 'hovel', jit: 1 });
+  line(82, -554, 82, -498, -1, 0, 0.7, ['cot', 'cot', 'store'], poor, { name: 'hovel', jit: 0.8, face: 1, turn: 0.45 }); line(94, -554, 94, -498, 1, 0, 0.7, ['cot', 'cot', 'store'], poor, { name: 'hovel', jit: 0.8, face: 1, turn: 0.45 });
+  line(56, -554, 56, -498, 1, 0, 0.5, ['cot', 'cot', 'store'], poor, { name: 'hovel', jit: 1, turn: 0.45 }); line(119.5, -552, 119.5, -500, -1, 0, 0.4, ['cot', 'cot', 'store'], poor, { name: 'hovel', jit: 1, turn: 0.45 });
   for (const [x, z] of [[70, -528], [96.5, -528], [70, -500], [112, -546]]) if (free(x, z, 0.5)) brazier(x, z); scatter(58, 118, -554, -498, 16, 33, 1.0, (x, z, i) => i % 3 ? goods(x, z, 1) : (barrel(at(x, z), x, z), circle(x, z, 0.4)));
   { const BR = BRIDGES[1], top = x => -5 + deckLift(BR, x, -528), prof = (y0, lift, a0 = BR[0], a1 = BR[1]) => { const sh = new THREE.Shape(); sh.moveTo(a0, top(a0) + lift); for (let k = 1; k <= 24; k++) { const x = a0 + (a1 - a0) * k / 24; sh.lineTo(x, top(x) + lift); } return sh; };
     // the footbridge (T022): a hump of stone over the channel on one round arch, its deck where the hero walks (BRIDGES[1] in land.js), a low wall each side
@@ -203,6 +212,14 @@ export function buildCity(A) {
     const CIT = { wall: '#c9c4b6', roof: C.slate };
     B('smith', 'armoury', -22, northOf(-606, 5.4, 4), 0, CIT); B('hall', 'guardhouse', 23, northOf(-606, 5.6, 4), 0, CIT); B('barn', 'castleStable', -24, -648, 0, { wall: '#8c6a4a', roof: C.slate }); B('store', 'castleStore', 25, -649, 0, CIT);
     for (const [x, z] of [[-9, -594], [9, -594], [-18, -602], [18, -602], [-9, kz + 8], [9, kz + 8], [-34, -636]]) brazier(x, z); well(20, -626);
+    // the court is lived in (T018): a garden with a statue on the west side, a drill ground on the east, lamps down the way to the keep, a second yard behind it, and the clutter of a working castle wherever there is room
+    { const gx = -19, gz = -622; for (const [dx, dz] of [[-7, -5], [7, -5], [-7, 5], [7, 5]]) tree(gx + dx, gz + dz, dx + dz, 'maple'); statue(gx, gz, 5); for (const sgn of [1, -1]) { bench(on(y), gx + sgn * 3.6, gz + 2.4, sgn > 0 ? -Math.PI / 2 : Math.PI / 2); rect(gx + sgn * 3.6 - 0.3, gx + sgn * 3.6 + 0.3, gz + 1.65, gz + 3.15); lowTop(0.5, 1); }
+      for (let i = 0; i < 5; i++) strawman(15 + (i % 3) * 5.5 + rnd(i, 8), -612 - Math.floor(i / 3) * 6 - (i % 2), i, y); for (let i = 0; i < 2; i++) butt(28 + i * 4, -621, y);
+      fence(root, A.cols, 11, -609, 33, -609); fence(root, A.cols, 33, -609, 33, -622);
+      for (const z of [-598, -612, -620]) for (const sgn of [1, -1]) lampAt(sgn * 4.2, z);
+      for (const [x, z] of [[-8, -651], [8, -651]]) tree(x, z, x, 'yew'); statue(0, -652, 4.4);
+      for (const sgn of [1, -1]) { tree(sgn * 11.5, -599.5, sgn + 2, 'yew'); cart(on(y), sgn * 15, -603.2, sgn * 0.6); circle(sgn * 15, -603.2, 1.0); goods(sgn * 7.5, -600.5, sgn); hay(on(y), sgn * 20, -598, sgn); circle(sgn * 20, -598, 0.6); strawman(sgn * 26.5, -601, sgn + 3, y); }
+      scatter(MOUND.x0 + 3, MOUND.x1 - 3, MOUND.z0 + 3, MOUND.z1 - 4, 34, 93, 1.2, clutter); }
     line(CW + 3, CS, -9, CS, 0, -1, 1.35, ['cot', 'store', 'cot'], CIT, { name: 'wallhouse' }); line(9, CS, CE - 3, CS, 0, -1, 1.35, ['store', 'cot', 'smith'], CIT, { name: 'wallhouse' }); line(CE, CN + 4, CE, CS - 16, -1, 0, 1.35, ['cot', 'store', 'cot', 'smith'], CIT, { name: 'wallhouse' });
     // at the foot of the mound, outside it: the statues and fires at the great stair, and houses with their backs to the rock
     for (const s of [1, -1]) { statue(s * 10.5, -577, 5, s > 0 ? -0.5 : 0.5); brazier(s * 7.6, -573.5); }

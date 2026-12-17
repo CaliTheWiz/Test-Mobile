@@ -1152,13 +1152,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // shaking its head after a miss, which is the time to hit it.
   const DEN = { x: town.pond[0] + 2.6, z: town.pond[1] - 2.2 };
   // Beasts share one way of fighting (see updateFox). A wolf is the fox's bigger, harder cousin, out in the country.
-  // The beasts of the wilds. ring: how far off it circles; leap: how far it can spring; windS and windN: how long it
+  // The beasts of the wilds. ticks: how many game ticks between its bites (T005). ring: how far off it circles; leap: how far it can spring; windS and windN: how long it
   // gathers itself for a spring and for a bite; reach: how far a bite or swipe carries; rest: how long it is spent after.
   const BEAST = {
-    fox: { hp: 10, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
-    wolf: { hp: 20, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
-    boar: { hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
-    bear: { hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
+    fox: { ticks: 4, hp: 10, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
+    wolf: { ticks: 4, hp: 20, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
+    boar: { ticks: 5, hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
+    bear: { ticks: 6, hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
   };
   function spawnBeast(type, den, area, elite) {
     const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
@@ -1196,24 +1196,18 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     let mv = 0; ps.crouch = ps.lunge = ps.jaw = ps.ears = ps.shake = ps.hurt = 0; ps.lash = 0.15;
     const go = (a, sp) => { e.x += Math.sin(a) * sp * dt; e.z += Math.cos(a) * sp * dt; mv = Math.min(1, sp / 3); };
     const face = (a, k) => { let d = a - e.ang; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; e.ang += d * Math.min(1, k * dt); };
-    const strike = () => { e.t = 0; e.state = 'windup'; e.atk = dist < b.reach + 0.5 || !b.leap ? { k: 'snap', wind: b.windN } : { k: 'spring', wind: b.windS, d: Math.min(b.leap, dist + 1.2) }; };
     if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 36)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its lair
     switch (e.state) {
       case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 13) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
       case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
-      case 'emerge': face(toP, 6); if (dist > b.ring + 0.5) go(e.ang, b.run * slow); else { e.state = 'circle'; e.t = 0; e.dur = 0.7 + Math.random() * 1.1; e.dir = Math.random() < 0.5 ? 1 : -1; } break;
-      case 'circle': { e.t += dt; const want = dist - b.ring, a = toP + e.dir * (Math.PI / 2 - 0.35) + Math.sign(want) * 0.6 * Math.min(1, Math.abs(want)); face(e.t > e.dur - 0.3 ? toP : toP + e.dir * 0.75, 7); go(a, 1.9 * slow); ps.lash = 0.4; // it goes round you with its body half turned along its path, and squares up just before it strikes
-        if (dist > b.ring + 5) e.state = 'emerge'; else if (e.t > e.dur) strike(); break; }
-      case 'windup': { e.t += dt; face(toP, e.t < e.atk.wind * 0.7 ? 10 : 2); const u = Math.min(1, e.t / (e.atk.wind * 0.5));
-        if (e.atk.k === 'spring') { ps.crouch = u; ps.lash = 1; ps.ears = 0.6 * u; if (b.charge) { ps.hurt = -0.5 * u; e.ph += dt * 14; mv = 0.5; } } else { ps.crouch = 0.35 * u; ps.ears = u; ps.jaw = 0.4 * u; ps.hurt = -0.6 * u; } // a spring: down low, tail thrashing (a boar paws the ground). A bite: ears back, lips drawn
-        if (e.t >= e.atk.wind) { e.state = e.atk.k === 'spring' ? 'spring' : 'snap'; e.t = 0; e.hitDone = false; sfx('grunt'); } break; }
-      case 'spring': { e.t += dt; const T = b.charge ? 0.7 : 0.34; go(e.ang, e.t < T ? e.atk.d / T : 2.5); ps.lunge = 1; ps.jaw = 1; mv = b.charge ? 1 : 0.4;
-        if (!e.hitDone && dist < e.r + 0.85) { e.hitDone = true; hurtPlayer(Math.round(16 * e.dmg), e.x, e.z, e, { kb: b.charge ? 9 : 5 }); }
-        if (e.t > T + 0.08) { e.state = 'recover'; e.t = 0; e.dur = b.rest; } break; }
-      case 'snap': e.t += dt; ps.lunge = 0.5; ps.jaw = 1; if (e.t > 0.06 && !e.hitDone) { e.hitDone = true; hitPlayerShape(e, { t: 'cone', r: b.reach * (e.elite ? 1.25 : 1), a: b.leap ? 1.4 : 2.0 }, Math.round(11 * e.dmg)); } if (e.t > 0.28) { e.state = 'recover'; e.t = 0; e.dur = b.rest * 0.8; } break;
-      case 'recover': e.t += dt; ps.shake = e.t < 0.6 ? 1 : 0; ps.lash = 0.1; if (e.t > e.dur) { e.state = 'circle'; e.t = 0; e.dur = 0.5 + Math.random() * 0.9; e.dir *= -1; } break;
-      case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); face(toP, 8); if (e.t > 0.4) { if (dist < b.reach + 2.5) strike(); else { e.state = 'circle'; e.t = 0; e.dur = 0.4 + Math.random() * 0.5; } } break; // struck, it gives ground, then comes straight back at you
-      default: e.state = 'circle'; e.t = 0; e.dur = 0.6; // anything it does not know how to be, it shakes off
+      case 'emerge': face(toP, 6); if (dist > e.r + 1.0) go(e.ang, b.run * slow); else { e.state = 'fight'; e.cd = Math.max(e.cd || 0, TICK); } break;
+      // In reach it fights by the tick, as the hero does (T005, build 76): no gathering itself, no spring to step aside from. It keeps
+      // close, and every so many ticks it snaps; whether the snap lands, and how hard, is rolled (hurtPlayer).
+      case 'fight': { face(toP, 9); if (dist > e.r + 1.0) go(e.ang, b.run * slow); e.cd -= dt; if (e.snapT > 0) { e.snapT -= dt; ps.lunge = 0.5; ps.jaw = 1; } else ps.ears = 0.5;
+        if (e.cd <= 0 && dist < b.reach + 0.4) { e.cd += TICK * (b.ticks || 4); if (e.cd < 0) e.cd = TICK * (b.ticks || 4); e.snapT = 0.26; sfx('grunt'); (e.hits = e.hits || []).push(G.time); hurtPlayer(Math.round(11 * e.dmg), e.x, e.z, e, {}); } else if (e.cd < 0) e.cd = 0;
+        break; }
+      case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); face(toP, 8); if (e.t > 0.4) e.state = 'fight'; break; // struck, it gives ground, then comes straight back at you
+      default: e.state = 'fight'; // anything it does not know how to be, it shakes off
     }
     if (mv) e.ph += dt * (6 + 8 * mv);
     ps.move = mv; ps.ph = e.ph; ps.t = G.time; poseFox(e.ch, ps);

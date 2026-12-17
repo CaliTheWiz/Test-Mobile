@@ -66,13 +66,6 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
-### T005 Enemies attack by the tick
-- Where: any hostile beast (fox, wolf, boar, bear) and the foe in the old courtyard
-- Problem: the hero fights by the tick, but enemies still use their old wind-up attacks, which can no longer be dodged
-- Check: a wolf in reach of the hero deals its hits at a fixed number of ticks apart, with no wind-up pose held
-- Pictures: none needed; add a check to `tests/touch_test.py`
-- Status: open
-
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
 - Problem: the street and towers left room for only a few houses there
@@ -94,42 +87,61 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: none yet
 - Status: open (design drafted for the owner in build 74; waiting on the owner's answers; nothing built)
 
+## Done
+
+### T005 Enemies attack by the tick
+- Where: any hostile beast (fox, wolf, boar, bear) and the foe in the old courtyard
+- Problem: the hero fights by the tick, but enemies still use their old wind-up attacks, which can no longer be dodged
+- Check: a wolf in reach of the hero deals its hits at a fixed number of ticks apart, with no wind-up pose held
+- Pictures: none needed; add a check to `tests/touch_test.py`
+- Status: done (build 76)
+
+- Result: beasts fight by the tick: in reach, a fox or wolf bites every 4 ticks, a boar every 5, a bear every 6, with no wind-up; the hit is rolled. Touch test: a wolf's bites are 2.4 s apart. The old courtyard's foes are shut away (not in the game), so they were left.
+
 ### T017 Districts look alike
 - Where: the gate district, the commons, the trades (city)
 - Problem: from the first review: seen from above, ordinary districts read as the same houses, because they share the village's building shapes
 - Check: from above, each of the nine districts can be told from its neighbours by its buildings alone
 - Pictures: T017_before (plan and aerial)
-- Status: open
+- Status: done (build 76)
+
+- Result: each district has its own roofs and walls (`LOOKS` in `src/city.js`): gate red tile on cream; commons bright thatch; canal dull reed on dark timber; market ochre, green and red; trades slate and black on brick; temple blue-grey on pale stone; upper ward deep blue on white; barracks dark red on grey. Reviewer: pass (commons and canal the closest pair).
 
 ### T018 Castle court is bare
 - Where: inside the castle walls (0, -620)
 - Problem: from review: a big empty paved court; few buildings, little life
 - Check: no stretch of the court wider than 15 paces has nothing in it
 - Pictures: T018_before
-- Status: open
+- Status: done (build 76)
+
+- Result: a garden with a statue, a drill ground with straw men and butts, lamps down the avenue, yews, carts, goods. Reviewer: pass, narrowly (two patches about 15 paces).
 
 ### T019 See-through holes when the hero walks behind a tower
 - Where: castle towers, slum huts by the east road
 - Problem: from review: the fade that shows the hero behind things leaves a ragged dotted hole in tower stonework and a smear on hut walls
 - Check: with the hero behind a tower, the fade is a clean shape round him
 - Pictures: T019_before
-- Status: open
+- Status: done (build 76)
+
+- Result: the cut-away's soft edge is a tenth of its width (was two fifths). Reviewer: pass, clean circles.
 
 ### T020 Far views of the city are washed out
 - Where: any view from far off (zoomed out over the city)
 - Problem: from review: far views fade to near grey-white while near views are full colour
 - Check: a zoomed-out view keeps roof colours readable
 - Pictures: T020_before
-- Status: open
+- Status: done (build 76)
+
+- Result: the washed-out pictures were taken from a test-only height. A player's farthest view (zoom 1.7) keeps roof colours. Reviewer: pass. No change made.
 
 ### T021 The canal quarter is all one house
 - Where: canal quarter (88, -528)
 - Problem: from review: every hovel has the same thatch and faces the same way
 - Check: no four neighbouring hovels share roof and facing
 - Pictures: T021_before
-- Status: open
+- Status: done (build 76)
 
-## Done
+- Result: canal huts come in four roof tones and three sizes, and nearly half are turned side-on. Reviewer: pass.
 
 ### T022 Bridges are not real: the hero walks through them
 - Where: the drawbridge at the city's south gate (0, -482); the canal footbridge (88, -528); the bridges in the wilds (forest Z 28, valley Z -128)

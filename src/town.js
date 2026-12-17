@@ -55,7 +55,7 @@ function house(o) {
     for (const [k, sz] of [['us', 1], ['un', -1]]) { put(P[k], box(W2 + 0.06, 0.16, 0.34), T, 0, 0.45 + h, sz * (D2 / 2 - 0.14)); for (let i = 0; i <= 5; i++) put(P[k], box(0.14, upper, 0.1), T, -w / 2 - 0.2 + i * (w + 0.4) / 5, uy, sz * (D2 / 2 + 0.01)); }
     for (const [k, sx] of [['ue', 1], ['uw', -1]]) { put(P[k], box(0.34, 0.16, D2 + 0.06), T, sx * (W2 / 2 - 0.14), 0.45 + h, 0); for (let i = 0; i <= 3; i++) put(P[k], box(0.1, upper, 0.14), T, sx * (W2 / 2 + 0.01), uy, -d / 2 - 0.2 + i * (d + 0.4) / 3); }
   }
-  const hw = w / 2 + 0.45, len = Math.hypot(hw, rise) + 0.25, ang = Math.atan2(rise, hw), R = mat(roof), R2 = mat(roof === C.thatch ? '#a58947' : roof === C.tile ? '#7a3f2e' : '#525863');
+  const hw = w / 2 + 0.45, len = Math.hypot(hw, rise) + 0.25, ang = Math.atan2(rise, hw), R = mat(roof), R2 = mat(roof === C.thatch ? '#a58947' : roof === C.tile ? '#7a3f2e' : roof === C.slate ? '#525863' : '#' + new THREE.Color(roof).multiplyScalar(0.8).getHexString()); /* its ridge and battens: a shade darker than the roof, whatever colour that is */
   for (const s of [1, -1]) { const sl = put(g, box(len, 0.16, d + 0.9), R, s * (hw / 2 - 0.06), top + rise / 2 + 0.02, 0, 0, 0, -s * ang); for (let i = 1; i < 4; i++) put(sl, box(len * 0.98, 0.03, 0.05), R2, 0, 0.09, -(d + 0.9) / 2 + i * (d + 0.9) / 4); for (let i = 0; i < 5; i++) put(sl, box(0.05, 0.035, d + 0.86), R2, -len / 2 + 0.2 + i * (len - 0.3) / 4, 0.09, 0); } // courses and battens
   put(g, box(0.22, 0.2, d + 1.0), R2, 0, top + rise + 0.06, 0);
   const gable = new THREE.Shape(); gable.moveTo(-w / 2 - (upper ? 0.25 : 0), 0); gable.lineTo(w / 2 + (upper ? 0.25 : 0), 0); gable.lineTo(0, rise * (w / 2 + (upper ? 0.25 : 0)) / hw); gable.closePath();
@@ -414,7 +414,7 @@ export function buildTown(scene, cols) {
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
   // ---- the city beyond the pass is put up by the same builder, so its buildings work exactly as these do (city.js)
   const cityFrom = scene.children.length, cityAll = new THREE.Group(); // everything the city puts in the world is gathered under one parent, so that it can all be put out of sight when you are far from it
-  const city = buildCity({ scene, cols, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees, woodpile });
+  const city = buildCity({ scene, cols, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees, woodpile, stuff: (c, v) => { if (!mats[c]) STUFF[c] = v; } });
   for (const o of scene.children.slice(cityFrom)) cityAll.add(o); scene.add(cityAll); city.all = cityAll;
   { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
     const clear = (x, z) => { if (BARE.some(b => x > b[0] - 0.5 && x < b[2] + 0.5 && z > b[1] - 0.5 && z < b[3] + 0.5)) return false; if (buildings.some(b => Math.abs(x - b.x) < b.hw + 1.1 && Math.abs(z - b.z) < b.hd + 1.1)) return false;

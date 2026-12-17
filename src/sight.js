@@ -1,6 +1,6 @@
 // Nothing stands between the camera and the hero. Whatever scenery would (a tree's crown, a roof, a wall, a rock face) is cut
-// away where it is drawn, in a tunnel along the line of sight: narrow at the hero, widening towards the camera, with a broken
-// edge so it reads as a gap and not a hole. The camera itself never moves for it, so the view never jumps.
+// away where it is drawn, in a tunnel along the line of sight: narrow at the hero, widening towards the camera, with a soft
+// edge a tenth of its width deep (T019, build 76: it was two fifths, and read as a ragged, dotted hole). The camera itself never moves for it, so the view never jumps.
 // Left whole: anything at or below the hero's waist (so floors, roads, water, fences and boxes stay), and anything whose
 // material is marked NO_SEE (the ground, the hero, people, beasts, livestock). A new kind of living thing must be marked too,
 // and marked again on any copy made with clone(), which drops the mark.
@@ -16,7 +16,7 @@ void main() {
   if (uSee.w > 0.0) { vec3 sf = -vViewPosition;
     if (dot(uSeeUp.xyz, sf) > uSeeUp.w) { float sh = dot(uSee.xyz, uSee.xyz), st = dot(sf, uSee.xyz) / sh;
       if (st > 0.0 && st < 1.0) { float sd = (1.0 - st) * sqrt(sh), sr = sd < 0.5 ? 0.0 : min(uSee.w, 0.9 * sd + 0.05);
-        if (sr > 0.0) { float sn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (length(sf - st * uSee.xyz) < sr * (0.62 + 0.38 * sn)) discard; } } } }
+        if (sr > 0.0) { float sn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (length(sf - st * uSee.xyz) < sr * (0.9 + 0.1 * sn)) discard; } } } }
 #endif`);
 if (!L.fragmentShader.includes('uSeeUp')) console.warn('sight: the shader has changed shape; things may hide the hero');
 

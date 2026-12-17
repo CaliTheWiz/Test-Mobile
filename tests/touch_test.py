@@ -96,6 +96,12 @@ with game() as pg:
     pg.evaluate("(()=>{const P=__game.player;P.x=0;P.z=-530;__game.goal=null;__game.fight=null;__input.yaw=0;__input.elev=0.6;__input.zoom=1.7})()"); pg.wait_for_timeout(4000)
     calls = pg.evaluate("(()=>{const R=__renderer;R.info.autoReset=false;R.info.reset();return new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=R.info.render.calls;R.info.autoReset=true;res(n)})))})()")
     check('the gate district takes fewer than 2600 draws a frame', calls < 2600, calls)
+    # T005: a beast in reach bites by the tick: its bites are a fixed number of ticks apart, with no wind-up
+    pg.evaluate("(()=>{const P=__game.player;P.x=214;P.z=-600;__game.goal=null;__game.fight=null;P.iframe=99;})()"); pg.wait_for_timeout(15000)
+    gaps = pg.evaluate("(()=>{const w=__game.enemies.filter(e=>e.type==='wolf'&&e.hits&&e.hits.length>2).sort((a,b)=>b.hits.length-a.hits.length)[0];if(!w)return null;const h=w.hits;return h.slice(1).map((t,i)=>+(t-h[i]).toFixed(2))})()")
+    check('a wolf in reach bites every four ticks', gaps is not None and all(abs(g - 2.4) < 0.25 for g in gaps), gaps)
+    pg.evaluate("__game.player.iframe=0")
+    check('no beast holds a wind-up', pg.evaluate("__game.enemies.every(e=>e.state!=='windup'||e.type==='brute')"))
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')
