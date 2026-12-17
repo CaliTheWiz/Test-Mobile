@@ -102,6 +102,32 @@ with game() as pg:
     check('a wolf in reach bites every four ticks', gaps is not None and all(abs(g - 2.4) < 0.25 for g in gaps), gaps)
     pg.evaluate("__game.player.iframe=0")
     check('no beast holds a wind-up', pg.evaluate("__game.enemies.every(e=>e.state!=='windup'||e.type==='brute')"))
+    # T015: weapon classes, tiers, armour sets, requirements, the furnace and the trader
+    g = pg.evaluate("""(()=>{const G=__game,b=G.save.bag,o={};for(let i=0;i<b.length;i++)b[i]=null;['w.greatsword.3','w.dagger.2','head.plate4','ore','tin','w.sword'].forEach((id,i)=>b[i]={id,n:id.length<4?4:1});
+      if(G.save.weapon!=='none')G.dbg.wield('none');o.refused=!G.bag.wield(0)&&!G.save.wid;o.refusedWear=!G.bag.equip(2);
+      for(const k of ['melee','ranged','magic','weaponcraft'])G.save.xp[k]=20000;G.dbg.recalc();o.wielded=G.bag.wield(0)&&G.save.wid==='w.greatsword.3';const h=G.dbg.hitInfo('melee'),hw=G.dbg.hitInfo('melee',{B:{weak:'slash'},struck:1});o.ticks=h.ticks;o.reach=h.reach;o.weak=hw.acc>h.acc;
+      G.dbg.wield('none');G.bag.wield(1);const d=G.dbg.hitInfo('melee');o.sideways=Math.abs(h.most/h.ticks-d.most/d.ticks)<0.6&&d.ticks===3;G.dbg.wield('none');
+      o.wear=G.bag.equip(2)&&G.stats().def>0;o.furnace=G.dbg.make('furnace').some(r=>r[0]==='bronzebar'&&r[1]>0);o.plus=G.dbg.make('anvil').length>5;
+      o.icon=/<img/.test(G.items['w.halberd.4'].i)&&/<img/.test(G.items['body.leather3'].i);o.count=Object.keys(G.items).length;return o})()""")
+    check('a weapon above your level is refused, and so is armour', g['refused'] and g['refusedWear'], g)
+    check('a greatsword strikes every 6 ticks and reaches further', g['wielded'] and g['ticks'] == 6 and g['reach'] > 1.5, g)
+    check('classes of one level hit about as hard over time; a dagger is faster', g['sideways'], g)
+    check('a beast weak to the blow is easier to hit', g['weak'], g)
+    check('tiered armour can be worn and protects', g['wear'], g)
+    check('the furnace offers bronze when there is copper and tin', g['furnace'], g)
+    check('every class and set has a picture', g['icon'] and g['count'] > 400, g)
+    # T016: schools of magic: taught for coin at a level, kept ready, cast on yourself or on the tick with a staff
+    m = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};delete G.save.spells;delete G.save.ready;G.save.auto=null;G.save.xp.magic=0;G.save.coin=0;G.dbg.recalc();
+      o.start=S.list().filter(r=>r.id&&r.id!=='mode').map(r=>r.id).join();o.poor=!S.learn('h.ward');G.save.coin=5000;o.low=!S.learn('h.ward');
+      G.save.xp.magic=30000;G.dbg.recalc();o.learn=S.learn('h.ward')&&S.learn('h.mend')&&S.learn('e.long')&&S.learn('e.grow')&&S.learn('e.root');o.slots=G.save.ready.length<=6;
+      P.hp=3;P.mp=P.mpMax;o.mend=S.cast('h.mend')===true&&P.hp>3;o.ward=S.cast('h.ward')===true&&!!S.buffs().ward;
+      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0);
+      if(!G.save.ready.includes('e.long')){S.cast('mode');S.cast('h.home');S.cast('r:e.long')}o.auto=S.cast('e.long')==='stay'&&S.auto()&&S.auto().ticks===8;
+      o.teachers=G.dbg.tappables().filter(t=>/school teacher/.test(t.name)).length;return o})()""")
+    check('a new hero knows two spells; more are taught for coin at a level', m['start'] == 'h.bolt,h.home' and m['poor'] and m['low'] and m['learn'] and m['slots'], m)
+    check('mend heals and ward protects', m['mend'] and m['ward'], m)
+    check('a ready bolt can be set to cast with the staff, at its own speed', bool(m['auto']), m)
+    check('each school has a teacher in the city', m['teachers'] == 2, m)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

@@ -1,6 +1,6 @@
 # Magic: a design for the owner to agree (T016)
 
-Nothing here is built. It answers the note on build 73: our own magic, put together like old-school RuneScape's but
+Sections 1 to 4 are the design as drafted; section 5 says what was built in build 77. It answers the note on build 73: our own magic, put together like old-school RuneScape's but
 feeling like Elden Ring's; a few schools, each from one of the races that possess magic, which the human adventurer can
 learn. What the owner has said about magic and the races is in `docs/WORLD.md`. Everything below that goes beyond it is
 a proposal and is marked so; every name is a literal placeholder.
@@ -63,10 +63,29 @@ The human school and one other (the owner's choice), eight spells each; the Spel
 ready; one teacher in the city. The place-to-place spell already in the game ("The farm town") becomes the human
 school's way home.
 
-## 5. Questions for the owner before any of it is built
+## 5. What is built (build 77), and the calls made without the owner
 
-1. Which two or three schools first?
-2. Is "taught, not just levelled" right, or should some spells simply unlock by level as in old-school RuneScape?
-3. Only a few spells kept ready at once: wanted, or should everything known be castable?
-4. Does a human pay a price for learning a second school (slower, costlier), or none?
-5. Is anything in the table of schools wrong for a race as you see it?
+The owner said to carry on with the plan and review at the end, so each open question was answered with the option this
+document recommended. Each is the owner's to overrule. Spells are in `SPELLS` in `src/data.js`; names are placeholders.
+
+| Question | Call made |
+|---|---|
+| Which schools first | Two: the human school (the plain, balanced one you start in) and the elven school (reach and patience). Which race has which kind of magic is still the owner's to say. |
+| Taught or levelled | Taught. A new hero knows two spells. Every other is learned from that school's teacher, for coin, once the Magic level is high enough. |
+| Where taught | A lectern for each school in the city: the human one by the gate district's fountain, the elven one in a garden of the upper ward. Nobody stands at them yet. The elven school asks Magic 10 before it teaches anything. |
+| Kept ready | Four at once, one more every fifteen Magic levels. Changed from the Spells tab, but not during a fight (the draft said at a bed; the tab was simpler to reach). |
+| Casting in a fight | With a staff or wand in hand, tap a ready bolt in the Spells tab and the hero casts it on the tick in place of the plain bolt, for mana, until the mana runs out or it is tapped again. Each bolt has its own speed and reach. |
+| On yourself | Ward, Mend, Regrowth, Barkskin: tap in the tab. |
+| Carrying spells | To the farm town (known from the start) and to the city gate. |
+| A price for a second school | None beyond the level and the coin. |
+
+The twelve spells. Human: Force bolt, Way to the farm town, Ward, Mend, Way to the city, Bind, Force lance. Elven: Thorn
+dart, Regrowth, Root, Barkskin, Long shot.
+
+Not done: a cast broken by a blow; mana that comes back faster in wild places; a staff belonging to a school; turning a
+weapon to a school; pictures for spells; the other seven schools; teachers who are people.
+
+## 6. Still the owner's to give
+
+Which race has which kind of magic, what each school and spell is called, where each is really learned, and whether
+the four lesser races' schools must be sought out.

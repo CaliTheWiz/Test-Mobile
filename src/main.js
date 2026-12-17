@@ -203,8 +203,8 @@ function renderBag(b, s) {
 }
 // The spell book: a list of places; casting one carries the hero there.
 function renderSpells(b) {
-  b.innerHTML = `<div class="qlist">${game.spells.list().map(p => `<button class="q${p.can ? ' going' : ' none'}" data-spell="${p.id}">${esc(p.n)} <small style="float:right;opacity:.7">${p.mp} mana</small></button>`).join('')}</div>`;
-  b.onclick = e => { const t = e.target.closest('[data-spell]'); if (t && game.spells.cast(t.dataset.spell)) resume(); };
+  b.innerHTML = `<div class="qlist">${game.spells.list().map(p => p.head ? `<p style="opacity:.7;margin:6px 0 2px">${esc(p.head)}</p>` : `<button class="q${p.can ? ' going' : ' none'}" data-spell="${p.id}">${esc(p.n)} <small style="float:right;opacity:.7">${esc(p.sub)}</small></button>`).join('')}</div>`;
+  b.onclick = e => { const t = e.target.closest('[data-spell]'); if (!t) return; const r = game.spells.cast(t.dataset.spell); if (r === true) resume(); else if (r) renderSpells(b); };
 }
 // The quest log: every quest, coloured by how far along it is, and the journal of the one picked.
 let qsel = null;
@@ -251,7 +251,7 @@ function renderPanel() {
     if (!q) c.innerHTML = QUESTS.map(x => `<button class="pl ${cls[Q.state(x.id)]}" data-q="${x.id}">${esc(x.n)}</button>`).join('');
     else { const st = Q.state(q.id), stage = Q.stage(q.id), need = q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
       c.innerHTML = `<button class="pl plain" data-q="">‹ ${esc(q.n)}</button>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? '<p class="fin">Complete</p>' : ''}`; } }
-  else if (tab === 'spells') c.innerHTML = game.spells.list().map(p => `<button class="pl ${p.can ? 'going' : ''}" data-spell="${p.id}">${esc(p.n)} <small>${p.mp} mana</small></button>`).join('');
+  else if (tab === 'spells') c.innerHTML = game.spells.list().map(p => p.head ? `<p class="req" style="margin:5px 4px 1px;opacity:.75">${esc(p.head)}</p>` : `<button class="pl ${p.can ? 'going' : ''}" data-spell="${p.id}">${esc(p.n)} <small>${esc(p.sub)}</small></button>`).join('');
   $('#pnote').textContent = note;
 }
 { const c = $('#pcontent'); let lp = null, held = false;
@@ -265,7 +265,7 @@ function renderPanel() {
     else if (t.dataset.worn) { if (s.gear[t.dataset.worn]) game.bag.unequip(t.dataset.worn); }
     else if (t.dataset.sk) { const k = t.dataset.sk, lv = game.levels()[k], x = s.xp[k]; ui.toast(`${SKILL_INFO[k].name} ${lv}: ${Math.floor(x).toLocaleString()} xp${lv >= 99 ? '' : `, ${Math.ceil(xpFor(lv + 1) - x).toLocaleString()} to level ${lv + 1}`}`); return; }
     else if (t.dataset.q != null) { qopen = t.dataset.q || null; sfx('ui'); }
-    else if (t.dataset.spell) { if (game.spells.cast(t.dataset.spell)) openTab(null); return; }
+    else if (t.dataset.spell) { const r = game.spells.cast(t.dataset.spell); if (r === true) { openTab(null); return; } if (!r) return; }
     renderPanel(); }); }
 
 // ---------- global click routing

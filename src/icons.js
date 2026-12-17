@@ -16,11 +16,13 @@ export function makeIcons(renderer) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S; const ctx = cv.getContext('2d'), buf = new Uint8Array(S * S * 4), img = ctx.createImageData(S, S), box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3(), dir = new THREE.Vector3(0.5, 1.15, 0.75).normalize();
   const lut = new Uint8Array(256); for (let i = 0; i < 256; i++) lut[i] = Math.round(255 * Math.min(1, Math.pow(i / 255, 1 / 2.2) * 1.06)); // the picture is drawn in linear light; this brings it to what a screen shows
   const prevT = renderer.getRenderTarget(), prevC = new THREE.Color(), prevA = renderer.getClearAlpha(), tm = renderer.toneMapping; renderer.getClearColor(prevC);
+  // one picture, taken whenever it is wanted: the renderer is put back as it was found
+  const snap = id => { const pT = renderer.getRenderTarget(), pC = new THREE.Color(), pA = renderer.getClearAlpha(), tm0 = renderer.toneMapping; renderer.getClearColor(pC); renderer.toneMapping = THREE.NoToneMapping; try { return shot(id); } finally { renderer.toneMapping = tm0; renderer.setRenderTarget(pT); renderer.setClearColor(pC, pA); } };
   const made = {}, shot = id => { if (made[id]) return made[id]; if (!hasLoot(id)) return null;
     const m = lootModel(id, 1, {}); m.position.set(0, -3000, 0); sc.add(m); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(sz);
     // a long thin thing (a sword, a rod, a staff) lies corner to corner in its square, and is drawn stouter than it is, or it would be a hair
     { const longX = sz.x >= sz.z, long = Math.max(sz.x, sz.z), thin = Math.max(Math.min(sz.x, sz.z), sz.y, 1e-3), asp = long / thin; if (asp > 2.2) { const k = Math.min(3.4, Math.max(1, asp / 3.6)); m.scale.set(longX ? 1 : k, k, longX ? k : 1); m.rotation.y = longX ? 1.48 : -0.084; /* turned so that, from where the picture is taken, its length runs up the square from corner to corner */ m.updateMatrixWorld(true); box.setFromObject(m); } }
-    box.getCenter(c); box.getSize(sz); if (!isFinite(sz.x + sz.y + sz.z + c.x + c.y + c.z)) { sc.remove(m); return null; } const r = Math.max(0.04, Math.max(Math.hypot(sz.x, sz.z) * 0.5, sz.y * 0.62)) * 0.94;
+    box.getCenter(c); box.getSize(sz); if (!isFinite(sz.x + sz.y + sz.z + c.x + c.y + c.z)) { sc.remove(m); return null; } const cls = ITEMS[id].model && ITEMS[id].model.cls, fill = { dagger: 0.6, knives: 0.8, wand: 0.58, claws: 0.72, sword: 0.82, scimitar: 0.85, mace: 0.8, axe: 0.85, shortbow: 0.8 }[cls] || 1, r = Math.max(0.04, Math.max(Math.hypot(sz.x, sz.z) * 0.5, sz.y * 0.62)) * 0.94 / fill; /* a small weapon is drawn small in its square, so a dagger is not taken for a sword */
     cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.updateProjectionMatrix(); cam.position.copy(c).addScaledVector(dir, 20); cam.lookAt(c);
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, S, S, buf); sc.remove(m);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = ((S - 1 - y) * S + x) * 4, d = (y * S + x) * 4; img.data[d] = lut[buf[s]]; img.data[d + 1] = lut[buf[s + 1]]; img.data[d + 2] = lut[buf[s + 2]]; img.data[d + 3] = buf[s + 3]; }
@@ -33,12 +35,14 @@ export function makeIcons(renderer) {
   const none = [];
   try {
     renderer.toneMapping = THREE.NoToneMapping;
-    for (const id in ITEMS) { const p = shot(id); if (p) ITEMS[id].i = p; else none.push(id); }
+    // There are hundreds of items now (T015), so a picture is drawn the first time it is asked for, not all at the start.
+    for (const id in ITEMS) { const it = ITEMS[id], line = it.i; if (!hasLoot(id)) { none.push(id); continue; }
+      Object.defineProperty(it, 'i', { configurable: true, enumerable: true, get() { let p = null; try { p = snap(id); } catch (e) { console.warn('icon', id, e); } p = p || line; Object.defineProperty(it, 'i', { value: p, writable: true, configurable: true, enumerable: true }); return p; } }); }
     // the town cape's own model is cloth that only takes shape when worn; until it has one that lies still, it is shown as a cape of another colour
-    if (none.includes('back.crest') && made['back.cape']) { ITEMS['back.crest'].i = made['back.cape'].replace('class="ico"', 'class="ico" style="filter:hue-rotate(215deg) saturate(1.3) drop-shadow(0 1px 1px rgba(0,0,0,.6))"'); none.splice(none.indexOf('back.crest'), 1); }
+    if (none.includes('back.crest') && shot('back.cape')) { ITEMS['back.crest'].i = made['back.cape'].replace('class="ico"', 'class="ico" style="filter:hue-rotate(215deg) saturate(1.3) drop-shadow(0 1px 1px rgba(0,0,0,.6))"'); none.splice(none.indexOf('back.crest'), 1); }
     for (const k in SKILL_INFO) { const p = k === 'hp' ? HEART : SKILL_ITEM[k] && shot(SKILL_ITEM[k]); if (p) SKILL_INFO[k].i = p; }
   } catch (e) { console.warn('icons', e); }
-  renderer.toneMapping = tm; renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); rt.dispose();
+  renderer.toneMapping = tm; renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); /* the drawing surface is kept: pictures are still to be taken */
   if (none.length) console.info('no picture yet for', none.join(' '));
   return none;
 }

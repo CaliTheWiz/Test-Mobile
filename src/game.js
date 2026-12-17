@@ -1,7 +1,7 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
-import { buildHumanoid, setWeapon, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE } from './data.js';
+import { buildHumanoid, setWeapon, setWeaponItem, animate, disposeHumanoid } from './character.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE, WCLASS, ROCKS, GEAR, SPELLS, SCHOOLS, readySlots } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
@@ -51,11 +51,20 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     xpFrac[skill] = (xpFrac[skill] || 0) + amt; if (xpFrac[skill] >= 4) { ui.xpDrop(skill, Math.round(xpFrac[skill])); xpFrac[skill] = 0; }
     if (now > before) { const hp = P.hpMax; recalc(); if (skill === 'hp') P.hp += P.hpMax - hp; ui.toast(`${SKILL_INFO[skill].name} level ${now}`); sfx('level'); fx.burst(P.x, 1.2, P.z, SKILL_INFO[skill].c, 26, 4, 0.9, 1, 1.5); fx.ring(P.x, P.z, 0.5, 2.6, 0.5, SKILL_INFO[skill].c); }
   }
+  // The weapon in hand (T015): its class says how fast it strikes, how far it reaches, what kind of blow it deals and how true it
+  // is; its tier (and any reinforcing) says how hard. Bare of one of the new kind, the old figures stand.
+  const held = () => (G.save && P && P.weapon !== 'none' && ITEMS[G.save.wid] && ITEMS[G.save.wid].wield === P.weapon) ? ITEMS[G.save.wid] : null;
+  const heldClass = () => { const it = held(); return (it && WCLASS[it.cls]) || null; };
+  function hitInfo(src, e) { const it = held(), C = heldClass(), mine = it && ({ sword: 'melee', bow: 'ranged', magic: 'magic' })[it.wield] === src, lvl = src === 'melee' ? L.melee : src === 'ranged' ? L.ranged : L.magic;
+    let acc = 0.62 + lvl * 0.004 + (src === 'ranged' ? gs.ra : src === 'magic' ? gs.ma : 0) / 100, add = 0, k = 1;
+    if (mine && C) { acc += C.acc + 0.02 * (it.plus || 0); add = (it.tier - 1) + (it.plus === 3 ? 1 : 0) + (C.hit || 0); k = C.ticks / 4; const B = e && e.B;
+      if (B && C.kind === B.weak) acc += 0.12; if (B && C.kind === B.tough) acc -= 0.12; if (it.perk && it.perk.beasts && e && e.beast) add += it.perk.beasts; if (it.perk && it.perk.first && e && !e.struck) acc = 2; }
+    return { acc: Math.max(0.1, Math.min(0.97, acc)) + (acc >= 2 ? 1 : 0), most: (2 + Math.floor(lvl / 6) + add + Math.round(gs.dmg / 4)) * k, ticks: mine && C ? C.ticks : null, reach: mine && C ? C.reach : null, kind: mine && C ? C.kind : null }; }
   function calc(src, mult) {
     // Small numbers, as in the old-school game: a blow either misses (0) or does 1 up to the most the hero can hit.
     // The most he can hit is 2 at level 1 and one more every six levels; gear that adds damage adds a point or two.
-    const lvl = src === 'melee' ? L.melee : src === 'ranged' ? L.ranged : L.magic; if (Math.random() > Math.min(0.97, 0.62 + lvl * 0.004)) return { d: 0, crit: false }; // a miss: the blue splat
-    const max = Math.max(1, Math.round((2 + Math.floor(lvl / 6) + Math.round(gs.dmg / 4)) * mult));
+    const e = G.fight && G.fight.alive ? G.fight : null, H = hitInfo(src, e); if (e) { const first = !e.struck; e.struck = 1; if (!first && H.acc > 1) H.acc = 0.97; } if (Math.random() > H.acc) return { d: 0, crit: false }; // a miss: the blue splat
+    const max = Math.max(1, Math.round(H.most * mult));
     return { d: 1 + Math.floor(Math.random() * max), crit: false };
   }
 
@@ -103,6 +112,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
     if (e.type === 'fox' && !e.area) G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
+    { const it = held(); if (it && it.perk && it.perk.leech && !P.dead) P.hp = Math.min(P.hpMax, P.hp + it.perk.leech); }
     if (G.lock === e) G.lock = null; if (G.fight === e) G.fight = null; // no new target is chosen for you
     if (e.type === 'brute') {
       G.save.bossDown = true; G.save.flasks = Math.min(6, G.save.flasks + 1); P.flasks = G.save.flasks; G.inBoss = false; world.gateSolid = false; world.setFog(false); setTension(0); $('#bossbar').style.display = 'none';
@@ -122,7 +132,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.iframe > 0) return false;
     retaliate(src); P.iframe = 0.5; // one blow at a time, as a tick fight goes
     // what strikes the hero does 0 up to its most (an eighth of the old figures); armour turns more blows to 0
-    const most = Math.max(1, Math.round(dmg / 8)); dmg = Math.random() < P.def * 0.8 ? 0 : Math.floor(Math.random() * (most + 1));
+    const kind = src && src.B && src.B.atk, vs = kind ? (gs[{ slash: 'ds', pierce: 'dp', crush: 'dc' }[kind]] || 0) / 100 : 0, most = Math.max(1, Math.round(dmg / 8)); dmg = Math.random() < Math.max(0, Math.min(0.75, P.def + vs + (P.buffs && P.buffs.ward ? P.buffs.ward.v : 0))) * 0.8 ? 0 : Math.floor(Math.random() * (most + 1));
     if (dmg <= 0) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; }
     splat(P.x, G.baseY + P.y + 1.3, P.z, Math.min(dmg, Math.ceil(P.hp)));
     P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(40); G.shake = Math.max(G.shake, 0.2); fx.burst(P.x, G.baseY + 1.2, P.z, '#ff3030', 6, 3, 0.4);
@@ -160,7 +170,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const pierce = !!o.pierce, sp = o.speed || (kind === 'bolt' ? 21 : 30);
     const m = new THREE.Mesh(kind === 'bolt' ? boltGeo : arrowGeo, pierce ? pierceMat : kind === 'bolt' ? boltMat : arrowMat); if (pierce) m.scale.set(3, 3, 2);
     const x = P.x + Math.sin(ang) * 0.8, z = P.z + Math.cos(ang) * 0.8; m.position.set(x, 1.25, z); m.rotation.y = ang; scene.add(m);
-    G.projs.push({ m, x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, life: (o.range || 16) / sp, kind, mult, pierce, src: kind === 'bolt' ? 'magic' : 'ranged', r: pierce ? 0.6 : 0.25, hit: new Set(), poise: o.poise || 8, tgt: G.fight && G.fight.alive ? G.fight : null }); // in a tick fight, a shot always flies to its mark
+    G.projs.push({ m, x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, life: (o.range || 16) / sp, kind, mult, pierce, src: kind === 'bolt' ? 'magic' : 'ranged', spell: o.spell, r: pierce ? 0.6 : 0.25, hit: new Set(), poise: o.poise || 8, tgt: G.fight && G.fight.alive ? G.fight : null }); // in a tick fight, a shot always flies to its mark
   }
   function tryAttack() {
     if (P.weapon === 'none') return false;
@@ -169,7 +179,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const t = aimAt(k.range);
     if (w === 'sword') { const v = P.combo % 3; startAct('atk', (v === 2 ? 0.95 : 0.68) * SWING.sword, { v, hitAt: v === 2 ? 0.57 : 0.4, chain: v === 2 ? 0.84 : 0.58, lunge: t ? clamp(Math.hypot(t.x - P.x, t.z - P.z) - 1.6, 0, 1.8) : 1.1 }); P.combo++; P.comboT = 1.25 * SWING.sword; sfx(v === 2 ? 'heavy' : 'swing'); }
     else if (w === 'bow') startAct('shoot', 0.72 * SWING.bow, { move: 0.2, chain: 0.62, fireAt: 0.43 });
-    else startAct('cast', 0.72 * SWING.magic, { move: 0.2, chain: 0.62, basic: true, fireAt: 0.43 });
+    else { const sp = autoSpell(); if (sp) { P.mp -= sp.mp; addXp('magic', sp.mp); } startAct('cast', 0.72 * SWING.magic, { move: 0.2, chain: 0.62, basic: true, fireAt: 0.43, spell: sp }); }
     return true;
   }
   function tryAbility(c) {
@@ -208,7 +218,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     sfx('dash'); return true;
   }
   function tryFlask() { if (P.flasks <= 0) { sfx('nostam');  return false; } P.flasks--; startAct('flask', 1.5, { move: 0.22, heal: Math.round(P.hpMax * 0.45 + 20) }); sfx('flask'); return true; }
-  function wield(w) { P.weapon = G.save.weapon = w; setWeapon(P.ch, w); P.combo = 0; P.cds = P.allCds[w]; refreshKit(); }
+  function wield(w, id) { P.weapon = G.save.weapon = w; if (w === 'none') delete G.save.wid; else if (id) G.save.wid = id; else if (!held()) { const b = G.save.bag.find(q => q && ITEMS[q.id] && ITEMS[q.id].wield === w); if (b) G.save.wid = b.id; } setWeapon(P.ch, w); setWeaponItem(P.ch, held()); P.combo = 0; P.cds = P.allCds[w]; refreshKit(); }
   function refreshKit() { const k = KIT[P.weapon], bare = P.weapon === 'none'; if (!bare) I.icon('atk', k.atk.icon); k.a.forEach((a, i) => I.icon('a' + i, a.icon)); for (const id of ['atk', 'a0', 'a1', 'a2', 'a3', 'lock', 'dash', 'jump', 'flask']) I.hide(id, true); if (bare) G.lock = null; } // tap to fight: no attack, ability, lock-on, dodge or jump buttons
   function toggleLock() { if (G.lock) { G.lock = null; sfx('uiBack'); return; } const t = nearest(18, 2.6, P.ang) || nearest(18); if (t) { G.lock = t; sfx('ui'); } }
   function rest() {
@@ -223,6 +233,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.dead) { a.t += dt; animate(P.ch, { t: G.time, act: 'dead', p: Math.min(1, a.t / 1.2) }, dt); P.ch.root.position.set(P.x, G.baseY, P.z); return; }
     P.stDelay -= dt; if (P.stDelay <= 0) P.st = Math.min(P.stMax, P.st + 17.3 * (1 + gs.str / 100) * dt);
     P.mp = Math.min(P.mpMax, P.mp + (2.4 + L.magic * 0.07) * (1 + gs.mpr / 100) * dt);
+    tickBuffs(dt);
     if (!P.dead && P.hp < P.hpMax) { P.heal = (P.heal || 0) + dt; if (P.heal >= 30) { P.heal = 0; P.hp = Math.min(P.hpMax, P.hp + 1); } } // one point of health every half minute, on its own
     // input → actions (with a short buffer so presses during recovery still come out)
     if (I.take('lock') && P.weapon !== 'none') toggleLock();
@@ -263,7 +274,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
           if (once(act, 'fire', at)) { sfx('bow'); if (act.rain) { for (let i = -1; i <= 1; i++) fx.burst(P.x + fs * 0.6, 1.8, P.z + fc * 0.6, '#e8f6ff', 5, 6, 0.4, 6); } else if (act.volley) for (let i = -2; i <= 2; i++) shoot('arrow', P.ang + i * 0.16, 0.7, { range: 12 }); else if (act.charge) { shoot('arrow', P.ang, 2.8, { pierce: 1, range: 22, speed: 42, poise: 40 }); G.shake = 0.3; P.kx -= fs * 5; P.kz -= fc * 5; } else shoot('arrow', P.ang, 1); }
           break;
         }
-        case 'cast': if (!act.noFire && once(act, 'fire', act.fireAt || 0.2)) { sfx('fire'); shoot('bolt', P.ang, 1, { range: 14 }); } break;
+        case 'cast': if (!act.noFire && once(act, 'fire', act.fireAt || 0.2)) { sfx('fire'); const sp = act.spell; shoot('bolt', P.ang, sp ? sp.mult : 1, { range: sp && sp.reach ? sp.reach + 4 : 14, spell: sp }); } break;
         case 'nova': if (once(act, 'hit', 0.32)) { sfx('frost'); fx.ring(P.x, P.z, 0.5, 4.6, 0.4, '#a8e4ff'); fx.disc(P.x, P.z, 4.5, '#6ab8ff', 0.5); fx.burst(P.x, 0.6, P.z, '#c8f0ff', 40, 9, 0.6, -2); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 4.5 + e.r) { const c = calc('magic', 1.2); damageEnemy(e, c.d, c.crit, 'magic', 16); e.slow = e.type === 'brute' ? 2.5 : 3.5; } } break;
         case 'whirl': for (const [key, t] of [['h1', 0.24], ['h2', 0.56]]) if (once(act, key, t)) { fx.slash(P.x, P.z, P.ang, '#ffe7b0', 'full', 1.0, 1); sfx('swing'); for (const e of G.enemies) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 3.2 + e.r) { const c = calc('melee', 0.9); damageEnemy(e, c.d, c.crit, 'melee', 12); } } break;
         case 'cleave': {
@@ -325,8 +336,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   G.goal = null; G.fight = null;
   const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
   const foeName = e => e.elite || FOE_NAME[e.type] || e.type;
-  const NODE_NAME = { mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
-  const nodeName = n => n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
+  const NODE_NAME = { shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
+  const nodeName = n => n.school ? SCHOOLS[n.school].n + ' teacher' : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
@@ -342,6 +353,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
         else if (n.kind === 'range') acts = ['Cook'];
         else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
+        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'teach') { acts = ['Learn']; h = 1.5; }
         else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
         else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
         else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
@@ -472,10 +484,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
     else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
     else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
+    else if (n.kind === 'shop' || n.kind === 'teach') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
     if (!job) return;
-    if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
   }
   function inReach(c) {
     const d = Math.hypot(c.x - P.x, c.z - P.z);
@@ -519,14 +532,14 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const e = G.fight;
     if (e) {
       if (!e.alive || e.state === 'dead') { G.fight = null; G.lock = null; return; }
-      const d = Math.hypot(e.x - P.x, e.z - P.z) - e.r, rch = REACH[P.weapon] || 1.25;
+      const d = Math.hypot(e.x - P.x, e.z - P.z) - e.r, rch = (autoSpell() || {}).reach || (heldClass() || {}).reach || REACH[P.weapon] || 1.25;
       if (d > rch) { // close in, on a path refreshed as the foe moves
         const fp = G.fightPath; if (!fp || G.time - fp.t > 0.5 || Math.hypot(fp.ex - e.x, fp.ez - e.z) > 1.5) G.fightPath = { t: G.time, ex: e.x, ez: e.z, path: findPath(P.x, P.z, e.x, e.z, Math.round(P.lv)) };
         G.lock = null; follow(G.fightPath.path, 0.25); return;
       }
       G.fightPath = null; G.lock = e;
       if (!P.act) turn(P, Math.atan2(e.x - P.x, e.z - P.z), dt * 14);
-      if (P.atkCd <= 0 && (!P.act || P.act.name === 'rest')) { if (P.act) P.act = null; P.ang = Math.atan2(e.x - P.x, e.z - P.z); if (tryAttack(true)) P.atkCd = TICK * (ATK_TICKS[P.weapon] || 4); else P.atkCd = TICK; }
+      if (P.atkCd <= 0 && (!P.act || P.act.name === 'rest')) { if (P.act) P.act = null; P.ang = Math.atan2(e.x - P.x, e.z - P.z); if (tryAttack(true)) { const sp = P.act && P.act.spell; P.atkCd = TICK * ((sp && sp.ticks) || (heldClass() || {}).ticks || ATK_TICKS[P.weapon] || 4); P.gather = sp && sp.ticks >= 7 ? 1 : 0; } else P.atkCd = TICK; }
       return;
     }
     const g = G.goal; if (!g) return;
@@ -550,7 +563,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
-  G.dbg = { wield, pick, walkTo, goDo, tappables, findPath, project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.items = ITEMS;
+  G.dbg = { wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -701,7 +715,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = G.projs.length - 1; i >= 0; i--) {
       const p = G.projs[i]; if (p.tgt) { const t = p.tgt; if (!t.alive) p.life = 0; else { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz) || 1, sp = Math.hypot(p.vx, p.vz); p.vx = dx / d * sp; p.vz = dz / d * sp; p.life = Math.max(p.life, 0.2); p.m.rotation.y = Math.atan2(dx, dz); } } p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt; p.m.position.set(p.x, 1.25, p.z); let dead = p.life <= 0;
       if (p.kind === 'bolt') fx.burst(p.x, 1.25, p.z, '#ff8a30', 1, 0.8, 0.3, 0); else if (p.pierce) fx.burst(p.x, 1.25, p.z, '#b8f0ff', 2, 0.8, 0.3, 0);
-      for (const e of G.enemies) { if (!e.alive || e.state === 'dormant' || p.hit.has(e) || e.y > 2.5 || (p.tgt && e !== p.tgt)) continue; if (Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r) { p.hit.add(e); const c = calc(p.src, p.mult); damageEnemy(e, c.d, c.crit, p.src, p.poise); if (p.kind === 'bolt') { fx.flash(p.x, 1.25, p.z, 0.9, '#ffb050'); } if (!p.pierce) { dead = true; break; } } }
+      for (const e of G.enemies) { if (!e.alive || e.state === 'dormant' || p.hit.has(e) || e.y > 2.5 || (p.tgt && e !== p.tgt)) continue; if (Math.hypot(e.x - p.x, e.z - p.z) < e.r + p.r) { p.hit.add(e); const c = calc(p.src, p.mult); damageEnemy(e, c.d, c.crit, p.src, p.poise); if (p.spell && p.spell.hold && e.alive) { e.slow = Math.max(e.slow || 0, p.spell.hold * TICK); e.cd = (e.cd || 0) + p.spell.hold * TICK * 0.5; fx.ring(e.x, e.z, e.r + 0.6, e.r, 0.5, p.spell.school === 'elf' ? '#7fae3a' : '#bfe6ff'); } /* held back: it moves at half speed and its next bite is put off */ if (p.kind === 'bolt') { fx.flash(p.x, 1.25, p.z, 0.9, '#ffb050'); } if (!p.pierce) { dead = true; break; } } }
       if (!dead && !p.tgt) { const q = { x: p.x, z: p.z }; if (world.resolve(q, 0.1) && Math.hypot(q.x - p.x, q.z - p.z) > 0.02) { dead = true; fx.burst(p.x, 1.25, p.z, p.kind === 'bolt' ? '#ffb050' : '#e0d8c0', 6, 3, 0.3); } }
       if (dead) { scene.remove(p.m); G.projs.splice(i, 1); }
     }
@@ -741,7 +755,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     let pr = ''; const free = false, job = null; if (G.say) pr = 'Next'; else if (true) { } else if (!P.dead && lootNear()) pr = 'Take'; else if (free && npcNear()) pr = 'Talk'; else if (job) pr = job.word; else if (free && bedNear()) pr = 'Rest'; else if (!P.dead && !G.inBoss && !world.retired) { if (Math.hypot(P.x - LANTERN.x, P.z - LANTERN.z) < 3 && !(P.act && P.act.name === 'rest')) pr = 'Rest'; else if (G.save.bossDown && !boss && Math.hypot(P.x - ALTAR.x, P.z - (ALTAR.z + 2)) < 3.2) pr = 'Wake'; }
     // and what, or who, it is
     let what = ''; if (pr === 'Take') { const l = lootNear(), it = ITEMS[l.id] || gearItem(l.id); what = it ? it.n : ''; } else if (pr === 'Talk') { const n = npcNear(); what = (TALK[n.id] && TALK[n.id].who) || ''; }
-    else if (job && pr === job.word) what = job.kind === 'chop' ? (job.node.tier ? job.node.tier.n : 'Tree') : job.kind === 'pick' ? ITEMS[job.node.gives].n : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'Range' : 'Fire') : ({ mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', bench: 'Work table' })[job.kind] || '';
+    else if (job && pr === job.word) what = job.kind === 'chop' ? (job.node.tier ? job.node.tier.n : 'Tree') : job.kind === 'pick' ? ITEMS[job.node.gives].n : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'Range' : 'Fire') : job.node && job.node.rock ? job.node.rock.n : ({ mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', bench: 'Work table' })[job.kind] || '';
     else if (pr === 'Rest') what = 'Bed';
     const key = pr + '|' + what; if (key !== lastPrompt) { lastPrompt = key; hud.prompt.textContent = pr; if (what) { const s = document.createElement('small'); s.textContent = what; hud.prompt.appendChild(s); } hud.prompt.classList.toggle('on', !!pr); }
     if (boss && G.inBoss) { const b = clamp(boss.hp / boss.hpMax, 0, 1); hud.bb.style.transform = `scaleX(${b})`; lagBoss += (b - lagBoss) * Math.min(1, dt * 2.5); hud.bbl.style.transform = `scaleX(${Math.max(b, lagBoss)})`; } else lagBoss = 1;
@@ -789,13 +803,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function rollDrops(e) { for (const [ch, what, n] of (e.elite && DROPS[e.elite] ? DROPS[e.type].concat(DROPS[e.elite]) : DROPS[e.type]) || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
   // Gear is modelled on the body, so changing it rebuilds the hero where he stands.
-  function rebuildHero() { const old = P.ch, ch = buildHumanoid({ kind: 'human', app: G.save.app, gear: G.save.gear, weapon: P.weapon }); ch.root.scale.setScalar(0.94); ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); scene.add(ch.root); disposeHumanoid(old); P.ch = ch; }
+  function rebuildHero() { const old = P.ch, ch = buildHumanoid({ kind: 'human', app: G.save.app, gear: G.save.gear, weapon: P.weapon }); ch.weapon = P.weapon; setWeaponItem(ch, held()); ch.root.scale.setScalar(0.94); ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); scene.add(ch.root); disposeHumanoid(old); P.ch = ch; }
   function gearChanged() { recalc(); P.hp = Math.min(P.hp, P.hpMax); P.st = Math.min(P.st, P.stMax); P.mp = Math.min(P.mp, P.mpMax); rebuildHero(); sfx('ui'); }
   G.bag = {
-    equip(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.slot) return false; const old = gearItem(it.slot, G.save.gear[it.slot]); G.save.gear[it.slot] = it.gi; G.save.bag[i] = old ? { id: old, n: 1 } : null; gearChanged(); return true; },
+    equip(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.slot) return false; if (it.req) for (const k in it.req) if (L[k] < it.req[k]) { sfx('nostam'); ui.toast(`Needs ${SKILL_INFO[k].name.toLowerCase()} ${it.req[k]}`); return false; } const old = gearItem(it.slot, G.save.gear[it.slot]); G.save.gear[it.slot] = it.gi; G.save.bag[i] = old ? { id: old, n: 1 } : null; gearChanged(); return true; },
     unequip(slot) { const id = gearItem(slot, G.save.gear[slot]); if (!id) return false; if (bagAdd(G.save.bag, id, 1)) { ui.toast('Bag full'); return false; } G.save.gear[slot] = 0; gearChanged(); return true; },
-    drop(i) { const b = G.save.bag[i]; if (!b) return false; G.save.bag[i] = null; if (ITEMS[b.id].wield === P.weapon && !G.save.bag.some(q => q && ITEMS[q.id].wield === P.weapon)) wield('none'); dropLoot(b.id, b.n, P.x + Math.sin(P.ang) * 0.9, P.z + Math.cos(P.ang) * 0.9); sfx('uiBack'); return true; },
-    wield(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.wield || P.act) return false; wield(P.weapon === it.wield ? 'none' : it.wield); sfx('ui'); ui.persist(); return true; }, // again to put it away
+    drop(i) { const b = G.save.bag[i]; if (!b) return false; G.save.bag[i] = null; if (ITEMS[b.id].wield === P.weapon && (b.id === G.save.wid ? !G.save.bag.some(q => q && q.id === b.id) : !G.save.bag.some(q => q && ITEMS[q.id].wield === P.weapon))) wield('none'); dropLoot(b.id, b.n, P.x + Math.sin(P.ang) * 0.9, P.z + Math.cos(P.ang) * 0.9); sfx('uiBack'); return true; },
+    wield(i) { const b = G.save.bag[i], it = b && ITEMS[b.id]; if (!it || !it.wield || P.act) return false; if (it.req && L[it.req[0]] < it.req[1]) { sfx('nostam'); ui.toast(`Needs ${SKILL_INFO[it.req[0]].name.toLowerCase()} ${it.req[1]}`); return false; } const same = P.weapon === it.wield && (G.save.wid || b.id) === b.id; wield(same ? 'none' : it.wield, b.id); sfx('ui'); ui.persist(); return true; }, // again to put it away
     add(id, n = 1) { const left = bagAdd(G.save.bag, id, n); if (left) dropLoot(id, left, P.x, P.z); return left; }, // what does not fit lands at your feet
   };
 
@@ -824,6 +838,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
   world.retire(); const land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
+  const oreMats = {}, addRock = (x, z, kind = 'copper', seed = 0) => { const n = addNode('mine', x, z, 0.62, () => rockModel(seed)), R = ROCKS[kind] || ROCKS.copper; n.rock = R; n.gives = R.gives; n.xp = R.xp; if (kind !== 'copper' && n.ore) { const m = oreMats[kind] ||= new THREE.MeshLambertMaterial({ color: R.col, emissive: new THREE.Color(R.col).multiplyScalar(0.25) }); n.ore.traverse(q => { if (q.isMesh) q.material = m; }); } return n; };
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
   const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
   for (const [x, z, kind, s] of town.trees) addTree(x, z, kind, s);
@@ -838,6 +853,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // Cooking ranges, always lit: one in the bakery and one out of doors beside the inn. They cook as a fire does.
   for (const [x, z, ry] of [[-15.4, 114.6, 0], [8.05, 127.5, Math.PI * 1.5]]) { const n = addNode('range', x, z, 0.55, () => rangeModel(), 1.75); n.g.rotation.y = ry; }
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
+  addNode('smelt', 100, -600, 0.85, () => furnaceModel(), 2.1); addNode('forge', 104, -603.5, 0.4, () => anvilModel(), 1.6); { const t = addNode('table', 97, -604, 0.78, () => tableModel()); t.col.h = 0.8; } // a smith's yard in the trades district of the city, open to all
+  for (const [school, x, z, c] of [['human', -11.5, -541.5, '#bfe6ff'], ['elf', -28, -686, '#9ad08a']]) { const n = addNode('teach', x, z, 0.5, () => lecternModel(c), 1.9); n.school = school; } // where each school is taught: a lectern with its book (nobody stands at it yet)
+  addNode('shop', -87, -633.6, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // a trader's strongbox in the market: tap to trade
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()); table.col.h = 0.8; const shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
   const SET_OUT = [['loaf', 'bread', 2, table, 0.42, -0.05, 0], ['loaf2', 'bread', 1, table, -0.35, 0.05, 0], ['wood', 'logs', 2, shelf, 0, 0.02, 0], ['wood2', 'logs', 1, shelf, 0.1, 0.02, 1], ['key', 'key', 1, null, town.key[0], town.key[1]],
@@ -870,12 +888,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const itemOf = id => ITEMS[id] || { n: id, i: '' };
   const canMake = r => (r.tool && !hasItem(r.tool)) || L[r.skill] < (r.lv || 1) ? 0 : Math.min(...Object.keys(r.needs).map(k => Math.floor(bagCount(G.save.bag, k) / r.needs[k])));
   const needsLine = r => Object.keys(r.needs).map(k => r.needs[k] + ' ' + itemOf(k).n.toLowerCase()).join(', ') + (r.tool ? ', with a ' + itemOf(r.tool).n.toLowerCase() : '') + (L[r.skill] < (r.lv || 1) ? ' (' + SKILL_INFO[r.skill].name.toLowerCase() + ' ' + r.lv + ')' : '');
-  const recipeRows = st => MAKE[st].map(r => ({ id: r.id, r, name: itemOf(r.id).n, icon: itemOf(r.id).i, n: canMake(r), sub: needsLine(r) }));
-  function finishMake(r) { for (const k in r.needs) take(k, r.needs[k]); G.bag.add(r.id, 1); addXp(r.skill, r.xp); ui.toast(itemOf(r.id).n); if (r.id === 'w.sword') { G.save.flags.forged = 1; if (P.weapon === 'none') wield('sword'); questEvent('forged'); } ui.persist(); }
+  const recipeRows = st => { const all = MAKE[st].map(r => ({ id: r.id, r, n: canMake(r) })), near = r => !r.tier || (r.tier === 1 && !r.plus) || Object.keys(r.needs).some(k => hasItem(k) && (r.plus ? ITEMS[k].wield : true));
+    const pick = all.filter(q => q.n > 0 || near(q.r)).sort((a, b) => (b.n > 0) - (a.n > 0)).slice(0, 60); return pick.map(q => ({ ...q, name: itemOf(q.id).n, icon: itemOf(q.id).i, sub: needsLine(q.r) })); };
+  function finishMake(r) { const was = G.save.wid; for (const k in r.needs) take(k, r.needs[k]); G.bag.add(r.id, 1); if (was && r.needs[was] && !hasItem(was)) { G.save.wid = r.id; setWeaponItem(P.ch, held()); } /* the weapon in hand, reinforced, is still in hand */ addXp(r.skill, r.xp); ui.toast(itemOf(r.id).n); if (r.id === 'w.sword') { G.save.flags.forged = 1; if (P.weapon === 'none') wield('sword'); questEvent('forged'); } ui.persist(); }
   // At the anvil and the work table: choose, then it is hammered out, five blows a piece.
   function askMake(job) {
-    const st = job.kind === 'forge' ? 'anvil' : 'bench';
-    ui.cook(recipeRows(st), (id, n, row) => { if (P.act || Math.hypot(job.x - P.x, job.z - P.z) > 2.6 || !canMake(row.r)) return; job.recipe = row.r; job.left = n; job.n = 0; P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = 'hammer'; setWeapon(P.ch, P.tool); startAct('work', 1.0, { v: 'mine', job }); }, job.kind === 'forge' ? 'Anvil' : 'Work table', 'Make');
+    const st = job.kind === 'forge' ? 'anvil' : job.kind === 'smelt' ? 'furnace' : 'bench';
+    ui.cook(recipeRows(st), (id, n, row) => { if (P.act || Math.hypot(job.x - P.x, job.z - P.z) > 2.6 || !canMake(row.r)) return; job.recipe = row.r; job.left = n; job.n = 0; P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = 'hammer'; setWeapon(P.ch, P.tool); startAct('work', 1.0, { v: 'mine', job }); }, job.kind === 'forge' ? 'Anvil' : job.kind === 'smelt' ? 'Furnace' : 'Work table', job.kind === 'smelt' ? 'Smelt' : 'Make');
   }
   // Before cooking, a card asks what to cook and how many.
   function askCook(job) {
@@ -886,6 +905,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function startWork(job) {
     const t = TRADE[job.kind]; if (t && t.tool && !hasItem(t.tool)) { sfx('nostam'); ui.toast('No ' + ITEMS[t.tool].n.toLowerCase()); return; }
     if (job.node && job.node.tool && !hasItem(job.node.tool)) { sfx('nostam'); ui.toast('Needs a ' + ITEMS[job.node.tool].n.toLowerCase()); return; }
+    if (job.node && job.node.rock && L.mining < job.node.rock.lv) { sfx('nostam'); ui.toast(job.node.rock.n + ': mining ' + job.node.rock.lv); return; }
     if (job.node && job.node.tier && L.woodcutting < job.node.tier.lv) { sfx('nostam'); ui.toast(job.node.tier.n + ': woodcutting ' + job.node.tier.lv); return; } // some trees want more skill
     P.ang = Math.atan2(job.x - P.x, job.z - P.z); P.tool = t && t.tool ? t.tool : 'none'; setWeapon(P.ch, P.tool);
     startAct('work', job.kind === 'fish' ? 2.4 : job.kind === 'cook' ? 2.0 : 1.3, { v: job.kind === 'clear' ? 'mine' : job.kind === 'pick' ? 'cook' : job.kind === 'cook' ? (job.fire.kind === 'range' ? 'stove' : 'stir') : job.kind, job });
@@ -895,7 +915,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function startCraft(job) {
     P.ang = Math.atan2(job.x - P.x, job.z - P.z);
     if (job.kind === 'mend') { if (!hasItem('hammer') || !hasItem('saw')) { sfx('nostam'); ui.toast('Needs a hammer and a saw'); return; } if (bagCount(G.save.bag, 'logs') < 3) { sfx('nostam'); ui.toast('Needs 3 logs'); return; } job.n = 0; P.tool = 'saw'; setWeapon(P.ch, P.tool); startAct('work', 1.1, { v: 'cook', job }); return; } // first the sawing, kneeling; then the nailing
-    if (job.kind === 'smelt') { if (bagCount(G.save.bag, 'ore') < 2) { sfx('nostam'); ui.toast('Needs 2 copper ore'); return; } }
+    if (job.kind === 'smelt' && ['tin', 'ironore', 'coal'].some(hasItem)) return askMake(job); // more than copper to smelt: choose what
+    if (job.kind === 'smelt') { job.recipe = null; if (bagCount(G.save.bag, 'ore') < 2) { sfx('nostam'); ui.toast('Needs 2 copper ore'); return; } }
     else if (P.weapon !== 'none') { sfx('nostam'); return; } else if (!hasItem('bar')) { sfx('nostam'); ui.toast('Needs a copper bar'); return; }
     job.n = 0; P.tool = job.kind === 'forge' ? 'hammer' : 'none'; setWeapon(P.ch, P.tool); startAct('work', job.kind === 'forge' ? 1.0 : 2.2, { v: job.kind === 'forge' ? 'mine' : 'cook', job });
   }
@@ -913,7 +934,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (job.kind === 'smelt' || job.kind === 'forge' || job.kind === 'bench') {
       if (once(act, 'hit', act.dur * 0.5)) {
         job.n++; fx.burst(job.x + (P.x - job.x) * 0.25, 1.0, job.z + (P.z - job.z) * 0.25, job.kind === 'bench' ? '#c9a878' : '#ffb050', job.kind === 'smelt' ? 6 : 14, 4, 0.4);
-        if (job.kind === 'smelt') { sfx('cast'); take('ore', 2); G.bag.add('bar', 1); addXp('weaponcraft', 12); ui.toast(ITEMS.bar.n); act.last = true; }
+        if (job.kind === 'smelt' && !job.recipe) { sfx('cast'); take('ore', 2); G.bag.add('bar', 1); addXp('weaponcraft', 12); ui.toast(ITEMS.bar.n); act.last = true; }
         else { sfx('block'); G.shake = Math.max(G.shake, 0.12); if (job.n >= 5) { if (!canMake(job.recipe)) { P.act = null; return; } finishMake(job.recipe); sfx('victory'); job.n = 0; if (--job.left <= 0 || !canMake(job.recipe)) act.last = true; } }
       }
       if (act.t >= act.dur - 0.02 && !act.last) { act.t = 0; act.f = {}; }
@@ -1009,8 +1030,40 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.05; } // those indoors go with their floor
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
-  const PLACES = [{ id: 'town', n: 'The farm town', x: 0, z: 123.4, mp: 30 }];
-  G.spells = { list: () => PLACES.map(p => ({ ...p, can: P.mp >= p.mp && !P.act && !P.dead })), cast(id) { const p = PLACES.find(q => q.id === id); if (!p || P.act || P.dead || P.mp < p.mp) return false; P.mp -= p.mp; fx.ring(P.x, P.z, 0.4, 2.2, 0.5, '#bfe6ff'); place(p.x, p.z, 0); fx.ring(p.x, p.z, 2.2, 0.4, 0.5, '#bfe6ff'); sfx('cast'); return true; } };
+  // ---------- magic (T016). Spells are taught by a school's teacher, a few are kept ready, and one bolt among the ready ones
+  // may be set to cast on the tick with a staff or wand in place of its plain bolt. An old save knows the two free spells.
+  const known = () => { const k = G.save.spells || (G.save.spells = { 'h.bolt': 1, 'h.home': 1 }); return k; }, ready = () => G.save.ready || (G.save.ready = ['h.bolt', 'h.home']);
+  const autoSpell = () => { const sp = SPELLS[G.save.auto]; return sp && ready().includes(G.save.auto) && P.weapon === 'magic' && P.mp >= sp.mp ? sp : null; };
+  let putMode = false;
+  const buffs = () => P.buffs || (P.buffs = {});
+  G.spells = {
+    // the rows of the Spells tab: what is kept ready (tap to cast, or to set a bolt casting), then everything else known (tap to keep it ready)
+    list() { const k = known(), r = ready(), slots = readySlots(L.magic), rows = [{ head: `Ready ${r.length} / ${slots}` }];
+      for (const id of r) { const sp = SPELLS[id]; if (!sp) continue; const on = G.save.auto === id; rows.push({ id, n: sp.n + (on ? ' ●' : ''), mp: sp.mp, sub: sp.kind === 'bolt' ? (on ? 'casting · ' : 'with staff · ') + sp.mp + ' mana' : (sp.kind === 'place' ? 'go · ' : 'on yourself · ') + sp.mp + ' mana', can: sp.kind === 'bolt' ? true : P.mp >= sp.mp && !P.act && !P.dead, d: sp.d }); }
+      const rest = Object.keys(k).filter(id => SPELLS[id] && !r.includes(id)); if (rest.length) rows.push({ head: 'Known (tap to keep ready)' }); for (const id of rest) rows.push({ id: 'r:' + id, n: SPELLS[id].n, mp: SPELLS[id].mp, sub: SCHOOLS[SPELLS[id].school].n, can: true });
+      rows.push({ id: 'mode', n: putMode ? 'Now tap a ready spell to put it away' : 'Put a spell away…', sub: '', can: putMode }); return rows; },
+    // true: done and the panel may close. 'stay': something changed, show it again. false: nothing happened.
+    cast(id) { if (P.dead) return false; if (id === 'mode') { putMode = !putMode; return 'stay'; } if (putMode) { putMode = false; return G.spells.putAway(id) ? 'stay' : false; }
+      if (id.startsWith('r:')) { const sid = id.slice(2); if (!known()[sid] || ready().includes(sid)) return false; if (G.fight) { ui.toast('Not in a fight'); return false; } if (ready().length >= readySlots(L.magic)) { ui.toast('No room: put one away first'); return false; } ready().push(sid); sfx('ui'); ui.persist(); return 'stay'; }
+      const sp = SPELLS[id]; if (!sp || !ready().includes(id)) return false;
+      if (sp.kind === 'bolt') { G.save.auto = G.save.auto === id ? null : id; sfx('ui'); if (G.save.auto && P.weapon !== 'magic') ui.toast('Needs a staff or wand in hand'); ui.persist(); return 'stay'; }
+      if (P.act || P.mp < sp.mp) { sfx('nostam'); return false; }
+      if (sp.kind === 'place') { P.mp -= sp.mp; G.fight = null; G.goal = null; fx.ring(P.x, P.z, 0.4, 2.2, 0.5, '#bfe6ff'); place(sp.to[0], sp.to[1], 0); fx.ring(sp.to[0], sp.to[1], 2.2, 0.4, 0.5, '#bfe6ff'); sfx('cast'); return true; }
+      P.mp -= sp.mp; sfx('cast'); addXp('magic', sp.mp * 2); const B = buffs();
+      if (sp.heal) { const h = sp.heal + Math.floor(L.magic / 10); P.hp = Math.min(P.hpMax, P.hp + h); fx.ring(P.x, P.z, 0.3, 1.6, 0.5, '#9af0b0'); splat(P.x, G.baseY + 1.6, P.z, h); }
+      if (sp.ward) { B.ward = { v: sp.ward / 100, t: sp.last * TICK }; fx.ring(P.x, P.z, 1.4, 0.5, 0.6, sp.school === 'elf' ? '#9ad08a' : '#bfe6ff'); }
+      if (sp.regrow) { B.grow = { v: sp.regrow, every: sp.every * TICK, next: sp.every * TICK, t: sp.last * TICK }; fx.ring(P.x, P.z, 0.3, 1.6, 0.6, '#9ad08a'); }
+      return true; },
+    putAway(id) { const r = ready(), i = r.indexOf(id); if (i < 0 || G.fight) return false; r.splice(i, 1); if (G.save.auto === id) G.save.auto = null; sfx('uiBack'); ui.persist(); return true; },
+    // what a school's teacher has left to teach
+    lessons(school) { const k = known(); return Object.keys(SPELLS).filter(id => SPELLS[id].school === school && !k[id]).map(id => { const sp = SPELLS[id], ok = L.magic >= sp.lv && G.save.coin >= sp.cost; return { id, name: sp.n, icon: '', n: ok ? 1 : 0, sub: `${sp.d} Magic ${sp.lv} · ${sp.cost} coin` }; }); },
+    learn(id) { const sp = SPELLS[id]; if (!sp || known()[id] || L.magic < sp.lv || G.save.coin < sp.cost) return false; G.save.coin -= sp.cost; known()[id] = 1; if (ready().length < readySlots(L.magic)) ready().push(id); sfx('level'); ui.toast('Learned ' + sp.n); ui.persist(); return true; },
+    auto: () => autoSpell(), buffs,
+  };
+  function lecternModel(c) { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), put = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
+    put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 8), W, 0, 0.06, 0); put(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 6), W, 0, 0.6, 0); put(new THREE.BoxGeometry(0.7, 0.05, 0.5), W, 0, 1.14, 0, 0.45); put(new THREE.BoxGeometry(0.56, 0.06, 0.38), new THREE.MeshLambertMaterial({ color: '#ece4d2' }), 0, 1.19, 0.01, 0.45); put(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }), 0, 1.95, 0); for (const sx of [1, -1]) { put(new THREE.CylinderGeometry(0.04, 0.05, 2.3, 6), W, sx * 0.75, 1.15, -0.3); put(new THREE.BoxGeometry(0.5, 0.9, 0.04), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), sx * 0.75, 1.75, -0.3); } return { g }; } /* a lectern with its book, a gem over it, and a banner each side in the school's colour, so it is seen from any side */
+  function tickBuffs(dt) { const B = P.buffs; if (!B) return; if (B.ward && (B.ward.t -= dt) <= 0) delete B.ward; if (B.grow) { const g = B.grow; g.t -= dt; if ((g.next -= dt) <= 0) { g.next += g.every; if (!P.dead && P.hp < P.hpMax) { P.hp = Math.min(P.hpMax, P.hp + g.v); splat(P.x, G.baseY + 1.6, P.z, g.v); } } if (g.t <= 0) delete B.grow; } }
+  function openTeacher(n) { const S = SCHOOLS[n.school]; if (L.magic < S.lv) { ui.toast(`${S.n}: magic ${S.lv}`); sfx('nostam'); return; } const rows = G.spells.lessons(n.school); if (!rows.length) { ui.toast('Nothing more to teach'); return; } ui.cook(rows, id => { G.spells.learn(id); }, S.n + ' · ' + G.save.coin + ' coin', 'Learn'); }
   // Each is the same figure as the hero in a different build, colouring and clothes. The other looks were kept for them.
   const LOOKS = {
     greeter: { build: 'slim', skin: 2, hairc: 5, topc: 9, legsc: 3, face: 1 }, farmer: { build: 'brawny', skin: 1, hairc: 2, topc: 2, legsc: 3 }, fisher: { build: 'average', skin: 3, hairc: 0, topc: 10, legsc: 7 },
@@ -1155,10 +1208,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // The beasts of the wilds. ticks: how many game ticks between its bites (T005). ring: how far off it circles; leap: how far it can spring; windS and windN: how long it
   // gathers itself for a spring and for a bite; reach: how far a bite or swipe carries; rest: how long it is spent after.
   const BEAST = {
-    fox: { ticks: 4, hp: 10, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
-    wolf: { ticks: 4, hp: 20, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
-    boar: { ticks: 5, hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
-    bear: { ticks: 6, hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
+    fox: { weak: 'crush', atk: 'pierce', ticks: 4, hp: 10, dmg: 1, coin: 5, r: 0.42, h: 1.55, poise: 22, ring: 3.3, leap: 6.5, windS: 0.75, windN: 0.5, reach: 1.6, rest: 1.0, run: 3.2, look: {} },
+    wolf: { weak: 'slash', atk: 'pierce', ticks: 4, hp: 20, dmg: 1.5, coin: 9, r: 0.55, h: 1.9, poise: 26, ring: 3.6, leap: 7.5, windS: 0.8, windN: 0.5, reach: 2.0, rest: 1.0, run: 3.6, look: { coat: '#6e6a68', belly: '#b9b4ac', scale: 1.75 } },
+    boar: { weak: 'pierce', tough: 'slash', atk: 'crush', ticks: 5, hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
+    bear: { weak: 'slash', tough: 'crush', atk: 'slash', ticks: 6, hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
   };
   function spawnBeast(type, den, area, elite) {
     const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
@@ -1179,7 +1232,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function loadWild(A, make = buildWild) {
     const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
-    R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
+    R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
     R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]));
   }
   function dropWild(id) {
@@ -1220,6 +1273,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (save.flags.forged && !save.bag.some(b => b && b.id === 'w.sword')) bagAdd(save.bag, 'w.sword', 1); // the sword made before weapons were things in the bag
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
+    if (P.weapon !== 'none' && !held()) { const b = save.bag.find(q => q && ITEMS[q.id] && ITEMS[q.id].wield === P.weapon); if (b) save.wid = b.id; } setWeaponItem(P.ch, held()); // which weapon exactly (older saves only knew which kind)
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
     meBar = mkBar(''); meBar.classList.add('me');
     { const h = homeSpot(), w = save.pos; place(h.x, h.z, h.lv); P.ang = Math.PI;

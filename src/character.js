@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SKIN, HAIRC, CLOTH, SHOEC, GEAR } from './data.js';
+import { weaponModel } from './loot.js';
 
 const GC = {};
 const cyl = (rt, rb, h, s = 8) => GC[`c${rt},${rb},${h},${s}`] ||= new THREE.CylinderGeometry(rt, rb, h, s);
@@ -385,14 +386,15 @@ export function buildHumanoid(o) {
   const bulk = kind === 'grunt' ? 0.72 : kind === 'brute' ? 1.32 : 1;
   const mats = [];
   const L = (c, e) => { const m = new THREE.MeshLambertMaterial({ color: c }); m.defines = { NO_SEE: 1 }; if (e) { m.emissive = new THREE.Color(e); } mats.push(m); return m; };
-  const gid = s => human ? (GEAR[s][gear[s] || 0] || GEAR[s][0]).id : (gear[s] || 'none');
+  const gpiece = s => GEAR[s][gear[s] || 0] || GEAR[s][0], gid = s => human ? (gpiece(s).as || gpiece(s).id) : (gear[s] || 'none'); /* a tiered piece is drawn as the piece it is a kind of (as), in its own metal */
+  const worn = human ? ['body', 'head', 'legs', 'hands', 'feet'].map(gpiece).filter(g => g.tier && (g.wt === 'plate' || g.wt === 'mail')).sort((a, b) => b.tier - a.tier)[0] : null, mcol = worn ? worn.tint : '#8d9299', dcol = worn ? '#' + new THREE.Color(worn.tint).multiplyScalar(0.62).getHexString() : '#555a62';
   const M = {
     skin: L(human ? SKIN[app.skin ?? 1] : kind === 'grunt' ? '#d6ceb4' : '#3a3540'),
     hair: L(human ? HAIRC[app.hairc ?? 1] : '#222'),
     dye: L(human ? CLOTH[app.topc ?? 0] : kind === 'brute' ? '#a01f1f' : '#7a3f36'),
     cloth: L(human ? CLOTH[app.legsc ?? 3] : '#39342f'), shoe: L(human ? SHOEC[app.feetc ?? 0] : '#33241a'),
     trim: L(human ? '#7a6a4c' : '#5a5040'), leather: L('#5b3f29'), dleather: L('#33241a'),
-    metal: L(kind === 'brute' ? '#7b7482' : '#8d9299'), dmetal: L(kind === 'brute' ? '#4a4452' : '#555a62'),
+    metal: L(kind === 'brute' ? '#7b7482' : mcol), dmetal: L(kind === 'brute' ? '#4a4452' : dcol),
     gold: L('#d6a94a'), wood: L('#6a4a2c'), eye: L('#16110e'), lip: L('#b5454f'), white: L('#f1ede4'),
     glow: new THREE.MeshBasicMaterial({ color: kind === 'brute' ? '#ff7a22' : kind === 'grunt' ? '#ff5a2a' : '#7fd0ff' }),
     blade: L(kind === 'grunt' ? '#cdbfae' : kind === 'brute' ? '#8a8490' : '#cfd6dc', kind === 'brute' ? '#000000' : null),
@@ -569,12 +571,22 @@ export function buildHumanoid(o) {
   setWeapon(ch, o.weapon || 'sword');
   return ch;
 }
+// Which weapon exactly is in the hand (T015): a class and a tier, not just one of three. Its own model takes the place of the
+// plain sword or staff. Bows keep the one drawn bow, longer or shorter by class.
+export function setWeaponItem(ch, it) {
+  if (ch.custom) { ch.custom.removeFromParent(); ch.custom = null; } ch.customFor = null; if (ch.W.bow) ch.W.bow.scale.setScalar(1);
+  const m = it && it.model; if (!m || !m.cls) return setWeapon(ch, ch.weapon);
+  if (it.wield === 'bow') { if (ch.W.bow) ch.W.bow.scale.setScalar(m.cls === 'longbow' ? 1.3 : m.cls === 'crossbow' ? 0.8 : m.cls === 'knives' ? 0.45 : 1); return setWeapon(ch, ch.weapon); }
+  const base = it.wield === 'magic' ? ch.W.staff : ch.W.sword; if (!base) return;
+  const g = weaponModel(m.cls, m.tint, m.wood); g.rotation.x = Math.PI / 2; g.position.copy(base.position); g.position.z += m.cls === 'spear' || m.cls === 'halberd' ? -0.42 : m.cls === 'warhammer' ? -0.15 : 0.06; g.scale.setScalar(1.18); /* long hafts are held part-way up, not by the butt */ g.traverse(q => { if (q.isMesh) q.castShadow = true; });
+  base.parent.add(g); ch.custom = g; ch.customFor = it.wield === 'magic' ? 'magic' : 'sword'; setWeapon(ch, ch.weapon);
+}
 export function setWeapon(ch, w) {
-  ch.weapon = w; const W = ch.W;
-  if (W.sword) W.sword.visible = w === 'sword'; if (W.shield) W.shield.visible = false; // no shield for now
+  ch.weapon = w; const W = ch.W; if (ch.custom) ch.custom.visible = w === ch.customFor;
+  if (W.sword) W.sword.visible = w === 'sword' && ch.customFor !== 'sword'; if (W.shield) W.shield.visible = false; // no shield for now
   if (W.hammer) W.hammer.visible = w === 'hammer';
   if (W.saw) W.saw.visible = w === 'saw';
-  if (W.bow) W.bow.visible = w === 'bow'; if (W.staff) W.staff.visible = w === 'magic';
+  if (W.bow) W.bow.visible = w === 'bow'; if (W.staff) W.staff.visible = w === 'magic' && ch.customFor !== 'magic';
   for (const k of ['hatchet', 'pickaxe', 'rod']) if (W[k]) W[k].visible = w === k;
 }
 export function disposeHumanoid(ch) { ch.root.removeFromParent(); for (const m of ch.mats) m.dispose(); if (ch.skin) { ch.skin.geometry.dispose(); ch.skin.skeleton.dispose(); } }

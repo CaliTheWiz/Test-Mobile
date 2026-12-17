@@ -154,6 +154,7 @@ export function buildCity(A) {
   pave(-112, -530, 44, -530, 5); pave(-104, -552, 44, -552, 3); pave(-118, -570, -52, -570, 4); pave(52, -570, 118, -570, 4);                     // the south row's streets
   pave(-62, -744, -62, -532.5, 4); pave(-116, -592, -64, -592, 3); pave(-118, -672, -52, -672, 4); pave(-118, -686, -64, -686, 4);                 // the west column's
   pave(86, -706, 86, -572, 3.5); pave(53, -660, 118, -660, 4); pave(-60, -706, 116, -706, 5); pave(-28, -744, -28, -708.5, 3); pave(30, -703.5, 30, -671, 3); // the east column's and the north row's
+  PV.push([93.5, 107.5, -607.5, -596.5]); // the smith's yard in the trades (its furnace, anvil and bench are put there by game.js): kept clear of buildings
   PV.push([E, E + 130, GE - 3.5, GE + 3.5], [W - 130, W, GW - 3.5, GW + 3.5], [-4, 4, N - 140, N]); // the roads that go on outside the gates (laid by outskirts.js): nothing is built across them
 
   // ======== 1. THE GATE DISTRICT (south, middle): where you come in. The hearth-fountain, the gate inn, stables and carters.

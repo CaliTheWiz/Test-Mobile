@@ -1,6 +1,6 @@
 # Weapons and armour: a design for the owner to agree (T015)
 
-Nothing here is built. It answers the note on build 73: full lists with upgrade paths, a healthy mix of going up and
+Sections 1 to 7 are the design as drafted; section 8 says what was built in build 77 and where it differs. It answers the note on build 73: full lists with upgrade paths, a healthy mix of going up and
 going sideways, built the way old-school RuneScape builds its gear (uniques included) with the weapon types and armour
 sets of Elden Ring and its kin. The structure is borrowed, not the items. Every name is a literal placeholder.
 
@@ -95,10 +95,34 @@ Per tier: 11 melee classes, 4 ranged, 2 magic, 3 shields, 4 armour sets of 5: 40
 uniques. Built a tier at a time, tiers 1 to 4 first (they are the ones the first areas need); each class needs one
 model that is recoloured per tier, and each armour weight one set of models.
 
-## 8. Questions for the owner before any of it is built
+## 8. What is built (build 77), and the calls made without the owner
 
-1. Seven tiers, or fewer to begin with? And the names of tiers 5 to 7.
-2. Reinforcing (+1 to +3): wanted, or is making the next tier enough?
-3. A special-attack bar for uniques: wanted? It puts one more button on the screen.
-4. Damage kinds against armour weights (slash, pierce, crush): wanted, or too much to keep track of on a phone?
-5. Should the hero's first weapon still be the sword he forges in the tutorial, with the other classes first met in the city?
+The owner said to carry on with the plan and review at the end, so the questions below were answered with the option
+this document recommended. Each is the owner's to overrule.
+
+| Question | Call made | Where |
+|---|---|---|
+| How many tiers | Four built (copper, bronze, iron, steel, at levels 1, 5, 10, 20). The table takes more: add a line to `TIERS`. | `src/data.js` |
+| Weapon classes | All seventeen: dagger, sword, curved sword, thrusting sword, axe, mace, spear, greatsword, great hammer, halberd, claws; shortbow, longbow, crossbow, throwing knives; staff, wand. 68 weapons. | `WCLASS` |
+| Going sideways | The most a weapon hits goes with its ticks, so every class of a tier does about the same over time. They differ in speed, reach, aim and kind of blow. | `hitInfo` in `src/game.js` |
+| Kinds of blow | Slash, pierce, crush. Each beast is weak to one (easier to hit) and some are tough against one. Each beast strikes with one, and armour is better or worse against it. | beast table; `WEIGHTS` |
+| Armour sets | Four weights (plate, mail, leather, cloth) of five pieces in each tier: 80 pieces. Plate and mail ask Melee, leather Ranged, cloth Magic. Plate spoils the aim of bows and spells, mail of spells only; leather helps bows and cloth helps spells. Against blows: plate is strong to slash and pierce and weak to crush, mail strong to slash and weak to pierce, leather a little weak to slash and better against crush, cloth neither (this differs from section 4's table, which spoke of ranged and magic attacks: no foe has those yet). No set bonus. | `WEIGHTS` |
+| Reinforcing | Yes: +1 to +3 for weapons, at the anvil or bench, for more of the weapon's own material. +3 is as good as the next tier plain. Not for armour yet (the save keeps worn armour by its place in a list). | `WEAPON_MAKE` |
+| Turning a weapon | Not built. It belongs with magic. | |
+| Uniques | Three, one from each great beast: a dagger that mends you on a kill, a spear whose first blow never misses, claws that hit beasts harder. No special-attack bar (it would add a button). | `UNIQUES` |
+| Shields | Not built: there is no off-hand slot yet. | |
+| Getting it | Made: bars at the furnace (bronze from copper and tin, iron, steel from iron and coal), then the anvil; bows and staves at the bench from the tier's wood. Bought: tiers 1 and 2 from the trader's strongbox in the market. Dropped: now and then by wolves, boar and bears. | `MAKE`, `STORE`, `DROPS` |
+| Ore | Tin in the west fields and the east marsh, iron and coal on the north heath. Iron asks Mining 10, coal 20. | `ROCKS`, `src/outskirts.js` |
+| First weapon | Still the copper sword forged in the tutorial. | |
+
+Also: a smith's yard (furnace, anvil, bench) stands open in the trades district; the making card shows what you can make
+now, then what you hold something for; every item's picture is drawn the first time it is shown.
+
+How light armour is made: leather of every tier from cowhide and cloth of every tier from wool, more of it for each tier (there is no linen or silk to gather yet; the tier names are only names). Two-handed weapons ask two more levels above tier 1; the axe and the great hammer hit one harder for being less true.
+
+Not done: a special-attack bar; a meaning for two hands (they are marked, but nothing is in the other hand yet, and they are drawn held in one); thrown knives are not used up; plate and mail are drawn with the same pieces, and leather and cloth borrow some; unique armour, and reinforcing uniques; only three uniques so far against the one in three or four the design asks; shields; reinforcing armour; turning; set effects; a look of its own for each bow in the hand and for leather
+and cloth by tier on the body (metal armour takes its tier's colour); tiers 5 to 7.
+
+## 9. Still the owner's to give
+
+Names for the tiers above steel and for every unique; whether shields, a special-attack bar and set effects are wanted.

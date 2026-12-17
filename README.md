@@ -172,6 +172,13 @@ terraces described under build 64 above.
 - `src/icons.js`: the pictures in the bag and the skills tab, drawn from each item's model when the game starts.
 - The save keeps where the hero stands (`pos`), so closing the game does not move him (`keepPlace` in `src/game.js`).
 
+## Gear and magic (build 77)
+
+- `src/data.js`: `TIERS`, `WCLASS` (weapon classes), `WEIGHTS` (armour sets), `UNIQUES`, `ROCKS`, `SCHOOLS`, `SPELLS`. Weapons, armour and their recipes are generated from these tables; add a line to add a tier, a class or a spell. See `docs/GEAR.md` and `docs/MAGIC.md`.
+- `src/game.js`: `hitInfo` (what the weapon in hand does), `G.save.wid` (which weapon exactly is wielded), `G.spells` (known, ready, casting, teachers).
+- `src/loot.js`: `WM` (a model for each weapon class), `tinted` (one model in another tier's stuff). `src/icons.js` draws a picture the first time it is shown.
+- The save gained `wid`, `spells`, `ready`, `auto`; all are filled in for older saves.
+
 ## Surfaces (build 66)
 
 `src/surf.js` gives every Lambert material that sets `defines.SURF` the look of its stuff, in the shader, from world position. `town.js` sets it by colour (`STUFF`). A new colour is plain until it is added there. Copies of a material keep their marks.

@@ -70,10 +70,37 @@ export const GEAR = {
   neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'amber', n: 'Stamina necklace', s: { st: 15 } }],
   ring: [{ id: 'none', n: 'Empty' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
 };
+// ---------- tiers (T015; the design is docs/GEAR.md). Four are built; the list is made to take more. Names are placeholders.
+// lv: the level asked to use it. col: its metal. bar: what it is forged from. wood/logs/wcol: what its bows and staves are of.
+// hide/cloth: what its light armour is called. Tier 1 is what the village already made.
+export const TIERS = [null,
+  { n: 'Copper', lv: 1, col: '#c1693c', bar: 'bar', wood: 'Plain', logs: 'logs', wcol: '#8a6a44', hide: 'Soft leather', hcol: '#8a6240', cloth: 'Plain', ccol: '#b8ad94' },
+  { n: 'Bronze', lv: 5, col: '#a9853f', bar: 'bronzebar', wood: 'Oak', logs: 'oaklogs', wcol: '#6e4f2e', hide: 'Leather', hcol: '#6b4a2e', cloth: 'Linen', ccol: '#d8d2c0' },
+  { n: 'Iron', lv: 10, col: '#5f646b', bar: 'ironbar', wood: 'Willow', logs: 'willowlogs', wcol: '#a8935e', hide: 'Hard leather', hcol: '#4a3220', cloth: 'Wool', ccol: '#5f6f8c' },
+  { n: 'Steel', lv: 20, col: '#98a2ae', bar: 'steelbar', wood: 'Maple', logs: 'maplelogs', wcol: '#d2b98a', hide: 'Studded leather', hcol: '#3a281a', cloth: 'Silk', ccol: '#7a3a5c' },
+];
+// Armour comes in four weights, each a set of five pieces in every tier. def: how much of plate's protection it gives.
+// Each is strong against some blows and weak to others, and heavy armour spoils the aim of bows and spells (as it does
+// in old-school RuneScape). req: the skill whose level it asks. as: which of the drawn pieces it looks like.
+export const WEIGHTS = {
+  plate: { n: 'plate', def: 1, req: 'melee', k: { ds: 1, dp: 0.5, dc: -1 }, s: { st: -2, ra: -1, ma: -1.5 }, mat: 'bar', as: { head: 'helm', body: 'chain', legs: 'plate', hands: 'gauntlets', feet: 'sabatons' }, pn: { head: 'helm', body: 'cuirass', legs: 'greaves', hands: 'gauntlets', feet: 'boots' }, q: { head: 2, body: 4, legs: 3, hands: 2, feet: 2 } },
+  mail: { n: 'mail', def: 0.8, req: 'melee', k: { ds: 1, dp: -1, dc: 0 }, s: { ma: -1 }, mat: 'bar', as: { head: 'helm', body: 'chain', legs: 'plate', hands: 'gauntlets', feet: 'sabatons' }, pn: { head: 'coif', body: 'shirt', legs: 'leggings', hands: 'mittens', feet: 'shoes' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
+  leather: { n: 'leather', def: 0.55, req: 'ranged', k: { ds: -0.5, dp: 0, dc: 0.5 }, s: { ra: 1 }, mat: 'hide', as: { head: 'hood', body: 'leather', legs: 'leather', hands: 'gloves', feet: 'sabatons' }, pn: { head: 'cap', body: 'jerkin', legs: 'trousers', hands: 'gloves', feet: 'boots' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
+  cloth: { n: 'cloth', def: 0.3, req: 'magic', k: { ds: 0, dp: 0, dc: 0 }, s: { ma: 1.5, mp: 4 }, mat: 'wool', as: { head: 'hat', body: 'robe', legs: 'leather', hands: 'wraps', feet: 'sabatons' }, pn: { head: 'hat', body: 'robe', legs: 'skirts', hands: 'wraps', feet: 'slippers' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
+};
+const SLOT_F = { head: 1, body: 2, legs: 1.5, hands: 0.75, feet: 0.75 }, SLOT_LV = { head: 0, body: 4, legs: 2, hands: 0, feet: 1 };
+export const ARMOUR_MAKE = []; // how each piece is made (joined to MAKE below)
+for (let t = 1; t < TIERS.length; t++) for (const w in WEIGHTS) for (const slot in SLOT_F) {
+  const W = WEIGHTS[w], T = TIERS[t], f = SLOT_F[slot], s = { def: Math.max(1, Math.round((1.7 + t) * f * W.def)) }, sc = 0.5 + 0.5 * t;
+  for (const k in W.k) { const v = Math.round(W.k[k] * f * sc); if (v) s[k] = v; } for (const k in W.s) { const v = Math.round(W.s[k] * f * (k === 'st' ? 1 : sc)); if (v) s[k] = v; }
+  const mat = w === 'plate' || w === 'mail' ? T.n : w === 'leather' ? T.hide : T.cloth, n = `${mat}${w === 'plate' || w === 'mail' ? ' ' + W.n : ''} ${W.pn[slot]}`, id = w + t;
+  GEAR[slot].push({ id, n, s, as: W.as[slot], tier: t, wt: w, req: { [W.req]: T.lv }, tint: w === 'leather' ? T.hcol : w === 'cloth' ? T.ccol : T.col });
+  const metal = W.mat === 'bar'; ARMOUR_MAKE.push({ st: metal ? 'anvil' : 'bench', id: slot + '.' + id, needs: { [metal ? T.bar : W.mat]: W.q[slot] * (metal ? 1 : t) }, skill: 'armorcraft', lv: Math.max(1, T.lv + SLOT_LV[slot] - (t === 1 ? 0 : 0)), xp: 18 * W.q[slot] * t, tier: t });
+}
 export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, 0]));
-export const STAT_NAME = { hp: 'Health', st: 'Stamina', mp: 'Mana', def: 'Defence %', dmg: 'Damage %', str: 'Stamina regen %', mpr: 'Mana regen %' };
+export const STAT_NAME = { hp: 'Health', st: 'Stamina', mp: 'Mana', def: 'Defence %', dmg: 'Damage %', str: 'Stamina regen %', mpr: 'Mana regen %', ra: 'Ranged aim %', ma: 'Magic aim %', ds: 'Against slash %', dp: 'Against pierce %', dc: 'Against crush %' };
 export function gearStats(gear) {
-  const t = { hp: 0, st: 0, mp: 0, def: 0, dmg: 0, str: 0, mpr: 0 };
+  const t = { hp: 0, st: 0, mp: 0, def: 0, dmg: 0, str: 0, mpr: 0, ra: 0, ma: 0, ds: 0, dp: 0, dc: 0 };
   for (const s of SLOTS) { const it = GEAR[s][gear[s] || 0]; if (it && it.s) for (const k in it.s) t[k] += it.s[k]; }
   return t;
 }
@@ -91,11 +118,11 @@ const II = {
   ring: '<circle cx="12" cy="14" r="6"/><path d="M9.5 8.5L12 4l2.5 4.5"/>',
   bone: '<path d="M7.5 16.5l9-9"/><circle cx="5.6" cy="16.2" r="1.9"/><circle cx="7.8" cy="18.4" r="1.9"/><circle cx="16.2" cy="5.6" r="1.9"/><circle cx="18.4" cy="7.8" r="1.9"/>',
 };
-const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', dmg: '% damage', str: '% stamina regen', mpr: '% mana regen' };
+const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', dmg: '% damage', str: '% stamina regen', mpr: '% mana regen', ra: '% ranged aim', ma: '% magic aim', ds: '% vs slash', dp: '% vs pierce', dc: '% vs crush' };
 const statLine = s => Object.entries(s || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${STAT_WORD[k][0] === '%' ? '' : ' '}${STAT_WORD[k]}`).join(' · ');
 export const BAG_SIZE = 32;
 export const ITEMS = {};
-for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) }; });
+for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) + (g.req ? ' · needs ' + Object.entries(g.req).map(([k, v]) => k + ' ' + v).join(', ') : ''), ...(g.tier ? { tier: g.tier, req: g.req, model: { base: s + '.' + g.as, tint: g.tint, wt: g.wt } } : {}) }; });
 ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };
 // Plain things, plainly named. tool: what it lets you do. eat: health restored. All names are placeholders.
 const IT = {
@@ -157,6 +184,80 @@ Object.assign(ITEMS, {
   key: { n: 'Brass key', i: svg(IT.key), d: 'Small. Well used.' },
   package: { n: 'Sealed package', i: svg(IT.package), d: 'A tower pressed in the wax.' },
 });
+// ---------- weapon classes (T015). Within a tier every class is about as strong: the most it hits goes with how slowly it
+// strikes, so damage over time is level. They differ in speed (ticks between blows), reach, the kind of blow (slash, pierce,
+// crush: beasts are weak to some and tough against others), and aim. wield: which of the three ways of fighting it is.
+// q: bars or logs it takes. two: both hands (for when shields come).
+export const WCLASS = {
+  dagger: { n: 'dagger', wield: 'sword', ticks: 3, reach: 1.0, kind: 'pierce', acc: 0.04, q: 1 },
+  sword: { n: 'sword', wield: 'sword', ticks: 4, reach: 1.25, kind: 'slash', acc: 0, q: 1 },
+  scimitar: { n: 'curved sword', wield: 'sword', ticks: 4, reach: 1.25, kind: 'slash', acc: 0.05, q: 2 },
+  rapier: { n: 'thrusting sword', wield: 'sword', ticks: 4, reach: 1.7, kind: 'pierce', acc: 0.03, q: 2 },
+  axe: { n: 'axe', wield: 'sword', ticks: 5, reach: 1.25, kind: 'slash', acc: -0.03, hit: 1, q: 2 },
+  mace: { n: 'mace', wield: 'sword', ticks: 5, reach: 1.25, kind: 'crush', acc: 0, q: 2 },
+  spear: { n: 'spear', wield: 'sword', ticks: 5, reach: 2.3, kind: 'pierce', acc: 0, q: 1, haft: 1 },
+  greatsword: { n: 'greatsword', wield: 'sword', ticks: 6, reach: 1.8, kind: 'slash', acc: 0, q: 3, two: 1 },
+  warhammer: { n: 'great hammer', wield: 'sword', ticks: 7, reach: 1.4, kind: 'crush', acc: -0.02, hit: 1, q: 3, two: 1 },
+  halberd: { n: 'halberd', wield: 'sword', ticks: 6, reach: 2.3, kind: 'slash', acc: -0.02, q: 2, haft: 1, two: 1 },
+  claws: { n: 'claws', wield: 'sword', ticks: 3, reach: 0.9, kind: 'slash', acc: 0.02, q: 2 },
+  shortbow: { n: 'shortbow', wield: 'bow', ticks: 3, reach: 7, kind: 'pierce', acc: 0, q: 2, wood: 1 },
+  longbow: { n: 'longbow', wield: 'bow', ticks: 5, reach: 9, kind: 'pierce', acc: 0.02, q: 3, wood: 1, two: 1 },
+  crossbow: { n: 'crossbow', wield: 'bow', ticks: 6, reach: 8, kind: 'pierce', acc: 0.06, q: 1, haft: 2 },
+  knives: { n: 'throwing knives', wield: 'bow', ticks: 3, reach: 5, kind: 'slash', acc: 0.03, q: 1 },
+  staff: { n: 'staff', wield: 'magic', ticks: 5, reach: 7.5, kind: 'magic', acc: 0, q: 2, wood: 1, feather: 2 },
+  wand: { n: 'wand', wield: 'magic', ticks: 4, reach: 6, kind: 'magic', acc: 0.02, q: 1, wood: 1, feather: 1 },
+};
+const STYLE_SKILL = { sword: 'melee', bow: 'ranged', magic: 'magic' }, OLD_ID = { sword: 'w.sword', shortbow: 'w.bow', staff: 'w.staff' };
+export const weaponId = (cls, t) => t === 1 && OLD_ID[cls] ? OLD_ID[cls] : `w.${cls}.${t}`; // the three the village made keep their old names
+const wLine = (C, t, req, perk) => `${C.ticks} ticks · ${C.kind} · reach ${C.reach}${req ? ' · needs ' + req[0] + ' ' + req[1] : ''}${perk ? ' · ' + perk : ''}`;
+export const WEAPON_MAKE = [];
+for (let t = 1; t < TIERS.length; t++) for (const cls in WCLASS) {
+  const C = WCLASS[cls], T = TIERS[t], id = weaponId(cls, t), skill = STYLE_SKILL[C.wield], lv = T.lv + (C.two && t > 1 ? 2 : 0), old = ITEMS[id];
+  const base = { n: old ? old.n : `${C.wood ? T.wood : T.n} ${C.n}`, i: svg(IT[C.wield === 'magic' ? 'staff' : C.wield]), wield: C.wield, cls, tier: t, req: [skill, lv], d: wLine(C, t, lv > 1 ? [skill, lv] : null), model: { cls, tint: T.col, wood: T.wcol } };
+  ITEMS[id] = base;
+  const needs = C.wood ? { [T.logs]: C.q } : { [T.bar]: C.q }; if (C.haft) needs[T.logs] = C.haft; if (C.feather) needs.feather = C.feather;
+  const made = C.wood ? { st: 'bench', tool: 'saw', skill: 'crafting' } : { st: 'anvil', skill: 'weaponcraft' };
+  if (!old) WEAPON_MAKE.push({ ...made, id, needs, lv: Math.max(1, lv - (t === 1 ? 0 : 1)), xp: 25 * C.q * t, tier: t });
+  // Reinforcing (going up without changing weapon): +1 to +3 at the same station, for more of its own material. +3 is as good as the next tier, plain.
+  for (let k = 1; k <= 3; k++) { const pid = id + '+' + k; ITEMS[pid] = { ...base, n: base.n + ' +' + k, plus: k, d: base.d + ' · reinforced' };
+    WEAPON_MAKE.push({ ...made, id: pid, needs: { [k === 1 ? id : id + '+' + (k - 1)]: 1, [C.wood ? T.logs : T.bar]: k }, lv: Math.max(1, lv + k), xp: 20 * k * t, tier: t, plus: k }); }
+}
+// Uniques: one-off pieces outside the tiers, each from one great beast, each with one thing no ordinary piece has.
+// They are never simply the biggest number. Names say what they are and no more; their stories are the owner's.
+export const UNIQUES = {
+  'w.u.fang': { n: 'Great wolf fang', cls: 'dagger', tier: 3, perk: { leech: 2 }, say: 'a kill mends you 2' },
+  'w.u.tusk': { n: 'Great boar tusk spear', cls: 'spear', tier: 3, perk: { first: 1 }, say: 'its first blow at a foe never misses' },
+  'w.u.claw': { n: 'Great bear claws', cls: 'claws', tier: 3, perk: { beasts: 2 }, say: 'hits beasts 2 harder' },
+};
+for (const id in UNIQUES) { const U = UNIQUES[id], C = WCLASS[U.cls]; ITEMS[id] = { n: U.n, i: svg(IT.sword), wield: C.wield, cls: U.cls, tier: U.tier, unique: 1, perk: U.perk, req: ['melee', TIERS[U.tier].lv], d: wLine(C, U.tier, ['melee', TIERS[U.tier].lv], U.say), model: { cls: U.cls, tint: '#d8ceb6', wood: '#3a281a' } }; }
+// ores and bars above copper
+Object.assign(ITEMS, {
+  tin: { n: 'Tin ore', i: svg(IT.ore), stack: true, d: 'Pale, soft rock.', model: { base: 'ore', tint: '#b9c0c4', wt: 'all' } }, ironore: { n: 'Iron ore', i: svg(IT.ore), stack: true, d: 'Rust-red and heavy.', model: { base: 'ore', tint: '#8a4a36', wt: 'all' } }, coal: { n: 'Coal', i: svg(IT.ore), stack: true, d: 'Black. Burns hot.', model: { base: 'ore', tint: '#2a2a2e', wt: 'all' } },
+  bronzebar: { n: 'Bronze bar', i: svg(IT.bar), stack: true, d: 'Copper and tin.', model: { base: 'bar', tint: TIERS[2].col, wt: 'all' } }, ironbar: { n: 'Iron bar', i: svg(IT.bar), stack: true, d: 'Grey and hard.', model: { base: 'bar', tint: TIERS[3].col, wt: 'all' } }, steelbar: { n: 'Steel bar', i: svg(IT.bar), stack: true, d: 'Iron made harder.', model: { base: 'bar', tint: TIERS[4].col, wt: 'all' } },
+});
+// ---------- schools of magic (T016; the design is docs/MAGIC.md). One school for each race that has magic; two are built.
+// Which race's magic is like what is the owner's to say: what is here is only enough to make two schools play differently.
+// A spell is taught, for coin, by that school's teacher once the Magic level is high enough; a few known spells are kept ready.
+// kind: bolt (cast at a foe on the tick, with a staff or wand, in place of its plain bolt), self (cast on yourself from the
+// Spells tab), place (carries you somewhere). ticks: how long a bolt takes to gather (being struck does not break it yet: see docs/MAGIC.md, not done).
+export const SCHOOLS = { human: { n: 'Human school', lv: 1 }, elf: { n: 'Elven school', lv: 10 } };
+export const SPELLS = {
+  'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, cost: 0, kind: 'bolt', mult: 1.4, ticks: 5, d: 'A harder bolt.' },
+  'h.home': { school: 'human', n: 'Way to the farm town', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, 123.4], d: 'Carries you there.' },
+  'h.ward': { school: 'human', n: 'Ward', lv: 4, mp: 8, cost: 30, kind: 'self', ward: 15, last: 30, d: '+15% defence for 30 ticks.' },
+  'h.mend': { school: 'human', n: 'Mend', lv: 8, mp: 10, cost: 60, kind: 'self', heal: 3, d: 'Mends 3 health, more with level.' },
+  'h.city': { school: 'human', n: 'Way to the city', lv: 12, mp: 30, cost: 100, kind: 'place', to: [0, -536], d: 'Carries you to the city gate.' },
+  'h.bind': { school: 'human', n: 'Bind', lv: 14, mp: 6, cost: 120, kind: 'bolt', mult: 0.6, ticks: 5, hold: 5, d: 'Holds a foe back for 5 ticks.' },
+  'h.lance': { school: 'human', n: 'Force lance', lv: 22, mp: 7, cost: 250, kind: 'bolt', mult: 2.1, ticks: 7, d: 'Slow to gather. Hits hard.' },
+  'e.dart': { school: 'elf', n: 'Thorn dart', lv: 10, mp: 3, cost: 80, kind: 'bolt', mult: 1.25, ticks: 5, reach: 10.5, d: 'Flies far.' },
+  'e.grow': { school: 'elf', n: 'Regrowth', lv: 12, mp: 8, cost: 100, kind: 'self', regrow: 1, every: 3, last: 30, d: 'Mends 1 health every 3 ticks, for 30.' },
+  'e.root': { school: 'elf', n: 'Root', lv: 16, mp: 7, cost: 150, kind: 'bolt', mult: 0.5, ticks: 5, hold: 9, reach: 10.5, d: 'Holds a foe back for 9 ticks.' },
+  'e.bark': { school: 'elf', n: 'Barkskin', lv: 20, mp: 9, cost: 200, kind: 'self', ward: 10, last: 60, d: '+10% defence for 60 ticks.' },
+  'e.long': { school: 'elf', n: 'Long shot', lv: 24, mp: 9, cost: 300, kind: 'bolt', mult: 2.7, ticks: 8, reach: 11.5, d: 'Very slow to gather. Hits very hard, from far off.' },
+};
+export const readySlots = magicLv => 4 + Math.floor(magicLv / 15); // how many spells can be kept ready at once
+// The rocks: what each gives, the Mining level it asks, and what it teaches.
+export const ROCKS = { copper: { n: 'Copper rock', gives: 'ore', lv: 1, xp: 17.5, col: '#c1693c' }, tin: { n: 'Tin rock', gives: 'tin', lv: 1, xp: 17.5, col: '#b9c0c4' }, iron: { n: 'Iron rock', gives: 'ironore', lv: 10, xp: 35, col: '#8a4a36' }, coal: { n: 'Coal rock', gives: 'coal', lv: 20, xp: 50, col: '#2a2a2e' } };
 // What a newcomer from the far lands carries: the clothes worn, and a bag of supplies.
 for (const k in ITEMS) if (ITEMS[k].eat) ITEMS[k].eat = Math.max(1, Math.round(ITEMS[k].eat / 5)); // food heals in small numbers too: a cabbage 2, bread 3, a trout 6, a roast 5 to 10
 export const SUPPLIES = [['bread', 3], ['hatchet', 1], ['tinderbox', 1]]; // no weapon, no armour: those are made or earned
@@ -299,11 +400,18 @@ export const MAKE = {
     { id: 'legs.leather', needs: { hide: 2 }, skill: 'armorcraft', xp: 45 }, { id: 'body.leather', needs: { hide: 3 }, skill: 'armorcraft', lv: 4, xp: 60 }, { id: 'back.quiver', needs: { hide: 1, feather: 3 }, skill: 'crafting', lv: 3, xp: 35 },
     { id: 'back.cape', needs: { wool: 3 }, skill: 'crafting', lv: 3, xp: 35 }, { id: 'neck.vigor', needs: { tusk: 2, rope: 1 }, skill: 'crafting', lv: 6, xp: 60 }, { id: 'back.tatter', needs: { bearpelt: 1 }, skill: 'armorcraft', lv: 10, xp: 90 },
   ],
+  furnace: [
+    { id: 'bar', needs: { ore: 2 }, skill: 'weaponcraft', xp: 12 }, { id: 'bronzebar', needs: { ore: 1, tin: 1 }, skill: 'weaponcraft', lv: 4, xp: 20 }, { id: 'ironbar', needs: { ironore: 2 }, skill: 'weaponcraft', lv: 9, xp: 35 }, { id: 'steelbar', needs: { ironore: 1, coal: 2 }, skill: 'weaponcraft', lv: 18, xp: 60 },
+  ],
   range: [
     { id: 'bread', needs: { wheat: 2 }, skill: 'cooking', xp: 30 }, { id: 'stew', needs: { cabbage: 1, beef: 1, bowl: 1 }, skill: 'cooking', lv: 5, xp: 80 }, { id: 'tonic', needs: { herb: 2, berries: 1, bowl: 1 }, tool: 'bucket', skill: 'alchemy', xp: 45 },
   ],
 };
-// What a store sells: [item, price in coin]. No store stands anywhere yet: the first village has none, by the owner's choice. Kept for the first place that trades.
+for (const r of ARMOUR_MAKE.concat(WEAPON_MAKE)) { if (!MAKE[r.st].some(q => q.id === r.id)) MAKE[r.st].push(r); }
+// What a store sells: [item, price in coin]. The first village has none, by the owner's choice; the trader's strongbox in the city's market sells from this list (build 77).
 export const STORE = [['bread', 4], ['bowl', 5], ['bucket', 8], ['rope', 10], ['tinderbox', 10], ['sickle', 12], ['spade', 12], ['saw', 14], ['hatchet', 15], ['pickaxe', 20], ['rod', 20], ['head.hood', 30], ['w.bow', 80], ['body.leather', 90]];
+for (let t = 1; t <= 2; t++) { for (const cls in WCLASS) STORE.push([weaponId(cls, t), 25 * WCLASS[cls].q * t * t + 15]); for (const w in WEIGHTS) for (const slot in WEIGHTS[w].q) STORE.push([slot + '.' + w + t, 18 * WEIGHTS[w].q[slot] * t * t + 10]); }
+STORE.push(['bar', 12], ['bronzebar', 30], ['hammer', 12]);
 // What the great beasts leave, besides what their kind does
-DROPS['Great boar'] = [[1, 'tusk', 2], [1, 'body.leather', 1], [0.5, 'ring.might', 1]]; DROPS['Great wolf'] = [[1, 'pelt', 2], [1, 'back.tatter', 1], [0.5, 'neck.amber', 1]]; DROPS['Great bear'] = [[1, 'bearpelt', 2], [1, 'body.chain', 1], [0.5, 'ring.swift', 1], [0.35, 'w.staff', 1]];
+DROPS.wolf.push([0.08, ['w.dagger.2', 'w.axe.2', 'hands.leather2', 'head.mail2'], 1]); DROPS.boar.push([0.08, ['w.mace.2', 'w.spear.2', 'feet.plate2', 'legs.leather2'], 1]); DROPS.bear.push([0.12, ['w.greatsword.3', 'w.halberd.3', 'body.mail3', 'head.plate3', 'w.longbow.3'], 1]);
+DROPS['Great boar'] = [[1, 'w.u.tusk', 1], [1, 'tusk', 2], [1, 'body.leather', 1], [0.5, 'ring.might', 1]]; DROPS['Great wolf'] = [[1, 'w.u.fang', 1], [1, 'pelt', 2], [1, 'back.tatter', 1], [0.5, 'neck.amber', 1]]; DROPS['Great bear'] = [[1, 'w.u.claw', 1], [1, 'bearpelt', 2], [1, 'body.chain', 1], [0.5, 'ring.swift', 1], [0.35, 'w.staff', 1]];

@@ -54,17 +54,17 @@ export function buildOut(scene, A) {
   if (look === 'fields') { // strips of wheat and cabbage behind rail fences near the wall, a pond, then rough pasture and woods
     for (const [fx0, fx1, fz0, fz1, crop] of [[-196, -160, -604, -580, 'wheat'], [-200, -166, -662, -636, 'cabbage'], [-232, -206, -596, -566, 'wheat']]) { railFence(fx0, fz0, fx1, fz0); railFence(fx0, fz1, fx1 - 4, fz1); railFence(fx0, fz0, fx0, fz1); railFence(fx1, fz0, fx1, fz1);
       for (let x = fx0 + 2.4; x < fx1 - 1.6; x += 2.6) for (let z = fz0 + 2.2; z < fz1 - 1.6; z += 2.8) { const jx = x + 0.6 * (rnd(x, z) - 0.5), jz = z + 0.6 * (rnd(z, x) - 0.5); if (rnd(x * 3, z) < 0.12) continue; if (crop === 'wheat' && rnd(x, z * 3) < 0.2) stook(jx, jz, x); else R.pick.push([jx, jz, crop]); } }
-    pond(-226, -672, 7.5); pond(-168, -690, 4.5);
+    pond(-226, -672, 7.5); pond(-168, -690, 4.5); for (let i = 0; i < 6; i++) R.rocks.push([-236 + (i % 3) * 2.6, -610 - Math.floor(i / 3) * 2.8, i % 2 ? 'tin' : 'copper']);
     for (const [x, z] of [[-178, -560], [-216, -640]]) den('fox', x, z); for (const [x, z] of [[-236, -690], [-240, -686], [-228, -548]]) den('boar', x, z); den('boar', -242, -552, 'Great boar');
   }
   if (look === 'marsh') { // beyond the hovels the ground is wet: pools with reeds, willows, and wolves where it is driest
     pond(206, -642, 9); pond(228, -574, 7); pond(186, -548, 5); pond(238, -668, 4.5);
     for (const [x, z] of [[214, -600], [218, -596], [222, -603]]) den('wolf', x, z); den('wolf', 236, -626, 'Great wolf'); for (const [x, z] of [[196, -676], [240, -548]]) den('boar', x, z); den('fox', 190, -590);
-    for (let i = 0; i < 5; i++) R.rocks.push([232 + (i % 2) * 2.6, -640 + i * 2.4]);
+    for (let i = 0; i < 5; i++) R.rocks.push([232 + (i % 2) * 2.6, -640 + i * 2.4, 'tin']);
   }
   if (look === 'heath') { // open, stony, rising to the far hills: firs, heather and bracken, a ring of standing stones, bears
     { const cx = 52, cz = -822; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, h = 2.6 + 1.1 * rnd(i, 83), r = 6 + 0.5 * rnd(i, 84); put(root, lump(new THREE.BoxGeometry(0.9, h, 0.55, 3, 6, 2), 0.05, 3), mat(i % 2 ? '#8a857d' : '#9a958c'), cx + Math.cos(a) * r, h / 2 - 0.1 - (i === 4 ? 0.9 : 0), cz + Math.sin(a) * r, i === 4 ? 1.2 : 0.07 * Math.sin(i * 5), -a, 0.06 * Math.cos(i * 3)); circle(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 0.5); } put(root, lump(new THREE.BoxGeometry(2.4, 0.5, 1.2, 4, 2, 3), 0.05, 3), mat('#9a958c'), cx, 0.25, cz, 0, 0.4); circle(cx, cz, 1.0); }
-    [[-72, -796], [-20, -842], [74, -838]].forEach(([rx, rz], k) => { for (let i = 0; i < 4; i++) R.rocks.push([rx + i * 2.5 + (i % 2), rz + (i % 2) * 2.3 + k]); });
+    [[-72, -796], [-20, -842], [74, -838]].forEach(([rx, rz], k) => { for (let i = 0; i < 4; i++) R.rocks.push([rx + i * 2.5 + (i % 2), rz + (i % 2) * 2.3 + k, k === 2 ? 'coal' : 'iron']); }); /* iron in two places and coal in one: the heath is where harder metal comes from */
     for (const [x, z] of [[-48, -826], [60, -866], [-66, -868]]) den('bear', x, z); den('bear', 70, -790, 'Great bear'); for (const [x, z] of [[30, -850], [34, -846], [-30, -792]]) den('wolf', x, z);
     { const x = end[0] + 5, z = end[1] + 6; for (let i = 0; i < 9; i++) put(root, lump(new THREE.IcosahedronGeometry(0.5 - i * 0.04, 1), 0.2, 6), mat(i % 2 ? '#8a857d' : '#a39d93'), x + 0.15 * Math.sin(i * 4), 0.25 + i * 0.36, z + 0.15 * Math.cos(i * 3)).scale.y = 0.6; circle(x, z, 0.6); } // a cairn where the road gives out
   }

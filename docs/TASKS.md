@@ -15,6 +15,24 @@ One entry per thing to fix or build. Rules are in `CLAUDE.md`. Number tasks in o
 
 ## Waiting on the phone
 
+### T016 Schools of magic by race
+- Where: the Spells tab, `src/data.js`
+- Problem: magic should be our own: put together like old-school RuneScape's but feeling like Elden Ring's. A few schools, each from one of the magic-bearing races, that the human adventurer can learn.
+- Check: a written design the owner has agreed to (`docs/MAGIC.md`); then the schools in the game
+- Pictures: none yet
+- Status: waiting on the phone (build 77)
+
+- Result: two schools built (human, elven), twelve spells, taught at a lectern for coin, a few kept ready, bolts cast on the tick with a staff. The calls made are listed in `docs/MAGIC.md`, section 5, for the owner to overrule. Touch tests cover learning, the ready slots, mend, ward, and casting with a staff. For the phone: how casting feels, and whether costs and strengths are right.
+
+### T015 Weapons and armour: full lists and upgrade paths
+- Where: `src/data.js` (gear), the making card, drops
+- Problem: there are three weapons and a few pieces of armour. Wanted: full lists with upgrade paths and a healthy mix of going up (better tiers) and going sideways (different but equal), built the way old-school RuneScape builds its gear including uniques, with the weapon types and armour sets of Elden Ring and other soulslikes. The structure, not the items themselves.
+- Check: a written design the owner has agreed to (`docs/GEAR.md`); then the lists in the game
+- Pictures: none yet
+- Status: waiting on the phone (build 77)
+
+- Result: built from the draft, with the recommended answer taken for each open question (listed in `docs/GEAR.md`, section 8, for the owner to overrule): 4 tiers, 17 weapon classes, 4 armour weights of 5 pieces, reinforcing +1 to +3, 3 uniques, ore and bars, a smith's yard and a trader in the city. Touch tests cover requirements, speed, reach, weakness, armour, the furnace and pictures. For the phone: how the classes feel to fight with, and whether the numbers are right.
+
 ### T023 Frame rate at the castle
 - Where: walking in over the drawbridge at the city's south gate (0, -482) is the worst; inside the walls 25 to 30
 - Problem: "walking into the castle in the bridge is the worst and throughout the castle it's about 25-30" (read as: the whole walled city, entered by the drawbridge)
@@ -72,20 +90,6 @@ These pass here but only the owner's phone can confirm them.
 - Check: the owner decides: leave it, or move the street to make room
 - Pictures: `npm run shot -- T006_before 30 -712 3.14 0.8 1.6`
 - Status: open (needs a decision). Note, build 74: that wall was rebuilt with the city; the castle's front wall now has houses inside it and houses against its foot outside. The owner may close this.
-
-### T015 Weapons and armour: full lists and upgrade paths
-- Where: `src/data.js` (gear), the making card, drops
-- Problem: there are three weapons and a few pieces of armour. Wanted: full lists with upgrade paths and a healthy mix of going up (better tiers) and going sideways (different but equal), built the way old-school RuneScape builds its gear including uniques, with the weapon types and armour sets of Elden Ring and other soulslikes. The structure, not the items themselves.
-- Check: a written design the owner has agreed to (`docs/GEAR.md`); then the lists in the game
-- Pictures: none yet
-- Status: open (design drafted for the owner in build 74; waiting on the owner's answers; nothing built)
-
-### T016 Schools of magic by race
-- Where: the Spells tab, `src/data.js`
-- Problem: magic should be our own: put together like old-school RuneScape's but feeling like Elden Ring's. A few schools, each from one of the magic-bearing races, that the human adventurer can learn.
-- Check: a written design the owner has agreed to (`docs/MAGIC.md`); then the schools in the game
-- Pictures: none yet
-- Status: open (design drafted for the owner in build 74; waiting on the owner's answers; nothing built)
 
 ## Done
 
