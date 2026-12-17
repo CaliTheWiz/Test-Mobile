@@ -62,6 +62,7 @@ These pass here but only the owner's phone can confirm them.
 - Check: the owner reports the city is no slower than the village (Menu, settings, show FPS)
 - Pictures: phone only
 - Status: waiting on the phone (build 71)
+- Phone, build 74: 15 to 30 frames a second in the new city; walking feels good. Not yet known: the village's rate to compare, and where in the city it drops to 15.
 
 ## Open
 
@@ -181,6 +182,7 @@ These pass here but only the owner's phone can confirm them.
 - Check: every item in the bag and every skill shows a coloured picture of the thing, not a white line drawing
 - Pictures: T014_before, T014_after (bag open; skills open)
 - Status: done (build 74)
+- Phone, build 74: the owner says the icons look good on the screen.
 
 - Result: every item and skill is drawn from its own model with a pale rim. First review failed thin dark items and tiny skill tiles; fixed, and judged at the phone's 3x pixel density. Reviewer: pass.
 
