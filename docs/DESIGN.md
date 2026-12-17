@@ -287,3 +287,22 @@ The owner: animation is the biggest part of how movement and combat feel. First 
 | Springs | Every joint is on its own spring (`SPRING`). Hips and legs answer at once; ribs, arms, hands and head come after and run a little past. |
 
 Still to do: attack chains, a locomotion set (start, stop, pivot, strafe), hit reactions by direction, and the same for enemies' wind-ups. Feet are planted only when moving straight ahead.
+
+## Batch 74 (notes on build 73, 2026-12-16)
+
+The notes are tasks T007 to T016 in `docs/TASKS.md`. What was decided while building (the owner may overrule any of it):
+
+| Question | Decision |
+|---|---|
+| What "save your position" keeps | Where the hero stands, which floor, and which way he faces, written into the save every time it is written (on close, on Save and quit, every 45 seconds). Not kept while dead: he wakes at home as before. Health is not kept; it is full on load, as it was. |
+| The premise and the world | Written down as given, in `NAMING.md` and `docs/WORLD.md`. Nothing added. No text in the game has changed. |
+| Size of the city | The same walls as before (244 by 260). Nine districts inside them, the castle in the middle one. Design in `docs/CITY.md`. |
+| The hill and the one-way gates of batch 64 | Gone, except the castle's own: its great gate is still shut from inside and the way in is the back stair. A city with a gate in every wall cannot also be a hill with its top against the north wall. |
+| Which district is what | Gate district, commons, canal quarter; market, castle, trades; temple ward, upper ward, barracks. Placeholders, like every name. |
+| Slums | Outside the east gate, and a few outside the west. Real buildings you can walk into, plus lean-tos, fires and washing. |
+| Country outside the gates | West fields, east marsh, north heath. About 130 by 165 each. Roads end at barriers. Beasts are the ones the game has. |
+| "Not too mathematical" | Rows are ragged by rule (`jit`), and how ragged depends on the district. The castle and the upper ward are left orderly on purpose. |
+| Icons | Each item's picture is its own model, drawn once at start (`src/icons.js`). No pictures are downloaded and none are drawn by hand, so a new item has an icon as soon as it has a model. Skills are shown by the thing most used in them; Health is a heart. |
+| Weapons, armour, magic | Not built. Designs drafted for the owner in `docs/GEAR.md` and `docs/MAGIC.md`, each ending in the questions that have to be answered first. |
+
+Not done: see "Not done, and next" in `docs/CITY.md`.

@@ -15,6 +15,24 @@ One entry per thing to fix or build. Rules are in `CLAUDE.md`. Number tasks in o
 
 ## Waiting on the phone
 
+### T007 The game forgets where you were
+- Where: anywhere in the world; close the game (or Save and quit) and open it again
+- Problem: closing the game puts you back at the carriage or the inn bed, not where you stood (notes on build 73)
+- Check: stand somewhere away from the start, save, load the same slot: the hero is within two paces of that spot, on the same floor
+- Pictures: none needed; a check in `tests/touch_test.py`
+- Status: waiting on the phone (build 74)
+
+- Result: the save now keeps where the hero stands, his floor and his facing. The touch test closes the game with Save and quit and opens it again: he is back on the same spot. Closing the app by swiping it away can only be tried on the phone.
+
+### T009 The city is all packed into the castle
+- Where: the city beyond the pass (X -122..122, Z -748..-488)
+- Problem: the castle is good as a castle, but shops, market and centre are all packed into it. It should be a sprawling city with the castle in the middle: nine districts in a three by three grid, each given over to one part of city life, joined to each other at different places. You come in at the bottom middle.
+- Check: from above, the castle stands in the middle district with eight built-up districts round it, each of a different kind; a walk from the south gate reaches every district and every gate without leaving the streets
+- Pictures: `python3 tests/tour.py T009_before` (from above, and from the south gate)
+- Status: waiting on the phone (build 74)
+
+- Result: rebuilt as nine districts round the castle (`docs/CITY.md`). Reviewer: the castle stands walled in the middle with built-up districts in all eight cells round it, south gate at bottom middle. The reviewer could not tell from above that every district is a different kind: the gate district, the commons and parts of the east read as the same houses. Those are the same building shapes with different uses; see T017. The touch test checks every district can be walked to.
+
 These pass here but only the owner's phone can confirm them.
 
 ### T001 Taps on the tabs, bag and hold menu
@@ -59,9 +77,112 @@ These pass here but only the owner's phone can confirm them.
 - Problem: the street and towers left room for only a few houses there
 - Check: the owner decides: leave it, or move the street to make room
 - Pictures: `npm run shot -- T006_before 30 -712 3.14 0.8 1.6`
-- Status: open (needs a decision)
+- Status: open (needs a decision). Note, build 74: that wall was rebuilt with the city; the castle's front wall now has houses inside it and houses against its foot outside. The owner may close this.
+
+### T015 Weapons and armour: full lists and upgrade paths
+- Where: `src/data.js` (gear), the making card, drops
+- Problem: there are three weapons and a few pieces of armour. Wanted: full lists with upgrade paths and a healthy mix of going up (better tiers) and going sideways (different but equal), built the way old-school RuneScape builds its gear including uniques, with the weapon types and armour sets of Elden Ring and other soulslikes. The structure, not the items themselves.
+- Check: a written design the owner has agreed to (`docs/GEAR.md`); then the lists in the game
+- Pictures: none yet
+- Status: open (design drafted for the owner in build 74; waiting on the owner's answers; nothing built)
+
+### T016 Schools of magic by race
+- Where: the Spells tab, `src/data.js`
+- Problem: magic should be our own: put together like old-school RuneScape's but feeling like Elden Ring's. A few schools, each from one of the magic-bearing races, that the human adventurer can learn.
+- Check: a written design the owner has agreed to (`docs/MAGIC.md`); then the schools in the game
+- Pictures: none yet
+- Status: open (design drafted for the owner in build 74; waiting on the owner's answers; nothing built)
+
+### T017 Districts look alike
+- Where: the gate district, the commons, the trades (city)
+- Problem: from the first review: seen from above, ordinary districts read as the same houses, because they share the village's building shapes
+- Check: from above, each of the nine districts can be told from its neighbours by its buildings alone
+- Pictures: T017_before (plan and aerial)
+- Status: open
+
+### T018 Castle court is bare
+- Where: inside the castle walls (0, -620)
+- Problem: from review: a big empty paved court; few buildings, little life
+- Check: no stretch of the court wider than 15 paces has nothing in it
+- Pictures: T018_before
+- Status: open
+
+### T019 See-through holes when the hero walks behind a tower
+- Where: castle towers, slum huts by the east road
+- Problem: from review: the fade that shows the hero behind things leaves a ragged dotted hole in tower stonework and a smear on hut walls
+- Check: with the hero behind a tower, the fade is a clean shape round him
+- Pictures: T019_before
+- Status: open
+
+### T020 Far views of the city are washed out
+- Where: any view from far off (zoomed out over the city)
+- Problem: from review: far views fade to near grey-white while near views are full colour
+- Check: a zoomed-out view keeps roof colours readable
+- Pictures: T020_before
+- Status: open
+
+### T021 The canal quarter is all one house
+- Where: canal quarter (88, -528)
+- Problem: from review: every hovel has the same thatch and faces the same way
+- Check: no four neighbouring hovels share roof and facing
+- Pictures: T021_before
+- Status: open
 
 ## Done
+
+### T008 The premise and the history of the world, written down
+- Where: `NAMING.md` (the premise), `docs/WORLD.md` (new)
+- Problem: the premise has changed (a young villager come of age, sent out to seek a fortune; a sandbox RPG), and the owner has given the world its name, its races, its gods and its history. None of it is recorded in the repo.
+- Check: both files hold what the owner gave on build 73 and nothing that was not given
+- Pictures: none (documents only)
+- Status: done (build 74)
+
+- Result: `NAMING.md` holds the new premise; `docs/WORLD.md` holds the world, races, gods and history as given, and the owner's later note that the hero is not the champion and the champion is the anti-god figure behind the evil. Nothing added.
+
+### T010 Slums outside the walls
+- Where: outside the city wall
+- Problem: there are none
+- Check: poor housing stands outside the wall and can be walked through
+- Pictures: T010_before, T010_after (outside the east gate)
+- Status: done (build 74)
+
+- Result: hovels, lean-tos, fires and washing lines outside the east gate on both sides of the road, a few outside the west. Reviewer: pass.
+
+### T011 Open country out of every gate
+- Where: outside the west, east and north walls
+- Problem: only the south has an open area. Each of the other three ways out of the city should have one like it.
+- Check: the city has a gate in each of its four walls, and beyond the west, east and north gates is open ground that can be walked, with a road, things growing, beasts, and an edge that can be seen
+- Pictures: T011_before, T011_after for each side
+- Status: done (build 74)
+
+- Result: gates in all four walls; west fields, east marsh, north heath, each with a road, growth, beasts and a visible edge. Reviewer: pass (beasts seen on the plan, not in the 3D pictures).
+
+### T012 Built for one view only
+- Where: the city and the country round it
+- Problem: places were composed for the first, front-on view. They must hold up from every direction and camera angle.
+- Check: pictures of each district and each outside area from north, east, south and west show no blank backs, no gaps under walls and nothing floating
+- Pictures: T012_* (four directions at a set of spots)
+- Status: done (build 74)
+
+- Result: reviewer: pass for what the pictures show; gaps under the castle walls could not be judged from the far views.
+
+### T013 Placement is too regular
+- Where: the city and the country round it
+- Problem: everything sits on exact grid lines. Spaces should be filled out; lopsided and imperfect in some parts, orderly in others.
+- Check: in the poor and trading districts no street has an unbroken row of evenly spaced, identical houses; the castle and the rich district stay orderly
+- Pictures: same as T009
+- Status: done (build 74)
+
+- Result: first review failed it (trades and slum rows still even, roofs nearly touching). Second pass: houses vary in size, height, set-back and gaps, rows bend, some turn end-on, gaps are filled with houses of the district's kind, and no two roofs touch (new touch test). Castle and upper ward stay even. Reviewer: pass; the canal quarter only narrowly (all one thatch, all one way).
+
+### T014 Glyphs instead of real icons
+- Where: the Inventory tab and the Skills tab
+- Problem: items and skills are shown as line glyphs. They need real icons.
+- Check: every item in the bag and every skill shows a coloured picture of the thing, not a white line drawing
+- Pictures: T014_before, T014_after (bag open; skills open)
+- Status: done (build 74)
+
+- Result: every item and skill is drawn from its own model with a pale rim. First review failed thin dark items and tiny skill tiles; fixed, and judged at the phone's 3x pixel density. Reviewer: pass.
 
 - Build 70: point and click (tap to walk, tap to act, hold for options), tick fights.
 - Build 71: screen laid out like OSRS mobile; small numbers; livestock fight back; city walls lined with houses; parapets beside the gates; side tracks follow the slope.

@@ -7,30 +7,28 @@ export const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b 
 // height of the walkable ground: level through forest and valley, one long climb to the gate at the top of the pass,
 // and beyond the gate a way down again to the city, which lies level in its own bowl
 export const CITY = { x0: -122, x1: 122, z0: -748, z1: -488 }; // the city's outer wall
-// ---- the lie of the city. It is built on a hill in steps: the lower town at the gate, the market above it, the temple
-// ward above that, the citadel on top; and one quarter sunk below the lower town, along a canal. Each step is level, and the
-// ways between them are ramps and stairs. The ground is laid out in squares two paces across; every edge below is on that grid.
+// ---- the lie of the city (rebuilt for build 74; see docs/CITY.md). Nine districts in three rows of three, with the castle
+// on a mound of rock in the middle one. All of it is level with the gates in the four walls, but for the castle's mound, the
+// canal quarter sunk in the south-east corner, and the platform the temple stands on. The ground is laid out in squares two
+// paces across; every edge below is on that grid.
 // Terraces: [x0, x1, z0, z1, height]; a later one lies over an earlier one.
+export const MOUND = { x0: -38, x1: 38, z0: -658, z1: -588, y: 8 };
 export const TERRACES = [
-  [-122, 122, -748, -488, 0],                                              // the lower town
+  [-122, 122, -748, -488, 0],                                              // the city's floor
   [54, 122, -556, -496, -5], [84, 92, -556, -496, -6.2], [84, 92, -530, -526, -5], // the canal quarter, its channel, and the footbridge over it
-  [-122, 122, -644, -574, 7],                                              // the market terrace
-  [-122, 122, -748, -644, 14],                                             // the temple ward and the upper wards
-  [-62, 62, -748, -700, 22], [-68, -62, -748, -740, 22],                   // the citadel, and the landing at the head of its back stair
+  [MOUND.x0, MOUND.x1, MOUND.z0, MOUND.z1, MOUND.y], [-44, -38, -640, -632, MOUND.y], // the castle's mound, and the landing at the head of its back stair
+  [-110, -66, -738, -694, 3],                                              // the temple's platform
 ];
 // Ways up and down: [x0, x1, z0, z1, axis, from, height there, to, height there, stair?]. They lie over the terraces.
 export const RAMPS = [
-  [-120, -112, -574, -546, 'z', -546, 0, -574, 7, 0],    // the cart road up the west wall to the market
-  [-6, 6, -574, -560, 'z', -560, 0, -574, 7, 1],         // the great stair from the lower town to the market (gated at the top)
-  [60, 66, -574, -562, 'z', -562, 0, -574, 7, 1],        // a side stair to the market (gated at the top)
   [46, 54, -534, -526, 'x', 46, 0, 54, -5, 1],           // down into the canal quarter
-  [100, 106, -574, -556, 'z', -556, -5, -574, 7, 1],     // from the canal quarter up to the market
-  [110, 116, -646, -556, 'z', -556, -5, -646, 14, 0],    // the old vault: a cut that climbs from the canal quarter, under the market, to the temple ward
-  [94, 102, -644, -628, 'z', -628, 7, -644, 14, 1],      // from the market up to the temple ward, at the east end
-  [-6, 6, -644, -630, 'z', -630, 7, -644, 14, 1],        // the middle stair from the market to the temple ward (gated at the top)
-  [-6, 6, -700, -686, 'z', -686, 14, -700, 22, 1],       // the stair to the citadel's great gate (gated at the top)
-  [-68, -62, -740, -718, 'z', -718, 14, -740, 22, 1],    // the citadel's back stair
+  [100, 106, -566, -556, 'z', -556, -5, -566, 0, 1],     // from the canal quarter up to the trades
+  [-6, 6, -588, -572, 'z', -572, 0, -588, MOUND.y, 1],   // the great stair to the castle's gate (gated at the top)
+  [-44, -38, -632, -616, 'z', -616, 0, -632, MOUND.y, 1], // the castle's back stair, against the west face of the mound
+  [-92, -84, -694, -688, 'z', -688, 0, -694, 3, 1],      // the temple steps
 ];
+// The country outside the west, east and north gates: how far the level ground runs before the hills begin.
+export const OUT = { west: { x0: -250, x1: -122, z0: -702, z1: -536 }, east: { x0: 122, x1: 250, z0: -692, z1: -528 }, north: { x0: -92, x1: 96, z0: -884, z1: -748 } };
 const CG = 2, CX = CITY.x0, CZ = CITY.z0, CNX = (CITY.x1 - CITY.x0) / CG, CNZ = (CITY.z1 - CITY.z0) / CG, CH = new Float32Array(CNX * CNZ), CR = new Int8Array(CNX * CNZ).fill(-1);
 for (const [x0, x1, z0, z1, h] of TERRACES) for (let j = (z0 - CZ) / CG; j < (z1 - CZ) / CG; j++) for (let i = (x0 - CX) / CG; i < (x1 - CX) / CG; i++) CH[j * CNX + i] = h;
 RAMPS.forEach(([x0, x1, z0, z1], r) => { for (let j = (z0 - CZ) / CG; j < (z1 - CZ) / CG; j++) for (let i = (x0 - CX) / CG; i < (x1 - CX) / CG; i++) CR[j * CNX + i] = r; });
@@ -45,11 +43,11 @@ export const roadX = z => { const d = NORTH - z; return (18 * Math.sin(d * 0.019
 
 // ---- the land beyond where you can walk. One shape for the whole country, so that every piece of ground is cut from the same cloth.
 // where the hills at the sides begin: close in along the road north, further out round the village
-export const sideStart = z => EDGE - 4 + 22 * ss(NORTH - 34, NORTH - 4, z) + 84 * ss(GATE - 66, GATE - 112, z); // and far out round the city
+export const sideStart = z => EDGE - 4 + 22 * ss(NORTH - 34, NORTH - 4, z) + 84 * ss(GATE - 66, GATE - 112, z) + 118 * ss(CITY.z1 + 14, CITY.z1 - 26, z); // far out round the city, and further still beside it, where there is country outside its west and east gates
 // how high the near hills stand: low wooded banks by the village and the forest, walls of rock up the valley and the mountain
 const riseAt = z => 5 + 15 * ss(FOREST_END + 20, FOREST_END - 30, z) + 10 * ss(VALLEY_END + 20, VALLEY_END - 30, z) - 4 * ss(PEAK + 10, PEAK - 20, z);
 export const sideK = (x, z) => { const s = sideStart(z); return ss(s, s + 34, Math.abs(x)); };
 // the far ranges that close the view: both sides, behind the castle, and far down the south road
-export const ridgeY = (x, z) => (34 + 8 * Math.sin(z * 0.021 + x * 0.013) + 5 * Math.sin(z * 0.057)) * ss(104 + 70 * ss(GATE - 66, GATE - 112, z), 250 + 70 * ss(GATE - 66, GATE - 112, z), Math.abs(x)) + 46 * ss(CITY.z0 - 22, CITY.z0 - 100, z) * (0.8 + 0.2 * Math.sin(x * 0.03)) + 30 * ss(228, 330, z) * (0.75 + 0.25 * Math.sin(x * 0.027));
+export const ridgeY = (x, z) => (34 + 8 * Math.sin(z * 0.021 + x * 0.013) + 5 * Math.sin(z * 0.057)) * ss(104 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), 250 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), Math.abs(x)) + 46 * ss(CITY.z0 - 150, CITY.z0 - 240, z) * (0.8 + 0.2 * Math.sin(x * 0.03)) + 30 * ss(228, 330, z) * (0.75 + 0.25 * Math.sin(x * 0.027));
 // height of the ground anywhere at all, walkable or not
 export const hillY = (x, z) => landY(x, z) + sideK(x, z) * (riseAt(z) + 4 * Math.sin(z * 0.11 + x * 0.05) + 3 * Math.sin(z * 0.043)) + ridgeY(x, z);

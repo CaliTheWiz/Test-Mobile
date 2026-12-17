@@ -10,6 +10,7 @@ import { createFx } from './fx.js';
 import { createInput } from './input.js';
 import { createGame } from './game.js';
 import { buildHumanoid, disposeHumanoid, animate, setWeapon } from './character.js';
+import { makeIcons } from './icons.js';
 import { loadSettings, saveSettings, loadSlots, writeSlot, deleteSlot, lastSlot, newSave } from './save.js';
 import { initAudio, unlockAudio, applyVolume, sfx, suspendAudio } from './audio.js';
 import { svg, defaultApp, emptyGear, SLOTS, SLOT_NAME, GEAR, SKILLS, COMBAT, TRADES, SKILL_INFO, levelFor, xpFor, combatLevel, ITEMS, QUESTS, QSTATE, gearItem } from './data.js';
@@ -52,10 +53,11 @@ const ui = {
   toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; const box = $('#toast'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3000); },
   banner(t, p) { const b = $('#banner'); $('#banT').textContent = t; $('#banP').textContent = p || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); },
   xpDrop(skill, n) { const i = SKILL_INFO[skill], d = document.createElement('div'); d.className = 'xp'; d.innerHTML = `<b style="background:${i.c}">${i.i}</b>+${n}`; const box = $('#xpd'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 1600); },
-  persist() { if (game.save && slot >= 0) { game.save.saved = Date.now(); writeSlot(slot, game.save); } },
+  persist() { if (game.save && slot >= 0) { game.keepPlace(); game.save.saved = Date.now(); writeSlot(slot, game.save); } },
   died() { if (mode !== 'play') return; setMode('dead'); const d = $('#died'); d.classList.add('on'); requestAnimationFrame(() => d.classList.add('show')); },
 };
 const game = createGame({ scene, camera, world, fx, input, S, ui });
+makeIcons(renderer); // pictures of every item and skill, drawn from their models (icons.js)
 
 function show(id, on = true) { $('#' + id).classList.toggle('on', on); }
 function setMode(m) {

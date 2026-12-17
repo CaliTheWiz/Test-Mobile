@@ -5,7 +5,9 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, roadX, GATE } from './land.js';
+import { landY, roadX, GATE, inCity } from './land.js';
+import { OUTS, buildOut } from './outskirts.js';
+const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
@@ -1165,12 +1167,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // when he is more than two away. So nothing is ever seen to arrive, and the ground is painted the same on both sides.
   const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
   const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
+  for (const A of OUTS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
     for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) a.build(); else if (a.on() && d > 4) a.drop(); } // three chunks off (150 paces or more), where the haze hides what arrives
   }
-  function loadWild(A) {
-    const n0 = nodes.length, R = regions[A.id] = buildWild(scene, A); for (const c of R.cols) world.cols.push(c);
+  function loadWild(A, make = buildWild) {
+    const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
     R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z], i) => addNode('mine', x, z, 0.62, () => rockModel(i * 2.3 + 4))); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
     R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]));
   }
@@ -1220,7 +1223,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
     meBar = mkBar(''); meBar.classList.add('me');
-    { const h = homeSpot(); place(h.x, h.z, h.lv); P.ang = Math.PI; } G.say = null; ui.say(null);
+    { const h = homeSpot(), w = save.pos; place(h.x, h.z, h.lv); P.ang = Math.PI;
+      // where the game was closed, if it was (T007). A spot saved on an older map of the city is not trusted: the city has been rebuilt since.
+      if (w && isFinite(w.x) && isFinite(w.z)) { if ((w.map || 1) === MAP_VER || !inCity(w.x, w.z)) { place(w.x, w.z, w.lv || 0); P.ang = w.ang ?? Math.PI; } else { place(town.city.hub[0], town.city.hub[1], 0); } } } G.say = null; ui.say(null);
     applyFlags(); propsAt = null; refreshKit(); resetEnemies(); setOut(); I.reset(); G.focus.x = P.x; G.focus.z = P.z;
   };
   G.stop = () => {
@@ -1230,6 +1235,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P) { disposeHumanoid(P.ch); scene.remove(P.blob); } if (meBar) meBar.remove(); P = G.player = null; lockRing.visible = dropMesh.visible = false; aimRect.visible = aimCirc.visible = aimRange.visible = false; setTension(0); world.gateSolid = false;
     $('#bossbar').style.display = 'none'; hud.prompt.classList.remove('on'); lastPrompt = '';
   };
+  // Where the hero stands goes into the save each time it is written, so that closing the game does not move him (T007).
+  // Not while dead: then he wakes at home as before.
+  G.keepPlace = () => { if (!P || !G.save) return; if (P.dead) { delete G.save.pos; return; } const lv = Math.round(P.lv); G.save.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), lv, ang: +P.ang.toFixed(2), map: MAP_VER }; };
   G.respawn = () => { const h = homeSpot(); P.dead = false; P.act = null; place(h.x, h.z, h.lv); P.y = 0; P.ang = Math.PI; P.vx = P.vz = P.kx = P.kz = 0; P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; P.flasks = G.save.flasks; P.iframe = 1; for (const w of WEAPONS) P.allCds[w].fill(0); for (const p of G.projs) scene.remove(p.m); G.projs.length = 0; resetEnemies(); I.reset(); G.focus.x = P.x; G.focus.z = P.z; lagHp = 1; };
   G.update = dt => {
     if (!G.active) return; I.now = G.time;

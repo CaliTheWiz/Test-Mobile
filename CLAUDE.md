@@ -50,5 +50,8 @@ use neutral placeholders, do not invent lore, and ask before changing what kind 
 - `npm run build` bundles `src/` into `index.html`.
 - `npm test` builds, then runs `tests/touch_test.py` (Python with Playwright and Chromium). Pictures go to `tests/shots/`.
 - `npm run shot -- NAME X Z [YAW] [TILT] [ZOOM] [--bag]` takes a picture of a place in the world.
+- `python3 tests/tour.py NAME "X Z YAW TILT ZOOM" ...` takes several pictures in one go (YAW 0 looks north, 1.57 west, 3.14 south; a ZOOM of 5 to 7 is a view from far off). `python3 tests/sheet.py OUT COLS NAME...` joins pictures into one.
+- `python3 tests/plan.py NAME X0 X1 Z0 Z1 [SCALE]` draws a plan of a place from what is really there. `GAME_HTML=/path/to/old/index.html` in front of any of these uses another build, for a before picture.
+- In `src/`, many statements share one long line: a `//` comment added in the middle of a line cuts off the rest of it. Use `/* */` there.
 - In the page, `__game` and `__input` are there for tests (`__game.player`, `__game.dbg.tappables()`, and so on).
 - The test machine draws about 5 frames a second. It cannot judge smoothness or feel.

@@ -12,10 +12,10 @@ SHOTS.mkdir(exist_ok=True)
 def game(width=844, height=390, fast=True):
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        ctx = b.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True)
+        ctx = b.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=float(os.environ.get('GAME_DPR') or 1))  # GAME_DPR=3: draw as a phone does, for pictures of small things
         pg = ctx.new_page(); pg.errs = []
         pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-        pg.goto((ROOT / 'index.html').as_uri()); pg.wait_for_timeout(3000)
+        pg.goto(pathlib.Path(os.environ.get('GAME_HTML') or ROOT / 'index.html').resolve().as_uri()); pg.wait_for_timeout(3000)  # GAME_HTML: another build's file, for a before picture
         pg.evaluate("localStorage.clear()"); pg.click('[data-act=play]'); pg.wait_for_timeout(500); pg.click('[data-slot]'); pg.wait_for_timeout(4000)
         if fast: pg.evaluate("window.__dtMax=0.12")  # game time may run ahead of a slow test machine
         pg.cdp = ctx.new_cdp_session(pg)

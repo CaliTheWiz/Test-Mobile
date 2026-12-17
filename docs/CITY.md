@@ -1,79 +1,92 @@
-# The city: level design
+# The city: how it is laid out
 
-Written from the owner's brief of 2026-12-14: the level design of Bloodborne and Elden Ring (one hub, loops, shortcuts,
-height, landmarks instead of a map) in a high-fantasy dress. Built in `src/city.js` on the ground laid out in `src/land.js`.
-Every name here is a plain placeholder. No quests, trade, talk or enemies yet, so the encounter notes are for later.
+Rebuilt in build 74 from the owner's notes on build 73: the castle was good as a castle, but the whole city was packed
+into it. Now it is a sprawling city with the castle in the middle: nine districts in three rows of three, each given
+over to one part of city life, joined to each other at different places; a gate in each of the four walls; slums outside;
+and open country outside every gate. Built in `src/city.js` on the ground laid out in `src/land.js`; the country outside
+is `src/outskirts.js`. Every name here is a plain placeholder. No quests, trade or talk yet.
 
-## 1. Overview and hook
+(The design before this one, a hill of terraces with one-way gates, was built in build 64 and is in the history of this file.)
 
-A walled city climbing a hill in four steps, with one quarter sunk below the gate. Pale stone, slate caps, plaster and
-timber; banners, statues of robed figures, braziers and lanterns. The mood is age and grandeur, not dread. The landmark is
-the citadel's one tall tower with its banner, at the top of everything and in view from every level.
+## 1. The nine districts
 
-## 2. How it connects
+North is up. You come in at the bottom middle.
 
 ```
-                         [ CITADEL  22 ]  keep, armoury, guardhouse, stable, store
-                           ^        ^
-        back stair (open)  |        |  great gate  << opens from inside only >>
-                           |        |
-   [ UPPER WARDS 14 ] ---- [ TEMPLE WARD  14 ] ---- barracks, drill yard ---- [ GRAVEYARD ]
-     gardens, halls          temple + crypt                                        ^   ^
-                                  ^                                    east stair   |   |  the old vault
-              middle stair  << opens from above only >>                   (open)    |   |  (hidden; a cut
-                                  |                                                 |   |   that runs under
-   houses ------------------ [ MARKET TERRACE  7 ] ------------------ trades -------+   |   the market)
-     ^                        square, statue, stalls,                    ^              |
-     |                        shops, guild halls, great inn              |              |
-     | cart road (open)           ^                  ^                   | stair (open) |
-     |          great stair << from above >>   side stair << from above >>              |
-     |                            |                  |                   |              |
-   [ LOWER TOWN  0 ] ======= HUB: hearth-fountain ===+===== stair down ==+== [ CANAL QUARTER  -5 ]
-     stables, inn, houses         |                                          quays, hovels, footbridge
-                              SOUTH GATE  <- drawbridge <- causeway <- the pass
+                                   NORTH GATE  -> heath
+        +---------------------+----------------------+----------------------+
+        | 7 TEMPLE WARD       | 8 UPPER WARD         | 9 BARRACKS           |
+        | temple on a platform| halls in even rows,  | blocks, drill yard,  |
+        | graves, yews,       | walled gardens       | butts, army stable   |
+        | almshouses          | (orderly on purpose) |                      |
+        +---------------------+----------------------+----------------------+
+ WEST   | 4 MARKET            | 5 THE CASTLE         | 6 TRADES             |  EAST
+ GATE   | square of stalls,   | on a mound of rock,  | smithies, works,     |  GATE
+ fields | statue, shops,      | walled; houses crowd | warehouses, yards    |  slums, marsh
+ <-     | guild halls, inn    | against its foot     |                      |  ->
+        +---------------------+----------------------+----------------------+
+        | 2 COMMONS           | 1 GATE DISTRICT      | 3 CANAL QUARTER      |
+        | crooked rows of     | hearth-fountain,     | sunk five below the  |
+        | cottages, paddock,  | gate inn, stables,   | rest: hovels, quays, |
+        | well, trees         | carters, townhouses  | boats, a footbridge  |
+        +---------------------+----------------------+----------------------+
+                                   SOUTH GATE  <- drawbridge <- causeway <- the pass
 ```
 
-Four gates are down when you arrive and go up for good once worked from the far side: the great stair, the side stair,
-the middle stair and the citadel's great gate. With all four up, the way from the hub to the citadel is one straight climb.
+The lines between districts are not exact: the columns are 76, 92 and 76 wide and the rows 84, 92 and 84 deep, the west
+gate is at Z -618 and the east at Z -610, and the streets that divide the rows on the west side are not the ones that do
+on the east.
 
-## 3. Walkthrough
+## 2. How they join
 
-- **Arrival and the first shut gate.** In at the south gate. The hearth-fountain is straight ahead, and beyond it the great
-  stair to the market, with its gate down. You can see the market and the citadel above it and cannot get there this way.
-- **The climb.** Two ways up: the cart road along the west wall, or down into the canal quarter and up its far stair.
-  Either brings you out at an end of the market. The side stair's gate is the first small shortcut back down.
-- **The underbelly.** The canal quarter lies below the lower town. At its north-east corner, behind stacked goods, is the
-  mouth of the old vault: a roofed cut that climbs under the market and comes up in the graveyard. It is the hidden way
-  to the temple ward, and it meets the market's east edge half way.
-- **The loop closes.** From the market the middle stair is shut from above, so the way on is the east stair to the temple
-  ward. The citadel's great gate is shut from inside, so the way in is round the west side and up the back stair. From
-  inside, the great gate, then the middle stair, then the great stair open one after another, back down to the hub.
+- **The avenue** runs from the south gate past the fountain to the foot of the castle's great stair, and from the
+  castle's back to the north gate. **The ring** is a street all the way round the castle; every district touches it or
+  one of the two cross streets (Z -570 and Z -668/-672).
+- **The west road** and **the east road** run from the ring to their gates, through the market and the trades.
+- **Lanes** behind them tie the corners in: one from the temple ward down through the market to the commons (X -62),
+  one from the barracks down through the trades (X 86), a back lane through the commons and the gate district (Z -552).
+- **The canal quarter** is reached down a ramp from the gate district and up a stair to the trades.
+- **The castle** is not entered by its great gate, which is shut from inside. The way in is round the west side of the
+  mound and up the back stair; from inside, the great gate opens for good (saved as `gate_citadel`, as before).
 
-## 4. Finding your way without a map
+`npm test` checks that every district, the castle and the country outside each gate can be walked to from the south gate.
 
-- **From the hub:** the great stair and its gate ahead, the market's statue above it, the tall tower above that.
-- **From the market:** the statue marks the middle; the temple's spire is up and to the west; the tall tower is north.
-- **From the citadel:** the whole city is below in steps, with the canal's water to the south-east and the south gate beyond.
+## 3. Outside the walls
 
-## 5. Set pieces for later
+- **Slums.** Outside the east gate the poor have built against the wall on both sides of the road: hovels, a ragged
+  second row, lean-tos, fires, washing lines. A smaller huddle stands outside the west gate.
+- **West: fields.** Strips of wheat and cabbage behind rail fences, a pond, rough pasture, clumps of oak. Foxes, boar.
+- **East: marsh.** Beyond the hovels the ground is wet: pools with reeds, willows. Wolves, boar.
+- **North: heath.** Open and stony: firs, heather, boulders, a ring of standing stones. Bears, wolves.
+- Each has a road that wanders from its gate to the far side and stops at a barrier, where more country will join; and
+  an edge that can be seen all the way round (brush and trunks, or rock).
 
-- The foot of the great stair: a wide stair between two statues, watched from the market's edge above.
-- The canal footbridge: the only crossing, one person wide.
-- The old vault: a long narrow climb with no way to turn aside until the market junction.
-- The citadel's back stair: narrow, against the wall, ending on a small landing.
+## 4. Order and disorder
 
-## 6. How it is put together
+Asked for: fill the spaces, do not place things on exact grid lines; lopsided in some parts and not in others.
 
-- **Ground:** squares two paces across, each at a set height (`TERRACES`, `RAMPS` in `src/land.js`). Wherever two squares
-  differ, a wall face is drawn between them, and if the step is more than about half a pace it also stops you.
-- **Buildings:** the village's builder, standing each building at its terrace's height (`y0`). All open.
-- **Gates:** `portcullis(id, x, z, width, from)`; state is kept in the save as `gate_<id>`.
-- **Far buildings:** past 70 paces a city building is swapped for a one-piece copy of its outside.
-- **Light cue:** nothing yet marks a workable gate; a lantern colour for "this can be worked" is the next thing to add.
+- **Orderly:** the castle, and the upper ward (even rows of halls, gardens with trees in lines).
+- **Loose:** everywhere else. Rows are put up by `line` / `row` in `src/city.js` with `jit`: each house stands a little
+  further back or forward than the last, the gaps differ, the kinds are mixed, and now and then a plot is left empty with
+  a tree, a cart or a stack of goods in it. The commons, the canal quarter, the trades and the slums are the loosest.
+- Clutter (`scatter`) is dropped wherever there is room, never across a street or a door.
 
-## 7. Added in build 71
+## 5. How it is put together
 
-- **Parapets:** every edge where one level ends above another has a stone parapet on its upper side (beside each gate at
-  the head of a stair, along each terrace, round the canal quarter). Stairs and ramps are left open.
-- **Houses along the walls:** the inside of the outer wall and of the citadel's wall is lined with houses wherever there is
-  room (`line` in `src/city.js`): never across a street, a stair or its ends, a tree or anything already there.
+- **Ground:** squares two paces across, each at a set height (`TERRACES`, `RAMPS`, `MOUND` in `src/land.js`). Level with
+  the gates everywhere but the castle's mound (8), the temple's platform (3) and the canal quarter (-5).
+- **Buildings:** the village's builder. All open. 269 inside and against the walls (165 before), 310 with the village.
+  A row never crosses a street, a stair, a tree or another building (`paved`, `hit`).
+- **Far buildings:** past 70 paces a city building is one piece, as before.
+- **Gates:** `gatehouse(x, z, y, h, dn, M, ew)`; `ew` turns it for the west and east walls.
+- **Country outside:** `OUTS` in `src/outskirts.js`, loaded by the chunk grid like the wilds. The hills were moved back
+  to make room (`sideStart`, `ridgeY` in `src/land.js`) and the ground mesh made finer there (`src/ground.js`).
+
+## 6. Not done, and next
+
+- The castle's court is roomy and rather bare; the keep, armoury, guardhouse, stable and store borrow village interiors.
+- Buildings are still the village's shapes. Tall narrow town houses, arcades and a real temple would lift it most.
+- No moat on the west, east and north sides; the three new gates have no drawbridge.
+- People walk the streets but none stands at a stall or a post; nobody lives in the slums yet.
+- Where the three roads end there is only a barrier. What lies beyond is the owner's to decide.
+- The old vault (the hidden way of build 64) is gone with the hill it ran under. A hidden way can come back.

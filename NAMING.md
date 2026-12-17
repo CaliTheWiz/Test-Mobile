@@ -25,4 +25,8 @@ name, a title, an item, a place, a skill, a quest, a description, or an identifi
 
 ## The premise, as given
 
-An adventurer come from the far lands, with nothing but the clothes worn and a bag of supplies.
+A sandbox RPG. The hero is from a small village, has come of age, and is sent out to seek a fortune: arriving at the
+first town with nothing but a bag of essentials, looking for any opportunity. (Given on build 73. Before that: an
+adventurer come from the far lands, with nothing but the clothes worn and a bag of supplies.)
+
+The world is named Salyndra. Its races, gods and history, as the owner gave them, are in `docs/WORLD.md`.

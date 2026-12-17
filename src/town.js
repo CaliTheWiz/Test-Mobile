@@ -414,7 +414,7 @@ export function buildTown(scene, cols) {
   // long grass over all the open ground, as there is outside the fence: the village is part of the same country
   // ---- the city beyond the pass is put up by the same builder, so its buildings work exactly as these do (city.js)
   const cityFrom = scene.children.length, cityAll = new THREE.Group(); // everything the city puts in the world is gathered under one parent, so that it can all be put out of sight when you are far from it
-  const city = buildCity({ scene, cols, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees });
+  const city = buildCity({ scene, cols, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, sign, fence, RD, trees, woodpile });
   for (const o of scene.children.slice(cityFrom)) cityAll.add(o); scene.add(cityAll); city.all = cityAll;
   { const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, N = 2600, tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat('#7fa64e'), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let gk = 0;
     const clear = (x, z) => { if (BARE.some(b => x > b[0] - 0.5 && x < b[2] + 0.5 && z > b[1] - 0.5 && z < b[3] + 0.5)) return false; if (buildings.some(b => Math.abs(x - b.x) < b.hw + 1.1 && Math.abs(z - b.z) < b.hd + 1.1)) return false;

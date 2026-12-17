@@ -160,6 +160,18 @@ Rebuilt from a level design (`docs/CITY.md`): one hub, a hill of terraces, a sun
 - **People**: twenty townsfolk walk the streets. Nobody talks, sells or gives quests yet.
 - **Hidden until the pass gate** (`town.city.all.visible`).
 
+## The city, rebuilt (build 74)
+
+Nine districts in three rows of three with the castle in the middle, a gate in each wall, slums outside the east and
+west gates, and open country outside the west, east and north gates. See `docs/CITY.md`. This replaces the hill of
+terraces described under build 64 above.
+
+- `src/land.js`: `TERRACES`, `RAMPS`, `MOUND` (the city's ground), `OUT` (where the country outside lies).
+- `src/city.js`: `line` and `row` put up a row of buildings along a street or a wall (ragged with `jit`), `scatter` drops clutter where there is room.
+- `src/outskirts.js`: `OUTS`, `buildOut`: fields, marsh and heath, loaded by the chunk grid like the wilds.
+- `src/icons.js`: the pictures in the bag and the skills tab, drawn from each item's model when the game starts.
+- The save keeps where the hero stands (`pos`), so closing the game does not move him (`keepPlace` in `src/game.js`).
+
 ## Surfaces (build 66)
 
 `src/surf.js` gives every Lambert material that sets `defines.SURF` the look of its stuff, in the shader, from world position. `town.js` sets it by colour (`STUFF`). A new colour is plain until it is added there. Copies of a material keep their marks.

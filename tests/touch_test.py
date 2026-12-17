@@ -53,6 +53,39 @@ with game() as pg:
 
     tap(pg, '#tabs [data-tab=menu]'); pg.wait_for_timeout(300)
     check('Menu tab opens settings', pg.evaluate("document.querySelector('#pause').classList.contains('on')")); shot(pg, '06_menu')
+    # T007: where you stand is kept when the game is closed and opened again
+    pg.evaluate("(()=>{const P=__game.player;P.x=14;P.z=60;__game.goal=null;__game.fight=null;})()"); pg.wait_for_timeout(800)
+    was = pg.evaluate("[__game.player.x,__game.player.z]")
+    pg.evaluate("document.querySelector('[data-act=saveQuit]').click()"); pg.wait_for_timeout(600)
+    pg.click('[data-act=play]'); pg.wait_for_timeout(500); pg.click('[data-slot]'); pg.wait_for_timeout(3000)
+    now = pg.evaluate("[__game.player.x,__game.player.z]")
+    check('closing and opening the game leaves the hero where he stood', abs(now[0] - was[0]) < 2 and abs(now[1] - was[1]) < 2 and abs(now[1] - 60) < 6, (was, now))
+    # T014: real pictures, not line glyphs, for everything in the bag and every skill
+    tap(pg, '#tabs [data-tab=bag]'); pg.wait_for_timeout(300)
+    check('every item in the bag shows a picture', pg.evaluate("(()=>{const c=[...document.querySelectorAll('#pcontent .cell:not(.empty)')];return c.length>0&&c.every(e=>e.querySelector('img.ico'))})()"))
+    tap(pg, '#tabs [data-tab=skills]'); pg.wait_for_timeout(300)
+    check('every skill shows a picture', pg.evaluate("(()=>{const c=[...document.querySelectorAll('#pcontent .skc span')];return c.length>=14&&c.every(e=>e.querySelector('.ico'))})()"))
+    tap(pg, '#tabs [data-tab=bag]'); pg.wait_for_timeout(200)
+    # T009, T011: the city is nine districts round the castle, and every one of them, the castle, and the country outside
+    # each gate can be walked to from the south gate. Worked out from everything in the world that stops you.
+    reach = pg.evaluate("""()=>{const X0=-262,Z0=-892,W=524,H=412,g=new Uint8Array(W*H),m=0.36;
+      for(const c of __game.debug.world.cols){if(c.lv)continue;const b=c.t==='c'?[c.x-c.r,c.x+c.r,c.z-c.r,c.z+c.r]:[c.x0,c.x1,c.z0,c.z1];
+        for(let j=Math.max(0,Math.floor(b[2]-m-Z0));j<=Math.min(H-1,Math.ceil(b[3]+m-Z0));j++)for(let i=Math.max(0,Math.floor(b[0]-m-X0));i<=Math.min(W-1,Math.ceil(b[1]+m-X0));i++){const x=X0+i+0.5,z=Z0+j+0.5;
+          if(c.t==='c'?Math.hypot(x-c.x,z-c.z)<c.r+m:(x>b[0]-m&&x<b[1]+m&&z>b[2]-m&&z<b[3]+m))g[j*W+i]=1;}}
+      const q=[[262,400]],seen=new Uint8Array(W*H);seen[400*W+262]=1;while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b;if(u<0||v<0||u>=W||v>=H||seen[v*W+u]||g[v*W+u])continue;seen[v*W+u]=1;q.push([u,v]);}}
+      const at=(x,z)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(seen[(Math.floor(z-Z0)+b)*W+Math.floor(x-X0)+a])return 1;return 0};
+      const P={'gate district':[0,-545],'commons':[-88,-530],'canal quarter':[70,-528],'far side of the canal':[110,-528],'market':[-87,-622],'trades':[86,-630],'temple platform':[-88,-705],'upper ward':[0,-720],'drill yard':[93,-728],'castle court':[0,-600],'outside the west gate':[-160,-618],'outside the east gate':[165,-610],'outside the north gate':[0,-780]};
+      return Object.keys(P).filter(k=>!at(...P[k]));}""")
+    check('every district, the castle and the country outside each gate can be walked to from the south gate', reach == [], reach)
+    kinds = pg.evaluate("[...new Set(__game.town.buildings.map(b=>b.id.replace(/\\d+$/,'')))]")
+    check('the districts are of different kinds', all(k in kinds for k in ['shop', 'guild', 'works', 'warehouse', 'hall', 'almshouse', 'barracks', 'hovel', 'slum', 'townhouse', 'temple', 'keep']), kinds)
+    # T013: however ragged the rows, no two buildings in the city touch, roofs included (measured from the drawn shapes)
+    meet = pg.evaluate("""()=>{const T=__game.town.buildings.filter(b=>b.z<-480),bx=[],out=[];
+      for(const b of T){const m=[1e9,-1e9,1e9,-1e9];for(const k in b.parts){b.parts[k].updateMatrixWorld(true);b.parts[k].traverse(q=>{if(!q.isMesh)return;const p=q.geometry.attributes.position,e=q.matrixWorld.elements;
+        for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(X<m[0])m[0]=X;if(X>m[1])m[1]=X;if(Z<m[2])m[2]=Z;if(Z>m[3])m[3]=Z}})}bx.push([b.id,...m])}
+      for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++){const a=bx[i],b=bx[j];if(Math.min(a[2],b[2])-Math.max(a[1],b[1])>0.05&&Math.min(a[4],b[4])-Math.max(a[3],b[3])>0.05)out.push(a[0]+'/'+b[0])}
+      return [T.length,out]}""")
+    check('no two buildings in the city touch, roofs included', meet[0] > 200 and meet[1] == [], meet)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')
