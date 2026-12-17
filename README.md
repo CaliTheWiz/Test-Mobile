@@ -51,6 +51,10 @@ Examine and Drop. There is no flask button: healing is food from the bag, and on
 - Health of things: chicken 3, sheep 6, cow 8, fox 10, foe 14, wolf 20, boar 26, bear 40, the boss 120. Food heals 2 to 12.
 - Cows, sheep and hens fight back when struck (`updateLive`), every four ticks, and keep to their pens.
 
+## Working on it
+
+`CLAUDE.md` has the rules, `docs/TASKS.md` the list of work, and `npm test` the checks that must pass before a push (`tests/`).
+
 ## Systems
 
 - **Skills** level 1 to 99 on the RuneScape experience curve. Combat: Melee, Ranged, Magic, HP (4 xp per point of damage to the style used, 1.33 to HP). Trades: Woodcutting, Fishing, Mining, Cooking, Weapon crafting, Armor crafting, Crafting, Farming, Alchemy. Defence is not a skill; it comes from health and armour.
