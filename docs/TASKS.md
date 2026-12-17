@@ -100,35 +100,50 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: `npm run shot -- T006_before 30 -712 3.14 0.8 1.6`
 - Status: open (needs a decision). Note, build 74: that wall was rebuilt with the city; the castle's front wall now has houses inside it and houses against its foot outside. The owner may close this.
 
+### T031 Two-handed weapons are held in one hand
+- Where: the hero holding a greatsword, great hammer, halberd or longbow
+- Problem: from review of build 77: they are marked two-handed but drawn in one hand, and it means nothing yet
+- Check: the off hand is on the weapon when standing and striking
+- Pictures: T031_before
+- Status: open
+
+## Done
+
 ### T024 The Spells tab does not say what a spell does
 - Where: Spells tab
 - Problem: from review of build 77: a ready spell shows its cost but not its effect ("Bind" is opaque)
 - Check: every spell in the tab shows a line saying what it does
 - Pictures: T024_before
-- Status: open
+- Status: done (build 79)
+
+- Result: each spell in the Spells tab has a line under it saying what it does. Reviewer: pass.
 
 ### T025 Halberd and axe icons look alike; faint thin icons
 - Where: Inventory tab
 - Problem: from review: halberd and axe both read as a stick with a small blade; curved sword and longbow are faint
 - Check: side by side at phone size, each of the 17 weapon classes can be named from its icon
 - Pictures: T025_before
-- Status: open
+- Status: done (build 79)
 
-### T026 Plate and mail are drawn alike; two-handers are held in one hand
+- Result: bigger heads on the axe and the halberd, stouter bows. Reviewer: pass (shortbow and longbow still alike but for size).
+
+### T026 Plate and mail are drawn alike
 - Where: the hero wearing or holding them
-- Problem: from review: plate and mail use the same drawn pieces; greatsword, halberd and great hammer are held in one hand
-- Check: a hero in mail can be told from one in plate; a two-handed weapon is held in both hands
+- Problem: from review: plate and mail use the same drawn pieces
+- Check: a hero in mail can be told from one in plate
 - Pictures: T026_before
-- Status: open
+- Status: done (build 79)
+
+- Result: plate is a full breastplate with plate legs and gauntlets; mail is a shirt over leather legs with gloves. Reviewer: pass (mail reads as a tabard: no chain texture).
 
 ### T027 Magic lacks its Elden Ring half
 - Where: fighting with a staff
 - Problem: from review: a gathering cast cannot be broken by a blow, and no staff belongs to a school
 - Check: struck while a long bolt gathers, the cast is lost; (staves by school: needs the owner's word)
 - Pictures: none; a touch test
-- Status: open
+- Status: done (build 79)
 
-## Done
+- Result: struck while a long bolt (7 ticks or more) gathers, the cast is lost and gathers again, with a word on screen. Touch test. Staves by school still need the owner's word.
 
 ### T030 A teleport to the city and to the village
 - Where: Spells tab

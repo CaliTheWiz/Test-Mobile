@@ -143,6 +143,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const kind = src && src.B && src.B.atk, vs = kind ? (gs[{ slash: 'ds', pierce: 'dp', crush: 'dc' }[kind]] || 0) / 100 : 0, most = Math.max(1, Math.round(dmg / 8)); dmg = Math.random() < Math.max(0, Math.min(0.75, P.def + vs + (P.buffs && P.buffs.ward ? P.buffs.ward.v : 0))) * 0.8 ? 0 : Math.floor(Math.random() * (most + 1));
     if (dmg <= 0) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; }
     splat(P.x, G.baseY + P.y + 1.3, P.z, Math.min(dmg, Math.ceil(P.hp)));
+    if (P.gather && P.atkCd > 0 && P.weapon === 'magic') { const sp = autoSpell(); if (sp && sp.ticks >= 7) { P.atkCd = TICK * sp.ticks; P.broken = (P.broken || 0) + 1; ui.toast('Cast broken'); } } // struck while a long bolt gathers: it is lost and must gather again (T027)
     P.hp -= dmg; P.hpLag = 0.6; sfx('hurt'); vibrate(40); G.shake = Math.max(G.shake, 0.2); fx.burst(P.x, G.baseY + 1.2, P.z, '#ff3030', 6, 3, 0.4);
     if (P.hp <= 0) return die();
     return true; // no knockback and no flinch: a blow does not break the hero's stride or his swing
@@ -572,7 +573,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -1051,7 +1052,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     // the rows of the Spells tab: what is kept ready (tap to cast, or to set a bolt casting), then everything else known (tap to keep it ready)
     list() { const k = known(), r = ready(), slots = readySlots(L.magic), rows = [{ head: `Ready ${r.length} / ${slots}` }];
       for (const id of r) { const sp = SPELLS[id]; if (!sp) continue; const on = G.save.auto === id; rows.push({ id, n: sp.n + (on ? ' ●' : ''), mp: sp.mp, sub: sp.kind === 'bolt' ? (on ? 'casting · ' : 'with staff · ') + sp.mp + ' mana' : (sp.kind === 'place' ? 'go · ' : 'on yourself · ') + sp.mp + ' mana', can: sp.kind === 'bolt' ? true : P.mp >= sp.mp && !P.act && !P.dead, d: sp.d }); }
-      const rest = Object.keys(k).filter(id => SPELLS[id] && !r.includes(id)); if (rest.length) rows.push({ head: 'Known (tap to keep ready)' }); for (const id of rest) rows.push({ id: 'r:' + id, n: SPELLS[id].n, mp: SPELLS[id].mp, sub: SCHOOLS[SPELLS[id].school].n, can: true });
+      const rest = Object.keys(k).filter(id => SPELLS[id] && !r.includes(id)); if (rest.length) rows.push({ head: 'Known (tap to keep ready)' }); for (const id of rest) rows.push({ id: 'r:' + id, n: SPELLS[id].n, mp: SPELLS[id].mp, sub: SCHOOLS[SPELLS[id].school].n, can: true, d: SPELLS[id].d });
       rows.push({ id: 'mode', n: putMode ? 'Now tap a ready spell to put it away' : 'Put a spell away…', sub: '', can: putMode }); return rows; },
     // true: done and the panel may close. 'stay': something changed, show it again. false: nothing happened.
     cast(id) { if (P.dead) return false; if (id === 'mode') { putMode = !putMode; return 'stay'; } if (putMode) { putMode = false; return G.spells.putAway(id) ? 'stay' : false; }

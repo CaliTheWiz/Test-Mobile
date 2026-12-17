@@ -83,8 +83,8 @@ export const TIERS = [null,
 // Each is strong against some blows and weak to others, and heavy armour spoils the aim of bows and spells (as it does
 // in old-school RuneScape). req: the skill whose level it asks. as: which of the drawn pieces it looks like.
 export const WEIGHTS = {
-  plate: { n: 'plate', def: 1, req: 'melee', k: { ds: 1, dp: 0.5, dc: -1 }, s: { st: -2, ra: -1, ma: -1.5 }, mat: 'bar', as: { head: 'helm', body: 'chain', legs: 'plate', hands: 'gauntlets', feet: 'sabatons' }, pn: { head: 'helm', body: 'cuirass', legs: 'greaves', hands: 'gauntlets', feet: 'boots' }, q: { head: 2, body: 4, legs: 3, hands: 2, feet: 2 } },
-  mail: { n: 'mail', def: 0.8, req: 'melee', k: { ds: 1, dp: -1, dc: 0 }, s: { ma: -1 }, mat: 'bar', as: { head: 'helm', body: 'chain', legs: 'plate', hands: 'gauntlets', feet: 'sabatons' }, pn: { head: 'coif', body: 'shirt', legs: 'leggings', hands: 'mittens', feet: 'shoes' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
+  plate: { n: 'plate', def: 1, req: 'melee', k: { ds: 1, dp: 0.5, dc: -1 }, s: { st: -2, ra: -1, ma: -1.5 }, mat: 'bar', as: { head: 'helm', body: 'plate', legs: 'plate', hands: 'gauntlets', feet: 'sabatons' }, pn: { head: 'helm', body: 'cuirass', legs: 'greaves', hands: 'gauntlets', feet: 'boots' }, q: { head: 2, body: 4, legs: 3, hands: 2, feet: 2 } },
+  mail: { n: 'mail', def: 0.8, req: 'melee', k: { ds: 1, dp: -1, dc: 0 }, s: { ma: -1 }, mat: 'bar', as: { head: 'helm', body: 'chain', legs: 'leather', hands: 'gloves', feet: 'sabatons' }, pn: { head: 'coif', body: 'shirt', legs: 'leggings', hands: 'mittens', feet: 'shoes' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
   leather: { n: 'leather', def: 0.55, req: 'ranged', k: { ds: -0.5, dp: 0, dc: 0.5 }, s: { ra: 1 }, mat: 'hide', as: { head: 'hood', body: 'leather', legs: 'leather', hands: 'gloves', feet: 'sabatons' }, pn: { head: 'cap', body: 'jerkin', legs: 'trousers', hands: 'gloves', feet: 'boots' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
   cloth: { n: 'cloth', def: 0.3, req: 'magic', k: { ds: 0, dp: 0, dc: 0 }, s: { ma: 1.5, mp: 4 }, mat: 'wool', as: { head: 'hat', body: 'robe', legs: 'leather', hands: 'wraps', feet: 'sabatons' }, pn: { head: 'hat', body: 'robe', legs: 'skirts', hands: 'wraps', feet: 'slippers' }, q: { head: 1, body: 3, legs: 2, hands: 1, feet: 1 } },
 };
@@ -94,7 +94,7 @@ for (let t = 1; t < TIERS.length; t++) for (const w in WEIGHTS) for (const slot 
   const W = WEIGHTS[w], T = TIERS[t], f = SLOT_F[slot], s = { def: Math.max(1, Math.round((1.7 + t) * f * W.def)) }, sc = 0.5 + 0.5 * t;
   for (const k in W.k) { const v = Math.round(W.k[k] * f * sc); if (v) s[k] = v; } for (const k in W.s) { const v = Math.round(W.s[k] * f * (k === 'st' ? 1 : sc)); if (v) s[k] = v; }
   const mat = w === 'plate' || w === 'mail' ? T.n : w === 'leather' ? T.hide : T.cloth, n = `${mat}${w === 'plate' || w === 'mail' ? ' ' + W.n : ''} ${W.pn[slot]}`, id = w + t;
-  GEAR[slot].push({ id, n, s, as: W.as[slot], tier: t, wt: w, req: { [W.req]: T.lv }, tint: w === 'leather' ? T.hcol : w === 'cloth' ? T.ccol : T.col });
+  GEAR[slot].push({ id, n, s, as: W.as[slot], lootAs: w === 'plate' && slot === 'body' ? 'chain' : w === 'mail' && slot === 'legs' ? 'plate' : null, tier: t, wt: w, req: { [W.req]: T.lv }, tint: w === 'leather' ? T.hcol : w === 'cloth' ? T.ccol : T.col });
   const metal = W.mat === 'bar'; ARMOUR_MAKE.push({ st: metal ? 'anvil' : 'bench', id: slot + '.' + id, needs: { [metal ? T.bar : W.mat]: W.q[slot] * (metal ? 1 : t) }, skill: 'armorcraft', lv: Math.max(1, T.lv + SLOT_LV[slot] - (t === 1 ? 0 : 0)), xp: 18 * W.q[slot] * t, tier: t });
 }
 export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, 0]));
@@ -122,7 +122,7 @@ const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', d
 const statLine = s => Object.entries(s || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${STAT_WORD[k][0] === '%' ? '' : ' '}${STAT_WORD[k]}`).join(' · ');
 export const BAG_SIZE = 32;
 export const ITEMS = {};
-for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) + (g.req ? ' · needs ' + Object.entries(g.req).map(([k, v]) => k + ' ' + v).join(', ') : ''), ...(g.tier ? { tier: g.tier, req: g.req, model: { base: s + '.' + g.as, tint: g.tint, wt: g.wt } } : {}) }; });
+for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) + (g.req ? ' · needs ' + Object.entries(g.req).map(([k, v]) => k + ' ' + v).join(', ') : ''), ...(g.tier ? { tier: g.tier, req: g.req, model: { base: s + '.' + (g.lootAs || g.as), tint: g.tint, wt: g.wt } } : {}) }; });
 ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };
 // Plain things, plainly named. tool: what it lets you do. eat: health restored. All names are placeholders.
 const IT = {
@@ -242,7 +242,7 @@ Object.assign(ITEMS, {
 // Spells tab), place (carries you somewhere). ticks: how long a bolt takes to gather (being struck does not break it yet: see docs/MAGIC.md, not done).
 export const SCHOOLS = { human: { n: 'Human school', lv: 1 }, elf: { n: 'Elven school', lv: 10 } };
 export const SPELLS = {
-  'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, cost: 0, kind: 'bolt', mult: 1.4, ticks: 5, d: 'A harder bolt.' },
+  'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, cost: 0, kind: 'bolt', mult: 1.4, ticks: 5, d: 'Hits harder than the staff alone.' },
   'h.home': { school: 'human', n: 'Way to the farm town', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, 123.4], d: 'Carries you there.' },
   'h.ward': { school: 'human', n: 'Ward', lv: 4, mp: 8, cost: 30, kind: 'self', ward: 15, last: 30, d: '+15% defence for 30 ticks.' },
   'h.mend': { school: 'human', n: 'Mend', lv: 8, mp: 10, cost: 60, kind: 'self', heal: 3, d: 'Mends 3 health, more with level.' },

@@ -82,7 +82,9 @@ document recommended. Each is the owner's to overrule. Spells are in `SPELLS` in
 The twelve spells. Human: Force bolt, Way to the farm town, Ward, Mend, Way to the city, Bind, Force lance. Elven: Thorn
 dart, Regrowth, Root, Barkskin, Long shot.
 
-Not done: a cast broken by a blow; mana that comes back faster in wild places; a staff belonging to a school; turning a
+Since build 79: a blow breaks a long bolt as it gathers, and the tab says what each spell does. Since build 78 both carrying spells are known from the start.
+
+Not done: mana that comes back faster in wild places; a staff belonging to a school; turning a
 weapon to a school; pictures for spells; the other seven schools; teachers who are people.
 
 ## 6. Still the owner's to give

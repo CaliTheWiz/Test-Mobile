@@ -140,6 +140,13 @@ with game() as pg:
     w = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};o.ready=['h.home','h.city'].every(id=>G.save.ready.includes(id));G.fight=null;P.mp=P.mpMax=Math.max(P.mpMax,60);P.mp=60;
       o.a=S.cast('h.home')===true&&Math.abs(P.z-123.4)<3;P.mp=60;o.b=S.cast('h.city')===true&&Math.abs(P.z+536)<3;return o})()""")
     check('the ways to the village and to the city are ready and carry the hero there', w['ready'] and w['a'] and w['b'], w)
+    # T027: a blow while a long bolt gathers breaks the cast. T024: each spell says what it does
+    k = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};for(const id of Object.keys(G.save.spells))if(!G.save.ready.includes(id)&&id==='e.long'){S.cast('mode');S.cast('h.bind');S.cast('r:e.long')}
+      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='magic'){if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0)}
+      if(G.save.auto!=='e.long')S.cast('e.long');P.mp=60;o.auto=!!S.auto()&&S.auto().ticks>=7;P.gather=1;P.atkCd=0.6;P.iframe=0;P.hp=P.hpMax;const b0=P.broken||0;for(let i=0;i<40&&(P.broken||0)===b0;i++){P.iframe=0;G.dbg.hurt(40)}o.broken=(P.broken||0)>b0&&P.atkCd>4;P.hp=P.hpMax;
+      o.says=S.list().filter(r=>r.id&&r.id!=='mode').every(r=>r.d&&r.d.length>4);return o})()""")
+    check('a blow breaks a gathering cast', k['auto'] and k['broken'], k)
+    check('every spell in the tab says what it does', k['says'], k)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')
