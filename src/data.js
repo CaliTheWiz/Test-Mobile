@@ -246,7 +246,7 @@ export const SPELLS = {
   'h.home': { school: 'human', n: 'Way to the farm town', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, 123.4], d: 'Carries you there.' },
   'h.ward': { school: 'human', n: 'Ward', lv: 4, mp: 8, cost: 30, kind: 'self', ward: 15, last: 30, d: '+15% defence for 30 ticks.' },
   'h.mend': { school: 'human', n: 'Mend', lv: 8, mp: 10, cost: 60, kind: 'self', heal: 3, d: 'Mends 3 health, more with level.' },
-  'h.city': { school: 'human', n: 'Way to the city', lv: 12, mp: 30, cost: 100, kind: 'place', to: [0, -536], d: 'Carries you to the city gate.' },
+  'h.city': { school: 'human', n: 'Way to the city', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, -536], d: 'Carries you to the city gate.' },
   'h.bind': { school: 'human', n: 'Bind', lv: 14, mp: 6, cost: 120, kind: 'bolt', mult: 0.6, ticks: 5, hold: 5, d: 'Holds a foe back for 5 ticks.' },
   'h.lance': { school: 'human', n: 'Force lance', lv: 22, mp: 7, cost: 250, kind: 'bolt', mult: 2.1, ticks: 7, d: 'Slow to gather. Hits hard.' },
   'e.dart': { school: 'elf', n: 'Thorn dart', lv: 10, mp: 3, cost: 80, kind: 'bolt', mult: 1.25, ticks: 5, reach: 10.5, d: 'Flies far.' },

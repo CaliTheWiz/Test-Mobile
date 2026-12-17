@@ -124,10 +124,22 @@ with game() as pg:
       for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0);
       if(!G.save.ready.includes('e.long')){S.cast('mode');S.cast('h.home');S.cast('r:e.long')}o.auto=S.cast('e.long')==='stay'&&S.auto()&&S.auto().ticks===8;
       o.teachers=G.dbg.tappables().filter(t=>/school teacher/.test(t.name)).length;return o})()""")
-    check('a new hero knows two spells; more are taught for coin at a level', m['start'] == 'h.bolt,h.home' and m['poor'] and m['low'] and m['learn'] and m['slots'], m)
+    check('a new hero knows a bolt and the two ways (T030); more are taught for coin at a level', m['start'] == 'h.bolt,h.home,h.city' and m['poor'] and m['low'] and m['learn'] and m['slots'], m)
     check('mend heals and ward protects', m['mend'] and m['ward'], m)
     check('a ready bolt can be set to cast with the staff, at its own speed', bool(m['auto']), m)
     check('each school has a teacher in the city', m['teachers'] == 2, m)
+    # T028: the drill yard: a chest that hands out everything, and dummies that take blows and stand
+    pg.evaluate("(()=>{const P=__game.player;P.x=90;P.z=-730;__game.goal=null;__game.fight=null;})()"); pg.wait_for_timeout(1500)
+    y = pg.evaluate("""(()=>{const G=__game,o={};const t=G.dbg.tappables();o.chest=t.some(q=>/Quartermaster/.test(q.name));const d=G.enemies.filter(e=>e.dummy);o.dummies=d.length;o.tap=t.filter(q=>/dummy/.test(q.name)).length;
+      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.dbg.openArmoury('w3');const chips=document.querySelectorAll('#cook .foods .chip').length;document.querySelector('#cook [data-c=go]').click();o.rows=chips;o.got=G.save.bag.some(b=>b&&/^w\\..*\\.3$/.test(b.id));document.querySelector('#cook [data-c=x]').click();
+      G.dbg.openArmoury();[...document.querySelectorAll('#cook .chip')].find(c=>/Every spell/.test(c.textContent)).click();document.querySelector('#cook [data-c=go]').click();o.spells=Object.keys(G.save.spells).length;
+      return o})()""")
+    check('the drill yard has the chest and three dummies', y['chest'] and y['dummies'] == 3 and y['tap'] == 3, y)
+    check('the chest hands out any weapon and every spell', y['rows'] == 17 and y['got'] and y['spells'] == 12, y)
+    # T030: both carrying spells, and they carry
+    w = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};o.ready=['h.home','h.city'].every(id=>G.save.ready.includes(id));G.fight=null;P.mp=P.mpMax=Math.max(P.mpMax,60);P.mp=60;
+      o.a=S.cast('h.home')===true&&Math.abs(P.z-123.4)<3;P.mp=60;o.b=S.cast('h.city')===true&&Math.abs(P.z+536)<3;return o})()""")
+    check('the ways to the village and to the city are ready and carry the hero there', w['ready'] and w['a'] and w['b'], w)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

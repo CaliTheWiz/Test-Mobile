@@ -22,7 +22,7 @@ if (!L.fragmentShader.includes('uSeeUp')) console.warn('sight: the shader has ch
 
 const v = new THREE.Vector3();
 // Call once the camera is placed. (x, y, z) is the hero's chest; nothing at or below `floor` is cut.
-export function sight(camera, x, y, z, floor, r = 1.7) {
+export function sight(camera, x, y, z, floor, r = 2.7) { // (r: how wide the cut is; 1.7 until build 78, when the owner asked for more: T029)
   camera.updateMatrixWorld(); const e = camera.matrixWorldInverse.elements; v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
   SEE.x = v.x; SEE.y = v.y; SEE.z = v.z; SEE.w = r; UP.x = e[4]; UP.y = e[5]; UP.z = e[6]; UP.w = floor - camera.position.y;
 }

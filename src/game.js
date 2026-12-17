@@ -1,7 +1,7 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, setWeaponItem, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE, WCLASS, ROCKS, GEAR, SPELLS, SCHOOLS, readySlots } from './data.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE, WCLASS, ROCKS, GEAR, SPELLS, SCHOOLS, readySlots, TIERS, WEIGHTS, UNIQUES, weaponId } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
@@ -83,10 +83,17 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     G.enemies.push(boss); return boss;
   }
   function removeEnemy(e) { if (e.type === 'brute') bossLight.intensity = 0; if (e.beast) scene.remove(e.ch.root); else disposeHumanoid(e.ch); scene.remove(e.blob); if (e.bar) e.bar.remove(); if (e.tele) e.tele.kill(); e.alive = false; e.gone = true; }
+  // Practice dummies in the barracks' drill yard (T028): three figures that can be struck with blade, arrow or spell, show what
+  // each blow did, never strike back and never fall. Each is weak to a different kind of blow. They teach nothing (no xp).
+  const DUMMIES = [[82, -735.5, 'slash', 'Straw dummy (weak to slash)', '#c9aa55'], [90, -735.5, 'crush', 'Plank dummy (weak to crush)', '#8a6a44'], [98, -735.5, 'pierce', 'Sack dummy (weak to pierce)', '#b9ab8c']];
+  function spawnDummies() { for (const [x, z, weak, name, c] of DUMMIES) { const root = new THREE.Group(), mats = [new THREE.MeshLambertMaterial({ color: '#5a4230' }), new THREE.MeshLambertMaterial({ color: c })], put = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, mats[m]); o.position.set(px, py, pz); o.castShadow = true; root.add(o); };
+      put(new THREE.CylinderGeometry(0.09, 0.12, 1.9, 6), 0, 0, 0.95, 0); put(new THREE.BoxGeometry(1.5, 0.11, 0.11), 0, 0, 1.45, 0); put(new THREE.CapsuleGeometry(0.34, 0.6, 3, 8), 1, 0, 1.15, 0); put(new THREE.IcosahedronGeometry(0.25, 1), 1, 0, 1.98, 0); put(new THREE.CylinderGeometry(0.5, 0.56, 0.14, 8), 0, 0, 0.07, 0);
+      const y = walkY(x, z); root.position.set(x, y, z); scene.add(root);
+      G.enemies.push({ type: 'dummy', dummy: true, beast: true, B: { weak, r: 0.45, reach: 0 }, elite: name, dmg: 0, ch: { root, mats }, x, z, y: 0, ang: 0, hp: 60, hpMax: 60, r: 0.45, h: 2.1, state: 'still', t: 0, home: { x, z }, den: { x, z }, poise: 1e9, poiseMax: 1e9, slow: 0, stun: 0, cool: 0, alive: true, flash: 0, aggro: false, blob: mkBlob(0.55, true), bar: mkBar(name), coin: 0, st: { t: 0 }, pose: {} }); } }
   function resetEnemies() {
     for (const e of G.enemies) removeEnemy(e); G.enemies.length = 0; boss = null; G.lock = null;
     // the old test yard and its foes are shut away for now
-    for (const id in regions) regions[id].dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], id, d[3])); spawnLivestock();
+    for (const id in regions) regions[id].dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], id, d[3])); spawnLivestock(); spawnDummies();
     G.inBoss = false; world.gateSolid = false; world.setFog(!G.save.bossDown); $('#bossbar').style.display = 'none'; setTension(0);
     for (const w of G.waves) w.dead = true; for (const d of G.delayed) if (d.m) scene.remove(d.m); G.delayed.length = 0; fx.clear();
   }
@@ -103,6 +110,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     e.hp -= d; e.flash = 0.1; e.aggro = true; tint(e, '#7a2a20');
     fx.burst(e.x, e.h * 0.55, e.z, e.type === 'brute' ? '#ff8a3a' : '#e0d8c0', crit ? 16 : 8, 5, 0.45);
     sfx(crit ? 'crit' : src === 'ranged' ? 'arrowHit' : 'hit'); vibrate(crit ? 30 : 12); G.hitstop = Math.max(G.hitstop, crit ? 0.07 : 0.035); G.shake = Math.max(G.shake, crit ? 0.25 : 0.1);
+    if (e.dummy) { e.mend = 4; if (e.hp <= 0) e.hp = e.hpMax; return; } // a practice dummy: it shows the blow and stands
     addXp(src, d * 4); addXp('hp', d * 1.33); // RuneScape's rates: 4 xp a point of damage to the style used, a third of that to HP
     if (e.hp <= 0) return killEnemy(e);
     e.poise -= poise;
@@ -336,7 +344,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   G.goal = null; G.fight = null;
   const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
   const foeName = e => e.elite || FOE_NAME[e.type] || e.type;
-  const NODE_NAME = { shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
+  const NODE_NAME = { armoury: "Quartermaster's chest", shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
   const nodeName = n => n.school ? SCHOOLS[n.school].n + ' teacher' : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
@@ -353,7 +361,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
         else if (n.kind === 'range') acts = ['Cook'];
         else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
-        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'teach') { acts = ['Learn']; h = 1.5; }
+        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'teach') { acts = ['Learn']; h = 1.5; }
         else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
         else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
         else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
@@ -484,11 +492,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
     else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
     else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
-    else if (n.kind === 'shop' || n.kind === 'teach') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
+    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
     if (!job) return;
-    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
   }
   function inReach(c) {
     const d = Math.hypot(c.x - P.x, c.z - P.z);
@@ -564,7 +572,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -691,6 +699,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i], st = e.st; st.t = G.time;
       if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) tint(e, e.slow > 0 ? '#12305a' : '#000000'); } else if (e.slow > 0 && e.alive) tint(e, '#12305a'); else if (e.slow > -0.1 && e.slow <= 0) tint(e, '#000000');
+      if (e.dummy) { e.blob.position.set(e.x, e.ch.root.position.y + 0.06, e.z); e.ch.root.rotation.z = e.flash > 0 ? 0.08 : 0; if (e.mend > 0 && (e.mend -= dt) <= 0) e.hp = e.hpMax; continue; }
       if (e.live) { if (updateLive(e, dt)) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
       if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
@@ -855,6 +864,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
   addNode('smelt', 100, -600, 0.85, () => furnaceModel(), 2.1); addNode('forge', 104, -603.5, 0.4, () => anvilModel(), 1.6); { const t = addNode('table', 97, -604, 0.78, () => tableModel()); t.col.h = 0.8; } // a smith's yard in the trades district of the city, open to all
   for (const [school, x, z, c] of [['human', -11.5, -541.5, '#bfe6ff'], ['elf', -28, -686, '#9ad08a']]) { const n = addNode('teach', x, z, 0.5, () => lecternModel(c), 1.9); n.school = school; } // where each school is taught: a lectern with its book (nobody stands at it yet)
+  addNode('armoury', 110, -716.5, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // the quartermaster's chest in the barracks' drill yard: every weapon, set and spell, for trying (T028)
   addNode('shop', -87, -633.6, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // a trader's strongbox in the market: tap to trade
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()); table.col.h = 0.8; const shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
   // What lies on them, until taken: [key, item, how many, on what, x and z offsets, which board]
@@ -1032,7 +1042,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
   // ---------- magic (T016). Spells are taught by a school's teacher, a few are kept ready, and one bolt among the ready ones
   // may be set to cast on the tick with a staff or wand in place of its plain bolt. An old save knows the two free spells.
-  const known = () => { const k = G.save.spells || (G.save.spells = { 'h.bolt': 1, 'h.home': 1 }); return k; }, ready = () => G.save.ready || (G.save.ready = ['h.bolt', 'h.home']);
+  const FREE = ['h.bolt', 'h.home', 'h.city']; // what every hero knows: a bolt, and the ways to the village and to the city (T030)
+  const known = () => { const k = G.save.spells || (G.save.spells = {}); for (const id of FREE) k[id] = 1; return k; }, ready = () => { const r = G.save.ready || (G.save.ready = FREE.slice()); if (!G.save.cityWay) { G.save.cityWay = 1; if (!r.includes('h.city')) { if (r.length >= readySlots(L.magic)) r.pop(); r.push('h.city'); } } return r; };
   const autoSpell = () => { const sp = SPELLS[G.save.auto]; return sp && ready().includes(G.save.auto) && P.weapon === 'magic' && P.mp >= sp.mp ? sp : null; };
   let putMode = false;
   const buffs = () => P.buffs || (P.buffs = {});
@@ -1063,6 +1074,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function lecternModel(c) { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), put = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
     put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 8), W, 0, 0.06, 0); put(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 6), W, 0, 0.6, 0); put(new THREE.BoxGeometry(0.7, 0.05, 0.5), W, 0, 1.14, 0, 0.45); put(new THREE.BoxGeometry(0.56, 0.06, 0.38), new THREE.MeshLambertMaterial({ color: '#ece4d2' }), 0, 1.19, 0.01, 0.45); put(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }), 0, 1.95, 0); for (const sx of [1, -1]) { put(new THREE.CylinderGeometry(0.04, 0.05, 2.3, 6), W, sx * 0.75, 1.15, -0.3); put(new THREE.BoxGeometry(0.5, 0.9, 0.04), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), sx * 0.75, 1.75, -0.3); } return { g }; } /* a lectern with its book, a gem over it, and a banner each side in the school's colour, so it is seen from any side */
   function tickBuffs(dt) { const B = P.buffs; if (!B) return; if (B.ward && (B.ward.t -= dt) <= 0) delete B.ward; if (B.grow) { const g = B.grow; g.t -= dt; if ((g.next -= dt) <= 0) { g.next += g.every; if (!P.dead && P.hp < P.hpMax) { P.hp = Math.min(P.hpMax, P.hp + g.v); splat(P.x, G.baseY + 1.6, P.z, g.v); } } if (g.t <= 0) delete B.grow; } }
+  // The quartermaster's chest in the drill yard (T028): everything, for nothing, so that it can be tried. A thing for testing
+  // the game with, and plainly so; the owner decides whether it stays when the game is played in earnest.
+  function openArmoury(sub) { const row = (id, name, sub2, icon = '') => ({ id, name, icon, n: 1, sub: sub2 }), give = id => { if (!G.bag.add(id, 1)) ui.toast('Bag full'); else sfx('pickup'); };
+    if (!sub) { const rows = []; for (let t = 1; t < TIERS.length; t++) rows.push(row('w' + t, TIERS[t].n + ' weapons', 'all 17 kinds, level ' + TIERS[t].lv)); rows.push(row('u', 'The three uniques', 'from the great beasts'));
+      for (const w in WEIGHTS) rows.push(row('a:' + w, w[0].toUpperCase() + w.slice(1) + ' armour', 'a full set of any tier')); rows.push(row('sp', 'Every spell', 'both schools, taught at once'), row('lv', 'Levels for trying things', 'Melee, Ranged and Magic to 25'), row('mat', 'Bars, logs, hides and wool', '10 of each'), row('coin', '1000 coin', ''));
+      return ui.cook(rows, id => { if (id === 'sp') { for (const k in SPELLS) known()[k] = 1; ui.toast('Every spell known: keep some ready in the Spells tab'); ui.persist(); }
+        else if (id === 'lv') { for (const k of ['melee', 'ranged', 'magic']) G.save.xp[k] = Math.max(G.save.xp[k], xpFor(25)); recalc(); ui.toast('Melee, Ranged and Magic are 25'); ui.persist(); }
+        else if (id === 'mat') { for (const k of ['bar', 'bronzebar', 'ironbar', 'steelbar', 'logs', 'hide', 'wool', 'feather']) if (ITEMS[k]) G.bag.add(k, 10); }
+        else if (id === 'coin') { G.save.coin += 1000; sfx('pickup'); } else openArmoury(id); }, "Quartermaster's chest", 'Open'); }
+    let rows = []; if (sub === 'u') rows = Object.keys(UNIQUES).map(id => row(id, ITEMS[id].n, ITEMS[id].d, ITEMS[id].i));
+    else if (sub[0] === 'w') { const t = +sub.slice(1); rows = Object.keys(WCLASS).map(c => { const id = weaponId(c, t); return row(id, ITEMS[id].n, ITEMS[id].d, ITEMS[id].i); }); }
+    else { const w = sub.slice(2); for (let t = 1; t < TIERS.length; t++) rows.push(row('set:' + w + t, 'Tier ' + t + ' ' + w + ' set', 'five pieces, ' + WEIGHTS[w].req + ' ' + TIERS[t].lv, ITEMS['body.' + w + t].i)); }
+    ui.cook(rows, id => { if (id.startsWith('set:')) { for (const slot of ['head', 'body', 'legs', 'hands', 'feet']) give(slot + '.' + id.slice(4)); } else give(id); openArmoury(sub); }, 'Take', 'Take'); }
   function openTeacher(n) { const S = SCHOOLS[n.school]; if (L.magic < S.lv) { ui.toast(`${S.n}: magic ${S.lv}`); sfx('nostam'); return; } const rows = G.spells.lessons(n.school); if (!rows.length) { ui.toast('Nothing more to teach'); return; } ui.cook(rows, id => { G.spells.learn(id); }, S.n + ' · ' + G.save.coin + ' coin', 'Learn'); }
   // Each is the same figure as the hero in a different build, colouring and clothes. The other looks were kept for them.
   const LOOKS = {

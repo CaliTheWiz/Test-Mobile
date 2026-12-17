@@ -15,6 +15,24 @@ One entry per thing to fix or build. Rules are in `CLAUDE.md`. Number tasks in o
 
 ## Waiting on the phone
 
+### T029 The see-through circle is too small
+- Where: wherever something stands between the camera and the hero
+- Problem: "increase the size of the circle where the camera cuts off what is between you and the character"
+- Check: the circle is clearly wider than in build 77 (it was 1.7 paces across the hero; now 2.7)
+- Pictures: T029_before (B76_after_6), T029_after, the hero behind the gate tower
+- Status: waiting on the phone (build 78)
+
+- Result: the cut is 2.7 wide (was 1.7). Reviewer: pass, about 1.6 times wider. On the phone: whether it now cuts too much of neighbouring walls.
+
+### T028 A place to get every weapon and spell, and something to practise on
+- Where: the barracks' drill yard in the city (70..116, -743..-712)
+- Problem: "need a way to get all the weapons and spells and something to practice on in the barracks area of the city" (notes on build 77)
+- Check: in the drill yard a chest hands out any weapon, any armour and every spell for nothing, and there are dummies that can be struck with all three styles and never die
+- Pictures: T028_before, T028_after (the yard)
+- Status: waiting on the phone (build 78)
+
+- Result: the quartermaster's chest stands at the east side of the drill yard (110, -716): weapons of any tier, the uniques, full armour sets, every spell, levels for trying things (Melee, Ranged, Magic to 25, only if chosen), materials, coin. Three dummies stand in a row at the north of the yard, each weak to a different blow; they show each hit, never strike back, never fall, mend after four seconds, and give no xp. Reviewer: pass on dummies and lists; touch tests cover taking a weapon and learning every spell. It is a testing aid: the owner decides whether it stays.
+
 ### T016 Schools of magic by race
 - Where: the Spells tab, `src/data.js`
 - Problem: magic should be our own: put together like old-school RuneScape's but feeling like Elden Ring's. A few schools, each from one of the magic-bearing races, that the human adventurer can learn.
@@ -32,15 +50,6 @@ One entry per thing to fix or build. Rules are in `CLAUDE.md`. Number tasks in o
 - Status: waiting on the phone (build 77)
 
 - Result: built from the draft, with the recommended answer taken for each open question (listed in `docs/GEAR.md`, section 8, for the owner to overrule): 4 tiers, 17 weapon classes, 4 armour weights of 5 pieces, reinforcing +1 to +3, 3 uniques, ore and bars, a smith's yard and a trader in the city. Touch tests cover requirements, speed, reach, weakness, armour, the furnace and pictures. For the phone: how the classes feel to fight with, and whether the numbers are right.
-
-### T023 Frame rate at the castle
-- Where: walking in over the drawbridge at the city's south gate (0, -482) is the worst; inside the walls 25 to 30
-- Problem: "walking into the castle in the bridge is the worst and throughout the castle it's about 25-30" (read as: the whole walled city, entered by the drawbridge)
-- Check: the owner sees no lower a rate walking into the castle than in the rest of the city
-- Pictures: phone only (the test machine cannot measure frame rate); count what is drawn there before and after
-- Status: waiting on the phone (build 75)
-
-- Result: the insides of buildings (floors, furniture) are no longer drawn when the hero is outside, the walls are not see-through and he is more than about 14 paces off; city buildings past 50 paces (was 70) are drawn as their one-piece copy. Draws a frame on the test machine: drawbridge 1908 to 1172, gate district 3291 to 2092, castle court 2997 to 1394, village 2702 to 2332. Reviewer: no visible difference. `python3 tests/drawcount.py` measures it; a touch test keeps the gate district under 2600.
 
 ### T009 The city is all packed into the castle
 - Where: the city beyond the pass (X -122..122, Z -748..-488)
@@ -121,6 +130,26 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T030 A teleport to the city and to the village
+- Where: Spells tab
+- Problem: "need a teleport to the city and the village". The village one was known from the start; the city one had to be bought at Magic 12
+- Check: every hero, new or old, has both carrying spells ready in the Spells tab, and casting each puts him there
+- Pictures: none; a touch test
+- Status: done (build 78)
+
+- Result: every hero, new or old, knows Way to the farm town and Way to the city and has both ready; each costs 30 mana. Touch test casts both and checks where the hero lands.
+
+### T023 Frame rate at the castle
+- Where: walking in over the drawbridge at the city's south gate (0, -482) is the worst; inside the walls 25 to 30
+- Problem: "walking into the castle in the bridge is the worst and throughout the castle it's about 25-30" (read as: the whole walled city, entered by the drawbridge)
+- Check: the owner sees no lower a rate walking into the castle than in the rest of the city
+- Pictures: phone only (the test machine cannot measure frame rate); count what is drawn there before and after
+- Status: done (build 75)
+
+- Result: the insides of buildings (floors, furniture) are no longer drawn when the hero is outside, the walls are not see-through and he is more than about 14 paces off; city buildings past 50 paces (was 70) are drawn as their one-piece copy. Draws a frame on the test machine: drawbridge 1908 to 1172, gate district 3291 to 2092, castle court 2997 to 1394, village 2702 to 2332. Reviewer: no visible difference. `python3 tests/drawcount.py` measures it; a touch test keeps the gate district under 2600.
+
+- Phone, build 77: the owner says the frame rate is good.
+
 ### T005 Enemies attack by the tick
 - Where: any hostile beast (fox, wolf, boar, bear) and the foe in the old courtyard
 - Problem: the hero fights by the tick, but enemies still use their old wind-up attacks, which can no longer be dodged
@@ -184,6 +213,7 @@ These pass here but only the owner's phone can confirm them.
 
 - Result: bridges have decks you walk on (`BRIDGES`, `walkY` in `src/land.js`): the drawbridge, and the plank bridges in the forest and the valley; the canal crossing is now a stone hump bridge on one arch with low walls, open water under it, and the two rails that stood across the way are gone. Reviewer: pass on all four. A touch test checks the hero stands on each deck. How stepping on and off feels is for the phone.
 
+- Phone, build 77: the owner says the bridge is good for now.
 ### T007 The game forgets where you were
 - Where: anywhere in the world; close the game (or Save and quit) and open it again
 - Problem: closing the game puts you back at the carriage or the inn bed, not where you stood (notes on build 73)
