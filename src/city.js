@@ -7,7 +7,7 @@
 // Every building is put up by the village's own builder (town.js), so every door is open and every room is real.
 // Nothing here has a story yet: no quests, no trade, nobody to talk to. Names are plain placeholders.
 import * as THREE from 'three';
-import { GATE, CITY, EDGE, MOUND, landY, cellY, CITY_GRID, RAMPS } from './land.js';
+import { GATE, CITY, EDGE, MOUND, landY, cellY, CITY_GRID, RAMPS, BRIDGES, deckLift } from './land.js';
 
 export function buildCity(A) {
   const { scene, rect, circle, lowTop, build, put, mat, box, cyl, lathe, lump, grp, bake, C, lamp, bench, stall, barrel, crate, hay, cart, fence, RD, trees, woodpile } = A;
@@ -21,16 +21,16 @@ export function buildCity(A) {
   // ---- the ground of the city: paving in squares, each at its own height, and a wall of stone wherever two squares differ
   const gates = [];
   { const P = [], Cc = [], WP = [], WC = [], c = new THREE.Color(), tint = { '-6.2': '#3a4a4a', '-5': '#5d5a52', 0: '#6f6a60', 3: '#8a8477', 8: '#96907f' };
-    const corner = (i, j, a, b) => cellY(i, j, W + (i + a) * G, N + (j + b) * G), quad = (arr, col, p, k) => { for (const q of [0, 1, 2, 0, 2, 3]) { arr.push(...p[q]); col.push(c.r * k[q], c.g * k[q], c.b * k[q]); } };
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = W + i * G, z = N + j * G, r = rampAt(i, j), h = [corner(i, j, 0, 0), corner(i, j, 0, 1), corner(i, j, 1, 1), corner(i, j, 1, 0)];
+    const corner = (i, j, a, b) => cellY(i, j, W + (i + a) * G, N + (j + b) * G), under = (i, j) => { const x = W + (i + 0.5) * G, z = N + (j + 0.5) * G; return x > 84 && x < 92 && z > -530 && z < -526; } /* the canal footbridge's squares: drawn as channel, walked on the bridge (BRIDGES in land.js) */, dc = (i, j, a, b) => under(i, j) ? -6.2 : corner(i, j, a, b), quad = (arr, col, p, k) => { for (const q of [0, 1, 2, 0, 2, 3]) { arr.push(...p[q]); col.push(c.r * k[q], c.g * k[q], c.b * k[q]); } };
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = W + i * G, z = N + j * G, r = rampAt(i, j), h = [dc(i, j, 0, 0), dc(i, j, 0, 1), dc(i, j, 1, 1), dc(i, j, 1, 0)];
       if (r >= 0) c.set(RAMPS[r][9] ? ((Math.floor((RAMPS[r][4] === 'x' ? x : z) / G) % 2) ? '#8d877a' : '#7a7468') : '#6a655c'); else c.set(tint[h[0]] || '#6f6a60').multiplyScalar(0.9 + 0.2 * rnd(i * 7 + j * 131, 5)); // paving stones, no two quite alike; stairs in alternate bands
       quad(P, Cc, [[x, h[0], z], [x, h[1], z + G], [x + G, h[2], z + G], [x + G, h[3], z]], [1, 1, 1, 1]);
       // the faces between this square and the next one east, and the next one south
       for (const [di, dj, pa, pb] of [[1, 0, [1, 0], [1, 1]], [0, 1, [0, 1], [1, 1]]]) { const i2 = i + di, j2 = j + dj; if (i2 >= NX || j2 >= NZ) continue;
-        const a0 = corner(i, j, pa[0], pa[1]), a1 = corner(i, j, pb[0], pb[1]), b0 = corner(i2, j2, pa[0] - di, pa[1] - dj), b1 = corner(i2, j2, pb[0] - di, pb[1] - dj); if (Math.abs(a0 - b0) < 0.02 && Math.abs(a1 - b1) < 0.02) continue;
+        const a0 = dc(i, j, pa[0], pa[1]), a1 = dc(i, j, pb[0], pb[1]), b0 = dc(i2, j2, pa[0] - di, pa[1] - dj), b1 = dc(i2, j2, pb[0] - di, pb[1] - dj), stops = Math.max(Math.abs(corner(i, j, pa[0], pa[1]) - corner(i2, j2, pa[0] - di, pa[1] - dj)), Math.abs(corner(i, j, pb[0], pb[1]) - corner(i2, j2, pb[0] - di, pb[1] - dj))) > 0.55; if (Math.abs(a0 - b0) < 0.02 && Math.abs(a1 - b1) < 0.02 && !stops) continue;
         const x0 = W + (i + pa[0]) * G, z0 = N + (j + pa[1]) * G, x1 = W + (i + pb[0]) * G, z1 = N + (j + pb[1]) * G, lo = Math.min(a0, a1, b0, b1); c.set('#8a857b').multiplyScalar(0.86 + 0.14 * rnd(i * 3 + j * 17, 9));
-        quad(WP, WC, [[x0, a0, z0], [x1, a1, z1], [x1, b1, z1], [x0, b0, z0]], [a0 > b0 ? 1 : 0.62, a1 > b1 ? 1 : 0.62, b1 > a1 ? 1 : 0.62, b0 > a0 ? 1 : 0.62]); // darker towards its foot
-        if (Math.max(Math.abs(a0 - b0), Math.abs(a1 - b1)) > 0.55) { if (di) rect(x0 - 0.12, x0 + 0.12, z0, z1); else rect(x0, x1, z0 - 0.12, z0 + 0.12); // too high to step: it stops you
+        if (Math.abs(a0 - b0) >= 0.02 || Math.abs(a1 - b1) >= 0.02) quad(WP, WC, [[x0, a0, z0], [x1, a1, z1], [x1, b1, z1], [x0, b0, z0]], [a0 > b0 ? 1 : 0.62, a1 > b1 ? 1 : 0.62, b1 > a1 ? 1 : 0.62, b0 > a0 ? 1 : 0.62]); // darker towards its foot
+        if (stops) { if (di) rect(x0 - 0.12, x0 + 0.12, z0, z1); else rect(x0, x1, z0 - 0.12, z0 + 0.12); // too high to step: it stops you
           if (Math.max(a0, b0) - lo > 3 && (di ? j : i) % 4 === 0) { const top = Math.max(a0, b0), s = a0 > b0 ? 1 : -1, bx = di ? x0 + s * 0.3 : x0 + 1, bz = di ? z0 + 1 : z0 + s * 0.3; put(root, lathe([[0.62, 0], [0.5, (top - lo) * 0.6], [0.3, (top - lo) * 0.7], [0.3, top - lo - 0.1], [0.01, top - lo]], 4), S2, bx, lo, bz, 0, Math.PI / 4); } } } } // a buttress every few paces up a tall face
     const mesh = (pos, col, side, def) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side })); m.material.defines = def ? { NO_SEE: 1, SURF: 8 } : { SURF: 1 }; m.receiveShadow = true; scene.add(m); return m; };
     out.ground = mesh(P, Cc, THREE.FrontSide, true); mesh(WP, WC, THREE.DoubleSide, false); }
@@ -171,7 +171,12 @@ export function buildCity(A) {
   line(82, -554, 82, -498, -1, 0, 0.7, ['cot'], poor, { name: 'hovel', jit: 0.8, face: 1 }); line(94, -554, 94, -498, 1, 0, 0.7, ['cot'], poor, { name: 'hovel', jit: 0.8, face: 1 });
   line(56, -554, 56, -498, 1, 0, 0.5, ['cot'], poor, { name: 'hovel', jit: 1 }); line(119.5, -552, 119.5, -500, -1, 0, 0.4, ['cot'], poor, { name: 'hovel', jit: 1 });
   for (const [x, z] of [[70, -528], [96.5, -528], [70, -500], [112, -546]]) if (free(x, z, 0.5)) brazier(x, z); scatter(58, 118, -554, -498, 16, 33, 1.0, (x, z, i) => i % 3 ? goods(x, z, 1) : (barrel(at(x, z), x, z), circle(x, z, 0.4)));
-  for (const s of [1, -1]) put(root, box(0.2, 0.9, 4), WOOD, 88 + s * 3.9, -4.6, -528); // the rails of the footbridge
+  { const BR = BRIDGES[1], top = x => -5 + deckLift(BR, x, -528), prof = (y0, lift, a0 = BR[0], a1 = BR[1]) => { const sh = new THREE.Shape(); sh.moveTo(a0, top(a0) + lift); for (let k = 1; k <= 24; k++) { const x = a0 + (a1 - a0) * k / 24; sh.lineTo(x, top(x) + lift); } return sh; };
+    // the footbridge (T022): a hump of stone over the channel on one round arch, its deck where the hero walks (BRIDGES[1] in land.js), a low wall each side
+    const body = prof(0, 0); body.lineTo(92.2, -5.0); body.lineTo(92, -6.3); for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; body.lineTo(88 + 3.55 * Math.cos(a), -6.3 + 1.5 * Math.sin(a)); } body.lineTo(84, -6.3); body.lineTo(83.8, -5.0); body.closePath();
+    const bg = new THREE.ExtrudeGeometry(body, { depth: 4, bevelEnabled: false }); bg.translate(0, 0, -530); put(root, bg, S1);
+    for (const zw of [-530, -526.32]) { const w = prof(0, 0.72, 83.4, 92.6); for (let k = 24; k >= 0; k--) { const x = 83.4 + 9.2 * k / 24; w.lineTo(x, top(x) - 0.05); } const g = new THREE.ExtrudeGeometry(w, { depth: 0.32, bevelEnabled: false }); g.translate(0, 0, zw); put(root, g, S3); rect(83.4, 92.6, zw, zw + 0.32); }
+    for (const [x, zw] of [[83.4, -529.84], [92.6, -529.84], [83.4, -526.16], [92.6, -526.16]]) { put(root, box(0.5, 1.0, 0.5), S2, x, top(x) + 0.4, zw); put(root, box(0.6, 0.12, 0.6), S3, x, top(x) + 0.95, zw); } }
   row(58, -564, 96, -564, 0, 1, ['cot', 'cot', 'store'], { o: poor, jit: 1.2, off: 0.2 }); row(53.5, -494, 53.5, -524, -1, 0, ['cot', 'two'], { jit: 0.9, face: 0 });
 
   // ======== 4. THE MARKET (west): a square of stalls round a statue, opening on the road to the west gate; shops and guild halls

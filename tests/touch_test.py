@@ -86,6 +86,16 @@ with game() as pg:
       for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++){const a=bx[i],b=bx[j];if(Math.min(a[2],b[2])-Math.max(a[1],b[1])>0.05&&Math.min(a[4],b[4])-Math.max(a[3],b[3])>0.05)out.push(a[0]+'/'+b[0])}
       return [T.length,out]}""")
     check('no two buildings in the city touch, roofs included', meet[0] > 200 and meet[1] == [], meet)
+    # T022: on every bridge the hero's feet are on its deck, not in it
+    feet = []
+    for x, z, top in [(0, -482, 0.27), (88, -528, -3.93), (10.91, 28, 0.39), (-21.48, -128, 0.39)]:
+        pg.evaluate(f"(()=>{{const P=__game.player;P.x={x};P.z={z};__game.goal=null;__game.fight=null;}})()"); pg.wait_for_timeout(1500)
+        feet.append((x, z, round(pg.evaluate("__game.player.y+__game.baseY"), 2), top))
+    check('on every bridge the hero stands on the deck', all(abs(f - t) < 0.1 for _, _, f, t in feet), feet)
+    # T023: what the gate district draws in one frame stays well under build 74's (3291 draws)
+    pg.evaluate("(()=>{const P=__game.player;P.x=0;P.z=-530;__game.goal=null;__game.fight=null;__input.yaw=0;__input.elev=0.6;__input.zoom=1.7})()"); pg.wait_for_timeout(4000)
+    calls = pg.evaluate("(()=>{const R=__renderer;R.info.autoReset=false;R.info.reset();return new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=R.info.render.calls;R.info.autoReset=true;res(n)})))})()")
+    check('the gate district takes fewer than 2600 draws a frame', calls < 2600, calls)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

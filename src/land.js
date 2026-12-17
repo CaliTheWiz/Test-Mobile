@@ -15,7 +15,7 @@ export const CITY = { x0: -122, x1: 122, z0: -748, z1: -488 }; // the city's out
 export const MOUND = { x0: -38, x1: 38, z0: -658, z1: -588, y: 8 };
 export const TERRACES = [
   [-122, 122, -748, -488, 0],                                              // the city's floor
-  [54, 122, -556, -496, -5], [84, 92, -556, -496, -6.2], [84, 92, -530, -526, -5], // the canal quarter, its channel, and the footbridge over it
+  [54, 122, -556, -496, -5], [84, 92, -556, -496, -6.2], [84, 92, -530, -526, -5], // the canal quarter, its channel, and the way over it (walked at the footbridge's deck: BRIDGES; drawn as channel under it)
   [MOUND.x0, MOUND.x1, MOUND.z0, MOUND.z1, MOUND.y], [-44, -38, -640, -632, MOUND.y], // the castle's mound, and the landing at the head of its back stair
   [-110, -66, -738, -694, 3],                                              // the temple's platform
 ];
@@ -40,6 +40,16 @@ export const inCity = (x, z) => x >= CITY.x0 && x < CITY.x1 && z >= CITY.z0 && z
 export const landY = (x, z) => inCity(x, z) ? cityY(x, z) : TOP * ss(0, 1, (VALLEY_END - z) / (VALLEY_END - PEAK)) * ss(GATE - 104, GATE - 10, z);
 // where the middle of the road is, for any z
 export const roadX = z => { const d = NORTH - z; return (18 * Math.sin(d * 0.019) + 9 * Math.sin(d * 0.043 + 1.3)) * ss(0, 16, d) * ss(GATE + 6, GATE + 40, z); };
+// ---- bridges (T022, build 75). On a bridge the hero walks on its deck, not on the ground under it: walkY is the height
+// to stand at, landY stays the ground (the land and the city floor are drawn from it). [x0, x1, z0, z1, the way it runs,
+// how far its deck stands above the ground at the ends, how much it humps in the middle]
+export const BRIDGES = [
+  [-3.1, 3.1, CITY.z1 + 1.6, CITY.z1 + 10, 'z', 0.27, 0],   // the drawbridge over the moat
+  [83, 93, -530, -526, 'x', 0.12, 0.95],                     // the canal footbridge: a hump of stone
+  ...[[28, 3.2], [-128, 7]].map(([wz, ww]) => [roadX(wz) - 1.5, roadX(wz) + 1.5, wz - ww / 2 - 0.7, wz + ww / 2 + 0.9, 'z', 0.39, 0]), // the plank bridges in the wilds (forest, valley)
+];
+export const deckLift = (b, x, z) => { const t = b[4] === 'x' ? (x - b[0]) / (b[1] - b[0]) : (z - b[2]) / (b[3] - b[2]); return b[5] * ss(0, 0.07, t) * ss(1, 0.93, t) + b[6] * Math.sin(Math.PI * Math.max(0, Math.min(1, t))); };
+export const walkY = (x, z) => { const y = landY(x, z); for (const b of BRIDGES) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) return y + deckLift(b, x, z); return y; };
 
 // ---- the land beyond where you can walk. One shape for the whole country, so that every piece of ground is cut from the same cloth.
 // where the hills at the sides begin: close in along the road north, further out round the village

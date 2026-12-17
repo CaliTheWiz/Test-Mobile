@@ -1,6 +1,6 @@
 // The test courtyard: one dense courtyard with a fog-gated boss arena to the north.
 import * as THREE from 'three';
-import { landY } from './land.js';
+import { landY, walkY } from './land.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const ARENA = { x: 0, z: -37, r: 13 };
@@ -258,7 +258,7 @@ export function buildWorld(scene) {
     },
     // push a circle of radius r out of all colliders; returns true if it touched something
     // How high the floor is at a spot: the ground, or the top of a raised slab.
-    groundY(x, z) { if (world.retired) return landY(x, z); let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
+    groundY(x, z) { if (world.retired) return walkY(x, z); let y = Math.hypot(x - ARENA.x, z - ARENA.z) < 1.6 ? 0.055 : 0; for (const b of slabs) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz && b.top > y) y = b.top; } return y; },
     // How high the top of whatever low thing is under these feet: a bed, a table, a fence rail. 0 on plain floor.
     topAt(p) { let top = 0; const y = (p.y || 0) + 0.3, lv = p.lv || 0; for (const c of cols) { if (c.h == null || c.h <= top || c.h > y || (c.lv || 0) !== lv) continue; if (c.t === 'c' ? Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.1 : p.x > c.x0 - 0.1 && p.x < c.x1 + 0.1 && p.z > c.z0 - 0.1 && p.z < c.z1 + 0.1) top = c.h; } return top; },
     resolve(p, r) {

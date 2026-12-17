@@ -15,14 +15,14 @@ One entry per thing to fix or build. Rules are in `CLAUDE.md`. Number tasks in o
 
 ## Waiting on the phone
 
-### T007 The game forgets where you were
-- Where: anywhere in the world; close the game (or Save and quit) and open it again
-- Problem: closing the game puts you back at the carriage or the inn bed, not where you stood (notes on build 73)
-- Check: stand somewhere away from the start, save, load the same slot: the hero is within two paces of that spot, on the same floor
-- Pictures: none needed; a check in `tests/touch_test.py`
-- Status: waiting on the phone (build 74)
+### T023 Frame rate at the castle
+- Where: walking in over the drawbridge at the city's south gate (0, -482) is the worst; inside the walls 25 to 30
+- Problem: "walking into the castle in the bridge is the worst and throughout the castle it's about 25-30" (read as: the whole walled city, entered by the drawbridge)
+- Check: the owner sees no lower a rate walking into the castle than in the rest of the city
+- Pictures: phone only (the test machine cannot measure frame rate); count what is drawn there before and after
+- Status: waiting on the phone (build 75)
 
-- Result: the save now keeps where the hero stands, his floor and his facing. The touch test closes the game with Save and quit and opens it again: he is back on the same spot. Closing the app by swiping it away can only be tried on the phone.
+- Result: the insides of buildings (floors, furniture) are no longer drawn when the hero is outside, the walls are not see-through and he is more than about 14 paces off; city buildings past 50 paces (was 70) are drawn as their one-piece copy. Draws a frame on the test machine: drawbridge 1908 to 1172, gate district 3291 to 2092, castle court 2997 to 1394, village 2702 to 2332. Reviewer: no visible difference. `python3 tests/drawcount.py` measures it; a touch test keeps the gate district under 2600.
 
 ### T009 The city is all packed into the castle
 - Where: the city beyond the pass (X -122..122, Z -748..-488)
@@ -130,6 +130,26 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T022 Bridges are not real: the hero walks through them
+- Where: the drawbridge at the city's south gate (0, -482); the canal footbridge (88, -528); the bridges in the wilds (forest Z 28, valley Z -128)
+- Problem: "walking on the bridges the player just walks through it, they're not real bridges" (notes on build 74). The planks are drawn above the ground the hero walks on, so his feet sink into them; the canal footbridge has no deck at all, and its two rails stand across the way
+- Check: standing in the middle of each bridge, the hero's feet are on the deck (within a hand of its top), and nothing he walks through stands across the way
+- Pictures: T022_before_1..5 (3 is empty: the village's plank bridge is not in the game), T022_after_1..4 (hero on each bridge, from the side)
+- Status: done (build 75)
+
+- Result: bridges have decks you walk on (`BRIDGES`, `walkY` in `src/land.js`): the drawbridge, and the plank bridges in the forest and the valley; the canal crossing is now a stone hump bridge on one arch with low walls, open water under it, and the two rails that stood across the way are gone. Reviewer: pass on all four. A touch test checks the hero stands on each deck. How stepping on and off feels is for the phone.
+
+### T007 The game forgets where you were
+- Where: anywhere in the world; close the game (or Save and quit) and open it again
+- Problem: closing the game puts you back at the carriage or the inn bed, not where you stood (notes on build 73)
+- Check: stand somewhere away from the start, save, load the same slot: the hero is within two paces of that spot, on the same floor
+- Pictures: none needed; a check in `tests/touch_test.py`
+- Status: done (build 74)
+
+- Result: the save now keeps where the hero stands, his floor and his facing. The touch test closes the game with Save and quit and opens it again: he is back on the same spot. Closing the app by swiping it away can only be tried on the phone.
+
+- Phone, build 74: the owner confirms the spot is kept.
 
 ### T008 The premise and the history of the world, written down
 - Where: `NAMING.md` (the premise), `docs/WORLD.md` (new)

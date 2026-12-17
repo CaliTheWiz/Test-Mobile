@@ -339,6 +339,6 @@ renderer.compile(scene, camera);
 setTimeout(() => { show('loading', false); }, 150);
 frame();
 if ('serviceWorker' in navigator && ((location.protocol === 'https:' && /github\.io$/.test(location.hostname)) || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__game = game; window.__input = input;
+window.__game = game; window.__input = input; window.__renderer = renderer; // (tests read renderer.info: what one frame draws)
 // Debug hooks used by the automated screenshot tests.
 window.__dbg = { pst, preview: () => preview, turn: a => { prevAng = a; }, inspect, weapon: w => setWeapon(preview, w) };

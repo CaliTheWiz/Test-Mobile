@@ -5,7 +5,7 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, combatLevel, gearStats, WEAPONS, ICO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, roadX, GATE, inCity } from './land.js';
+import { landY, walkY, roadX, GATE, inCity } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
@@ -328,7 +328,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const NODE_NAME = { mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
   const nodeName = n => n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
-  const surfY = (x, z) => world.groundY ? world.groundY(x, z) : landY(x, z);
+  const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
   // the hero has to be to do it.
   function tappables() {
@@ -355,7 +355,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     return out;
   }
   // The floor under a point: a building's floor at the hero's own storey when it is the one he is in, otherwise the land.
-  function floorAt(x, z) { const b = at(x, z); if (!b) return landY(x, z); const mine = at(P.x, P.z) === b; return lvY(b, mine ? Math.round(P.lv) : 0); }
+  function floorAt(x, z) { const b = at(x, z); if (!b) return walkY(x, z); const mine = at(P.x, P.z) === b; return lvY(b, mine ? Math.round(P.lv) : 0); }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // A tap on the screen: the nearest thing under the finger, or else the point of floor or land it falls on.
   function pick(cx, cy) {
@@ -966,11 +966,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // between him and the camera. The ground has a pit cut in it under a building with a cellar.
   G.baseY = 0; G.indoor = false;
   const at = (x, z) => town.buildings.find(b => Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd) || null;
-  const lvY = (b, lv) => !b ? landY(P.x, P.z) : b.y0 + (lv === 1 ? b.up : lv === -1 ? -b.dn : 0); // a building stands at its own height (b.y0): the village's at 0, the city's on its terraces
-  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = at(x, z) ? lvY(at(x, z), lv) : landY(x, z); G.focus.x = x; G.focus.z = z; }
+  const lvY = (b, lv) => !b ? walkY(P.x, P.z) : b.y0 + (lv === 1 ? b.up : lv === -1 ? -b.dn : 0); // a building stands at its own height (b.y0): the village's at 0, the city's on its terraces
+  function place(x, z, lv = 0) { P.x = x; P.z = z; P.lv = lv; G.baseY = at(x, z) ? lvY(at(x, z), lv) : walkY(x, z); G.focus.x = x; G.focus.z = z; }
   // The height of the floor under the hero. On a flight of stairs he is between two floors (P.lv is the half), and comes off at whichever end he leaves by.
   function floorY(B) {
-    if (!B) { P.lv = 0; return landY(P.x, P.z); }
+    if (!B) { P.lv = 0; return walkY(P.x, P.z); }
     for (const r of B.ramps) {
       const inR = P.x >= r.x0 && P.x <= r.x1 && P.z >= r.z0 && P.z <= r.z1, t = Math.max(0, Math.min(1, ((r.ax === 'x' ? P.x : P.z) - r.from) / (r.to - r.from)));
       if (P.lv === r.mid) { if (inR) return B.y0 + r.y0 + t * (r.y1 - r.y0); P.lv = t < 0.5 ? r.a : r.b; }
@@ -984,21 +984,26 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (laid && (!P.act || P.act.job !== laid)) { scene.remove(laid.fire.g); laid = null; }
     const B = at(P.x, P.z), y = floorY(B); G.baseY += (y - G.baseY) * Math.min(1, dt * 18); G.indoor = !!B;
     { let nb = null, nd = 1e9; for (const b of town.buildings) if (b.dn) { const q = Math.hypot(P.x - b.x, P.z - b.z); if (q < nd) { nd = q; nb = b; } } if (nb && nb !== pitB) { pitB = nb; pit[0].constant = nb.x - nb.rw; pit[1].constant = -(nb.x + nb.rw); pit[2].constant = nb.z - nb.rd; pit[3].constant = -(nb.z + nb.rd); } } // the pit is under the nearest cellar
+    // beyond FAR_OFF a city building is drawn as its one-piece copy (one draw instead of about fifty). The camera is never more than
+    // 36 paces from the hero, so a building further than 50 can never stand between them and need to be seen through (T023, build 75; was 70)
+    const FAR_OFF = 50;
     const cs = Math.sin(I.yaw), cc = Math.cos(I.yaw), NRM = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }, k = Math.min(1, dt * 8);
     for (const b of town.buildings) {
       // a building the hero is not in, but which stands on the line from the hero to the camera below its own roof, goes thin as glass
-      if (b.far) { const isFar = b !== B && Math.hypot(P.x - b.x, P.z - b.z) > 70; if (isFar !== !!b.isFar) { b.isFar = isFar; b.far.visible = isFar; const f = b.fade || {}; for (const q in b.parts) b.parts[q].visible = !isFar && (f[q] ?? 1) > 0.02; for (const q in b.floors) b.floors[q].visible = !isFar && (f['f' + q] ?? 1) > 0.02; } if (isFar) continue; } // far off, its one-piece copy stands in for it
+      if (b.far) { const isFar = b !== B && Math.hypot(P.x - b.x, P.z - b.z) > FAR_OFF; if (isFar !== !!b.isFar) { b.isFar = isFar; b.far.visible = isFar; const f = b.fade || {}; for (const q in b.parts) b.parts[q].visible = !isFar && (f[q] ?? 1) > 0.02; for (const q in b.floors) b.floors[q].visible = !isFar && (f['f' + q] ?? 1) > 0.02; } if (isFar) continue; } // far off, its one-piece copy stands in for it
       let way = false; if (b !== B) { const cam = camera.position, dx = cam.x - P.x, dz = cam.z - P.z, hw = b.hw + 0.6, hd = b.hd + 0.6; let t0 = 0, t1 = 1;
         if (Math.abs(dx) < 1e-6) { if (Math.abs(P.x - b.x) > hw) t0 = 2; } else { const u = (b.x - hw - P.x) / dx, v = (b.x + hw - P.x) / dx; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
         if (Math.abs(dz) < 1e-6) { if (Math.abs(P.z - b.z) > hd) t0 = 2; } else { const u = (b.z - hd - P.z) / dz, v = (b.z + hd - P.z) / dz; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
         const roof = b.y0 + (b.up || 0) + 5.2; way = (t0 < t1 && G.baseY + 0.9 + t0 * (cam.y - G.baseY - 0.9) < roof) || (cam.y < roof && Math.abs(cam.x - b.x) < b.hw + 2.2 && Math.abs(cam.z - b.z) < b.hd + 2.2); } // ...and so does one the camera is in or hard up against
+      // its inside (floors, furniture) is drawn only when it can be seen: the hero is in it, its walls are thin as glass, or he is near enough to look in at the door (T023, build 75)
+      const shut = b !== B && !way && Math.hypot(P.x - b.x, P.z - b.z) > 14 + Math.max(b.hw, b.hd);
       const on = b === B, hi = on && b.up && G.baseY > b.y0 + b.up - 1.5, low = on && G.baseY < b.y0 - 1.0, bc = Math.round(Math.cos(b.rot * Math.PI / 2)), bs = Math.round(Math.sin(b.rot * Math.PI / 2)); b.fade = b.fade || {};
       for (const p of FADES) {
         const grp = p === 'f0' ? b.floors[0] : p === 'f1' ? b.floors[1] : b.parts[p]; if (!grp) continue;
         const nm = NRM[p[p.length - 1]] || NRM.s, near = (nm[0] * bc + nm[1] * bs) * cs + (-nm[0] * bs + nm[1] * bc) * cc > 0.25 ? 0.16 : 1; // the wall between the hero and the camera
         const want = !on ? (!way ? 1 : p === 'f1' || p === 'top' || p[0] === 'u' ? 0 : p === 'frame' ? 0.07 : 0.12) : p === 'top' ? 0 : p === 'f0' ? (low ? 0 : 1) : p === 'f1' ? (hi ? 1 : 0) : p[0] === 'u' ? (hi ? near : 0) : hi ? 1 : near;
-        const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (a === was) continue;
-        b.fade[p] = a; grp.visible = a > 0.02; for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
+        const was = b.fade[p], a = was == null ? want : Math.abs(want - was) < 0.01 ? want : was + (want - was) * k; if (p[0] === 'f') grp.visible = a > 0.02 && !shut; if (a === was) continue;
+        b.fade[p] = a; grp.visible = a > 0.02 && !(p[0] === 'f' && shut); for (const m of grp.children) { m.material.transparent = a < 1; m.material.opacity = a; m.material.depthWrite = a > 0.5; m.castShadow = a > 0.9; }
       }
     }
     for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.05; } // those indoors go with their floor
@@ -1043,7 +1048,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const w of cityFolk) { if (!near) { if (w.ch.root.visible) { w.ch.root.visible = false; w.col.x = w.col.z = 1e5; } continue; } w.ch.root.visible = true; let moving = false;
       if (w.wait > 0) w.wait -= dt; else { let n = w.k + w.dir; if (n < 0 || n >= w.way.length) { w.dir = -w.dir; n = w.k + w.dir; w.side = -w.side; } const a = w.way[w.k], b = w.way[n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w.side, nz = (b[0] - a[0]) / L * w.side, tx = b[0] + nx, tz = b[1] + nz, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
         if (d < 0.3) { w.k = n; if (Math.random() < 0.3) w.wait = 2 + Math.random() * 6; } else { const to = Math.atan2(dx, dz); let da = to - w.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; w.ang += da * Math.min(1, dt * 6); const blocked = Math.hypot(P.x - w.x - dx / d * 0.7, P.z - w.z - dz / d * 0.7) < 0.8 && !P.lv; if (!blocked) { w.x += dx / d * w.speed * dt; w.z += dz / d * w.speed * dt; w.walk += dt * w.speed * 3.4; moving = true; } } }
-      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, landY(w.x, w.z), w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { kpm: 3.4, t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
+      w.col.x = w.x; w.col.z = w.z; w.ch.root.position.set(w.x, walkY(w.x, w.z), w.z); w.ch.root.rotation.y = w.ang; animate(w.ch, { kpm: 3.4, t: G.time + w.walk, speed: moving ? 0.42 : 0, walk: w.walk }, dt); }
   }
   function updateWalkers(dt) {
     updateHomes(); updateCityFolk(dt);
