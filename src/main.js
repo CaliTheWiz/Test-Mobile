@@ -202,8 +202,11 @@ function renderBag(b, s) {
   };
 }
 // The spell book: a list of places; casting one carries the hero there.
+// The page of the spellbook in hand (T033): every spell as an icon, as in old-school RuneScape; greyed until it can be read;
+// ringed in gold when it is the bolt being cast; and under them the words for the one last tapped.
+function spellPage() { const pg = game.spells.page(); return `<p class="sbook">${esc(pg.book || 'No spellbook')}</p><div class="sgrid">${pg.rows.map(r => `<button class="scell${r.locked ? ' locked' : r.low ? ' low' : ''}${r.on ? ' on' : ''}" data-spell="${r.id}" aria-label="${esc(r.n)}">${r.icon}${r.locked ? `<small>${r.needLv ? r.lv : '◆'}</small>` : ''}</button>`).join('')}</div><p class="sinfo">${esc(pg.info)}</p>`; }
 function renderSpells(b) {
-  b.innerHTML = `<div class="qlist">${game.spells.list().map(p => p.head ? `<p style="opacity:.7;margin:6px 0 2px">${esc(p.head)}</p>` : `<button class="q${p.can ? ' going' : ' none'}" data-spell="${p.id}">${esc(p.n)} <small style="float:right;opacity:.7">${esc(p.sub)}</small>${p.d ? `<br><small style="opacity:.6">${esc(p.d)}</small>` : ''}</button>`).join('')}</div>`;
+  b.innerHTML = spellPage();
   b.onclick = e => { const t = e.target.closest('[data-spell]'); if (!t) return; const r = game.spells.cast(t.dataset.spell); if (r === true) resume(); else if (r) renderSpells(b); };
 }
 // The quest log: every quest, coloured by how far along it is, and the journal of the one picked.
@@ -251,7 +254,7 @@ function renderPanel() {
     if (!q) c.innerHTML = QUESTS.map(x => `<button class="pl ${cls[Q.state(x.id)]}" data-q="${x.id}">${esc(x.n)}</button>`).join('');
     else { const st = Q.state(q.id), stage = Q.stage(q.id), need = q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
       c.innerHTML = `<button class="pl plain" data-q="">‹ ${esc(q.n)}</button>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? '<p class="fin">Complete</p>' : ''}`; } }
-  else if (tab === 'spells') c.innerHTML = game.spells.list().map(p => p.head ? `<p class="req" style="margin:5px 4px 1px;opacity:.75">${esc(p.head)}</p>` : `<button class="pl ${p.can ? 'going' : ''}" data-spell="${p.id}">${esc(p.n)} <small>${esc(p.sub)}</small>${p.d ? `<em>${esc(p.d)}</em>` : ''}</button>`).join('');
+  else if (tab === 'spells') c.innerHTML = spellPage();
   $('#pnote').textContent = note;
 }
 { const c = $('#pcontent'); let lp = null, held = false;

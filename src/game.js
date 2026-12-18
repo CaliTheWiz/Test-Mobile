@@ -1,7 +1,7 @@
 // Gameplay: player controller, combat, abilities, foe and boss AI, skills, HUD.
 import * as THREE from 'three';
 import { buildHumanoid, setWeapon, setWeaponItem, animate, disposeHumanoid } from './character.js';
-import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE, WCLASS, ROCKS, GEAR, SPELLS, SCHOOLS, readySlots, TIERS, WEIGHTS, UNIQUES, weaponId } from './data.js';
+import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPONS, ICON, ITEMS, DROPS, QUESTS, QSTATE, bagAdd, bagCount, gearItem, TRADE, tradeChance, cookChance, TALK, TREES, PLANTS, MAKE, STORE, WCLASS, ROCKS, GEAR, SPELLS, SCHOOLS, WAYS, TIERS, WEIGHTS, UNIQUES, weaponId } from './data.js';
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
@@ -346,7 +346,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
   const foeName = e => e.elite || FOE_NAME[e.type] || e.type;
   const NODE_NAME = { armoury: "Quartermaster's chest", shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
-  const nodeName = n => n.school ? SCHOOLS[n.school].n + ' teacher' : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
+  const nodeName = n => n.way ? WAYS[n.way].n : n.school ? SCHOOLS[n.school].n.replace('spellbook', 'lectern') : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
@@ -362,7 +362,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
         else if (n.kind === 'range') acts = ['Cook'];
         else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
-        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'teach') { acts = ['Learn']; h = 1.5; }
+        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'way') { acts = [WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !ways()[n.way] ? 'Mend' : 'Touch']; h = 1.6; } else if (n.kind === 'teach') { acts = ['Read']; h = 1.5; }
         else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
         else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
         else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
@@ -493,11 +493,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
     else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
     else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
-    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
+    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury' || n.kind === 'way') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
     if (!job) return;
-    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'way') return useWay(job.node); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
   }
   function inReach(c) {
     const d = Math.hypot(c.x - P.x, c.z - P.z);
@@ -573,7 +573,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -865,6 +865,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('mend', town.hen[0], town.hen[1], 0, () => ({ g: new THREE.Group() }), 2.0); // the torn side of the hen run, to be mended with a hammer and a saw
   addNode('smelt', 100, -600, 0.85, () => furnaceModel(), 2.1); addNode('forge', 104, -603.5, 0.4, () => anvilModel(), 1.6); { const t = addNode('table', 97, -604, 0.78, () => tableModel()); t.col.h = 0.8; } // a smith's yard in the trades district of the city, open to all
   for (const [school, x, z, c] of [['human', -11.5, -541.5, '#bfe6ff'], ['elf', -28, -686, '#9ad08a']]) { const n = addNode('teach', x, z, 0.5, () => lecternModel(c), 1.9); n.school = school; } // where each school is taught: a lectern with its book (nobody stands at it yet)
+  for (const id in WAYS) { const W = WAYS[id], n = addNode('way', W.stone[0], W.stone[1], 0.9, () => waystoneModel(), 2.0); n.way = id; (G.wayNodes ||= []).push(n); } // waystones: where teleports arrive (T034)
   addNode('armoury', 110, -716.5, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // the quartermaster's chest in the barracks' drill yard: every weapon, set and spell, for trying (T028)
   addNode('shop', -87, -633.6, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // a trader's strongbox in the market: tap to trade
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()); table.col.h = 0.8; const shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
@@ -1041,37 +1042,48 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.05; } // those indoors go with their floor
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
-  // ---------- magic (T016). Spells are taught by a school's teacher, a few are kept ready, and one bolt among the ready ones
-  // may be set to cast on the tick with a staff or wand in place of its plain bolt. An old save knows the two free spells.
-  const FREE = ['h.bolt', 'h.home', 'h.city']; // what every hero knows: a bolt, and the ways to the village and to the city (T030)
-  const known = () => { const k = G.save.spells || (G.save.spells = {}); for (const id of FREE) k[id] = 1; return k; }, ready = () => { const r = G.save.ready || (G.save.ready = FREE.slice()); if (!G.save.cityWay) { G.save.cityWay = 1; if (!r.includes('h.city')) { if (r.length >= readySlots(L.magic)) r.pop(); r.push('h.city'); } } return r; };
-  const autoSpell = () => { const sp = SPELLS[G.save.auto]; return sp && ready().includes(G.save.auto) && P.weapon === 'magic' && P.mp >= sp.mp ? sp : null; };
-  let putMode = false;
+  // ---------- magic by the book (T033, T034). The spellbook in the off hand is the spells you can read; a staff or wand
+  // channels its bolts. Every spell of the book shows on its page; it can be cast once the Magic level is reached and, for a
+  // teleport, once its waystone is yours. One bolt may be set to cast on the tick in place of the staff's plain bolt.
+  const bookOf = () => (GEAR.off[G.save.gear.off || 0] || {}).book || null, ways = () => { const w = G.save.ways || (G.save.ways = {}); for (const k in WAYS) if (WAYS[k].start) w[k] = 1; return w; };
+  const whyNot = sp => L.magic < sp.lv ? 'Magic ' + sp.lv : sp.way && !ways()[sp.way] ? (WAYS[sp.way].needs ? 'Mend and touch its waystone' : 'Touch its waystone') : '';
+  const canRead = id => { const sp = SPELLS[id]; return !!sp && sp.school === bookOf() && !whyNot(sp); };
+  const autoSpell = () => { const sp = SPELLS[G.save.auto]; return sp && canRead(G.save.auto) && P.weapon === 'magic' && P.mp >= sp.mp ? sp : null; };
   const buffs = () => P.buffs || (P.buffs = {});
+  let picked = null; // the spell last tapped: its line of words shows under the page
   G.spells = {
-    // the rows of the Spells tab: what is kept ready (tap to cast, or to set a bolt casting), then everything else known (tap to keep it ready)
-    list() { const k = known(), r = ready(), slots = readySlots(L.magic), rows = [{ head: `Ready ${r.length} / ${slots}` }];
-      for (const id of r) { const sp = SPELLS[id]; if (!sp) continue; const on = G.save.auto === id; rows.push({ id, n: sp.n + (on ? ' ●' : ''), mp: sp.mp, sub: sp.kind === 'bolt' ? (on ? 'casting · ' : 'with staff · ') + sp.mp + ' mana' : (sp.kind === 'place' ? 'go · ' : 'on yourself · ') + sp.mp + ' mana', can: sp.kind === 'bolt' ? true : P.mp >= sp.mp && !P.act && !P.dead, d: sp.d }); }
-      const rest = Object.keys(k).filter(id => SPELLS[id] && !r.includes(id)); if (rest.length) rows.push({ head: 'Known (tap to keep ready)' }); for (const id of rest) rows.push({ id: 'r:' + id, n: SPELLS[id].n, mp: SPELLS[id].mp, sub: SCHOOLS[SPELLS[id].school].n, can: true, d: SPELLS[id].d });
-      rows.push({ id: 'mode', n: putMode ? 'Now tap a ready spell to put it away' : 'Put a spell away…', sub: '', can: putMode }); return rows; },
-    // true: done and the panel may close. 'stay': something changed, show it again. false: nothing happened.
-    cast(id) { if (P.dead) return false; if (id === 'mode') { putMode = !putMode; return 'stay'; } if (putMode) { putMode = false; return G.spells.putAway(id) ? 'stay' : false; }
-      if (id.startsWith('r:')) { const sid = id.slice(2); if (!known()[sid] || ready().includes(sid)) return false; if (G.fight) { ui.toast('Not in a fight'); return false; } if (ready().length >= readySlots(L.magic)) { ui.toast('No room: put one away first'); return false; } ready().push(sid); sfx('ui'); ui.persist(); return 'stay'; }
-      const sp = SPELLS[id]; if (!sp || !ready().includes(id)) return false;
+    // the page of the book in hand: every spell, as an icon; what state each is in; and the words for the one last tapped
+    page() { const b = bookOf(); if (!b) return { book: null, rows: [], info: 'No spellbook in the off hand. Wear one from the bag to read its spells.' };
+      const rows = Object.keys(SPELLS).filter(id => SPELLS[id].school === b).map(id => { const sp = SPELLS[id], why = whyNot(sp); return { id, n: sp.n, icon: sp.i, lv: sp.lv, mp: sp.mp, locked: !!why, why, needLv: L.magic < sp.lv, low: !why && P.mp < sp.mp, on: G.save.auto === id && !why }; });
+      const sp = SPELLS[picked] && SPELLS[picked].school === b ? SPELLS[picked] : null, why = sp && whyNot(sp);
+      return { book: SCHOOLS[b].n, rows, info: sp ? `${sp.n} · ${sp.mp} mana · ${sp.kind === 'bolt' ? 'with a staff or wand' : sp.kind === 'place' ? 'carries you' : 'on yourself'}. ${sp.d}${why ? ' Needs: ' + why + '.' : ''}` : 'Tap a spell to read it. A bolt, once tapped, is cast with the staff until tapped again.' }; },
+    // true: done and the panel may close. 'stay': something changed, show the page again. false: nothing happened.
+    cast(id) { const sp = SPELLS[id]; if (P.dead || !sp || sp.school !== bookOf()) return false; picked = id;
+      if (whyNot(sp)) { sfx('nostam'); return 'stay'; }
       if (sp.kind === 'bolt') { G.save.auto = G.save.auto === id ? null : id; sfx('ui'); if (G.save.auto && P.weapon !== 'magic') ui.toast('Needs a staff or wand in hand'); ui.persist(); return 'stay'; }
-      if (P.act || P.mp < sp.mp) { sfx('nostam'); return false; }
-      if (sp.kind === 'place') { P.mp -= sp.mp; G.fight = null; G.goal = null; fx.ring(P.x, P.z, 0.4, 2.2, 0.5, '#bfe6ff'); place(sp.to[0], sp.to[1], 0); fx.ring(sp.to[0], sp.to[1], 2.2, 0.4, 0.5, '#bfe6ff'); sfx('cast'); return true; }
+      if (P.act || P.mp < sp.mp) { sfx('nostam'); return 'stay'; }
+      if (sp.kind === 'place') { if (G.fight) { ui.toast('Not in a fight'); return 'stay'; } const to = WAYS[sp.way].at; P.mp -= sp.mp; G.fight = null; G.goal = null; fx.ring(P.x, P.z, 0.4, 2.2, 0.5, '#bfe6ff'); place(to[0], to[1], 0); fx.ring(to[0], to[1], 2.2, 0.4, 0.5, '#bfe6ff'); sfx('cast'); addXp('magic', 10); return true; }
       P.mp -= sp.mp; sfx('cast'); addXp('magic', sp.mp * 2); const B = buffs();
       if (sp.heal) { const h = sp.heal + Math.floor(L.magic / 10); P.hp = Math.min(P.hpMax, P.hp + h); fx.ring(P.x, P.z, 0.3, 1.6, 0.5, '#9af0b0'); splat(P.x, G.baseY + 1.6, P.z, h); }
-      if (sp.ward) { B.ward = { v: sp.ward / 100, t: sp.last * TICK }; fx.ring(P.x, P.z, 1.4, 0.5, 0.6, sp.school === 'elf' ? '#9ad08a' : '#bfe6ff'); }
+      if (sp.ward) { B.ward = { v: sp.ward / 100, t: sp.last * TICK }; fx.ring(P.x, P.z, 1.4, 0.5, 0.6, SCHOOLS[sp.school].col); }
       if (sp.regrow) { B.grow = { v: sp.regrow, every: sp.every * TICK, next: sp.every * TICK, t: sp.last * TICK }; fx.ring(P.x, P.z, 0.3, 1.6, 0.6, '#9ad08a'); }
       return true; },
-    putAway(id) { const r = ready(), i = r.indexOf(id); if (i < 0 || G.fight) return false; r.splice(i, 1); if (G.save.auto === id) G.save.auto = null; sfx('uiBack'); ui.persist(); return true; },
-    // what a school's teacher has left to teach
-    lessons(school) { const k = known(); return Object.keys(SPELLS).filter(id => SPELLS[id].school === school && !k[id]).map(id => { const sp = SPELLS[id], ok = L.magic >= sp.lv && G.save.coin >= sp.cost; return { id, name: sp.n, icon: '', n: ok ? 1 : 0, sub: `${sp.d} Magic ${sp.lv} · ${sp.cost} coin` }; }); },
-    learn(id) { const sp = SPELLS[id]; if (!sp || known()[id] || L.magic < sp.lv || G.save.coin < sp.cost) return false; G.save.coin -= sp.cost; known()[id] = 1; if (ready().length < readySlots(L.magic)) ready().push(id); sfx('level'); ui.toast('Learned ' + sp.n); ui.persist(); return true; },
-    auto: () => autoSpell(), buffs,
+    auto: () => autoSpell(), buffs, book: bookOf, canRead, ways,
   };
+  const hasBook = b => G.save.bag.some(q => q && q.id === 'off.book.' + b) || (GEAR.off[G.save.gear.off || 0] || {}).book === b;
+  // A waystone: touch it and it is yours (mend it first if it is broken); its spell then works. (T034)
+  function useWay(n) { const W = WAYS[n.way], w = ways(); if (w[n.way]) { ui.toast(W.n + ': yours already'); return; }
+    if (W.needs && !n.mended && !(G.save.mended || {})[n.way]) { for (const k in W.needs) if (bagCount(G.save.bag, k) < W.needs[k]) { sfx('nostam'); ui.toast('Broken. To mend it: ' + Object.entries(W.needs).map(([k2, v]) => v + ' ' + ITEMS[k2].n.toLowerCase()).join(', ')); return; } for (const k in W.needs) take(k, W.needs[k]); (G.save.mended ||= {})[n.way] = 1; setWayLook(n); sfx('craft'); addXp('construction', 60); ui.toast('Mended. Touch it to make it yours'); ui.persist(); return; }
+    w[n.way] = 1; setWayLook(n); sfx('level'); fx.ring(n.x, n.z, 0.4, 2.4, 0.7, '#bfe6ff'); ui.toast(W.n + ' is yours'); ui.persist(); }
+  const setWayLook = n => { const mine = !!ways()[n.way], broken = !!WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !mine; if (n.gem) { n.gem.material.emissiveIntensity = mine ? 0.9 : 0.15; n.gem.visible = !broken; } if (n.top) n.top.rotation.z = broken ? 1.3 : 0, n.top.position.set(broken ? 0.75 : 0, broken ? 0.35 : 1.55, 0); };
+  function waystoneModel() { const g = new THREE.Group(), S = new THREE.MeshLambertMaterial({ color: '#9a958c' }), put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    put(new THREE.CylinderGeometry(0.85, 0.95, 0.22, 10), S, 0, 0.11, 0); put(new THREE.CylinderGeometry(0.3, 0.42, 1.2, 6), S, 0, 0.8, 0); const top = put(new THREE.CylinderGeometry(0.16, 0.3, 0.9, 6), S, 0, 1.55, 0);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: '#bfe6ff', emissive: '#7ac8ff', emissiveIntensity: 0.15 })); gem.position.set(0, 0.75, 0); top.add(gem); return { g, top, gem }; }
+  // The lecterns (T033): at the human one a hero with no human spellbook is given one; at the elven one the elven spellbook is
+  // earned. The task is a placeholder for a quest the owner has yet to write: Magic 10 and five herbs.
+  function openTeacher(n) { const b = n.school; if (hasBook(b)) { ui.toast('You have this spellbook. Wear it in the off hand to read from it'); return; }
+    if (b === 'elf') { if (L.magic < 10 || bagCount(G.save.bag, 'herb') < 5) { sfx('nostam'); ui.toast('The elven spellbook: Magic 10, and bring five herbs'); return; } take('herb', 5); }
+    if (!G.bag.add('off.book.' + b, 1)) { ui.toast('Bag full'); return; } sfx('level'); ui.toast(SCHOOLS[b].n + ': in your bag'); ui.persist(); }
   function lecternModel(c) { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), put = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
     put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 8), W, 0, 0.06, 0); put(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 6), W, 0, 0.6, 0); put(new THREE.BoxGeometry(0.7, 0.05, 0.5), W, 0, 1.14, 0, 0.45); put(new THREE.BoxGeometry(0.56, 0.06, 0.38), new THREE.MeshLambertMaterial({ color: '#ece4d2' }), 0, 1.19, 0.01, 0.45); put(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }), 0, 1.95, 0); for (const sx of [1, -1]) { put(new THREE.CylinderGeometry(0.04, 0.05, 2.3, 6), W, sx * 0.75, 1.15, -0.3); put(new THREE.BoxGeometry(0.5, 0.9, 0.04), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), sx * 0.75, 1.75, -0.3); } return { g }; } /* a lectern with its book, a gem over it, and a banner each side in the school's colour, so it is seen from any side */
   function tickBuffs(dt) { const B = P.buffs; if (!B) return; if (B.ward && (B.ward.t -= dt) <= 0) delete B.ward; if (B.grow) { const g = B.grow; g.t -= dt; if ((g.next -= dt) <= 0) { g.next += g.every; if (!P.dead && P.hp < P.hpMax) { P.hp = Math.min(P.hpMax, P.hp + g.v); splat(P.x, G.baseY + 1.6, P.z, g.v); } } if (g.t <= 0) delete B.grow; } }
@@ -1079,8 +1091,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // the game with, and plainly so; the owner decides whether it stays when the game is played in earnest.
   function openArmoury(sub) { const row = (id, name, sub2, icon = '') => ({ id, name, icon, n: 1, sub: sub2 }), give = id => { if (!G.bag.add(id, 1)) ui.toast('Bag full'); else sfx('pickup'); };
     if (!sub) { const rows = []; for (let t = 1; t < TIERS.length; t++) rows.push(row('w' + t, TIERS[t].n + ' weapons', 'all 17 kinds, level ' + TIERS[t].lv)); rows.push(row('u', 'The three uniques', 'from the great beasts'));
-      for (const w in WEIGHTS) rows.push(row('a:' + w, w[0].toUpperCase() + w.slice(1) + ' armour', 'a full set of any tier')); rows.push(row('sp', 'Every spell', 'both schools, taught at once'), row('lv', 'Levels for trying things', 'Melee, Ranged and Magic to 25'), row('mat', 'Bars, logs, hides and wool', '10 of each'), row('coin', '1000 coin', ''));
-      return ui.cook(rows, id => { if (id === 'sp') { for (const k in SPELLS) known()[k] = 1; ui.toast('Every spell known: keep some ready in the Spells tab'); ui.persist(); }
+      for (const w in WEIGHTS) rows.push(row('a:' + w, w[0].toUpperCase() + w.slice(1) + ' armour', 'a full set of any tier')); rows.push(row('sp', 'Every spellbook and waystone', 'both books; all teleports opened'), row('lv', 'Levels for trying things', 'Melee, Ranged and Magic to 25'), row('mat', 'Bars, logs, hides and wool', '10 of each'), row('coin', '1000 coin', ''));
+      return ui.cook(rows, id => { if (id === 'sp') { for (const b in SCHOOLS) if (!hasBook(b)) G.bag.add('off.book.' + b, 1); for (const k in WAYS) ways()[k] = 1; (G.wayNodes || []).forEach(setWayLook); ui.toast('Both spellbooks are in your bag; every waystone is yours'); ui.persist(); }
         else if (id === 'lv') { for (const k of ['melee', 'ranged', 'magic']) G.save.xp[k] = Math.max(G.save.xp[k], xpFor(25)); recalc(); ui.toast('Melee, Ranged and Magic are 25'); ui.persist(); }
         else if (id === 'mat') { for (const k of ['bar', 'bronzebar', 'ironbar', 'steelbar', 'logs', 'hide', 'wool', 'feather']) if (ITEMS[k]) G.bag.add(k, 10); }
         else if (id === 'coin') { G.save.coin += 1000; sfx('pickup'); } else openArmoury(id); }, "Quartermaster's chest", 'Open'); }
@@ -1088,7 +1100,6 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (sub[0] === 'w') { const t = +sub.slice(1); rows = Object.keys(WCLASS).map(c => { const id = weaponId(c, t); return row(id, ITEMS[id].n, ITEMS[id].d, ITEMS[id].i); }); }
     else { const w = sub.slice(2); for (let t = 1; t < TIERS.length; t++) rows.push(row('set:' + w + t, 'Tier ' + t + ' ' + w + ' set', 'five pieces, ' + WEIGHTS[w].req + ' ' + TIERS[t].lv, ITEMS['body.' + w + t].i)); }
     ui.cook(rows, id => { if (id.startsWith('set:')) { for (const slot of ['head', 'body', 'legs', 'hands', 'feet']) give(slot + '.' + id.slice(4)); } else give(id); openArmoury(sub); }, 'Take', 'Take'); }
-  function openTeacher(n) { const S = SCHOOLS[n.school]; if (L.magic < S.lv) { ui.toast(`${S.n}: magic ${S.lv}`); sfx('nostam'); return; } const rows = G.spells.lessons(n.school); if (!rows.length) { ui.toast('Nothing more to teach'); return; } ui.cook(rows, id => { G.spells.learn(id); }, S.n + ' · ' + G.save.coin + ' coin', 'Learn'); }
   // Each is the same figure as the hero in a different build, colouring and clothes. The other looks were kept for them.
   const LOOKS = {
     greeter: { build: 'slim', skin: 2, hairc: 5, topc: 9, legsc: 3, face: 1 }, farmer: { build: 'brawny', skin: 1, hairc: 2, topc: 2, legsc: 3 }, fisher: { build: 'average', skin: 3, hairc: 0, topc: 10, legsc: 7 },
@@ -1299,6 +1310,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     if (P.weapon !== 'none' && !held()) { const b = save.bag.find(q => q && ITEMS[q.id] && ITEMS[q.id].wield === P.weapon); if (b) save.wid = b.id; } setWeaponItem(P.ch, held()); // which weapon exactly (older saves only knew which kind)
+    if (save.gear.off == null) save.gear.off = 1; ways(); (G.wayNodes || []).forEach(setWayLook); // a save from before spellbooks holds the human one; the waystones show whose they are
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
     meBar = mkBar(''); meBar.classList.add('me');
     { const h = homeSpot(), w = save.pos; place(h.x, h.z, h.lv); P.ang = Math.PI;

@@ -116,37 +116,41 @@ with game() as pg:
     check('tiered armour can be worn and protects', g['wear'], g)
     check('the furnace offers bronze when there is copper and tin', g['furnace'], g)
     check('every class and set has a picture', g['icon'] and g['count'] > 400, g)
-    # T016: schools of magic: taught for coin at a level, kept ready, cast on yourself or on the tick with a staff
-    m = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};delete G.save.spells;delete G.save.ready;G.save.auto=null;G.save.xp.magic=0;G.save.coin=0;G.dbg.recalc();
-      o.start=S.list().filter(r=>r.id&&r.id!=='mode').map(r=>r.id).join();o.poor=!S.learn('h.ward');G.save.coin=5000;o.low=!S.learn('h.ward');
-      G.save.xp.magic=30000;G.dbg.recalc();o.learn=S.learn('h.ward')&&S.learn('h.mend')&&S.learn('e.long')&&S.learn('e.grow')&&S.learn('e.root');o.slots=G.save.ready.length<=6;
+    # T033: magic by the book in the off hand: its page shows every spell; level, mana and (for teleports) a waystone gate them
+    m = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};G.save.xp.magic=0;G.dbg.recalc();G.save.gear.off=1;G.save.ways={};G.save.mended={};G.save.auto=null;
+      let pg=S.page();o.book=pg.book;o.count=pg.rows.length;o.icons=pg.rows.every(r=>/<svg/.test(r.icon));o.open=pg.rows.filter(r=>!r.locked).map(r=>r.id).join();
+      G.save.xp.magic=30000;G.dbg.recalc();pg=S.page();o.cityLocked=pg.rows.find(r=>r.id==='h.city').locked;o.others=pg.rows.filter(r=>!r.locked).length;
       P.hp=3;P.mp=P.mpMax;o.mend=S.cast('h.mend')===true&&P.hp>3;o.ward=S.cast('h.ward')===true&&!!S.buffs().ward;
-      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0);
-      if(!G.save.ready.includes('e.long')){S.cast('mode');S.cast('h.home');S.cast('r:e.long')}o.auto=S.cast('e.long')==='stay'&&S.auto()&&S.auto().ticks===8;
-      o.teachers=G.dbg.tappables().filter(t=>/school teacher/.test(t.name)).length;return o})()""")
-    check('a new hero knows a bolt and the two ways (T030); more are taught for coin at a level', m['start'] == 'h.bolt,h.home,h.city' and m['poor'] and m['low'] and m['learn'] and m['slots'], m)
+      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0);P.mp=60;
+      o.auto=S.cast('h.lance')==='stay'&&S.auto()&&S.auto().ticks===7;
+      G.save.gear.off=0;o.nobook=S.page().book===null&&!S.auto()&&S.cast('h.mend')===false;G.save.gear.off=2;o.elf=S.page().rows.length===5&&S.page().rows.every(r=>r.id[0]==='e');G.save.gear.off=1;
+      o.lecterns=G.dbg.tappables().filter(t=>/lectern/.test(t.name)).length;return o})()""")
+    check('the human spellbook shows all its spells as icons; at Magic 1 only the bolt and the way home can be read', m['book'] == 'Human spellbook' and m['count'] == 8 and m['icons'] and m['open'] == 'h.bolt,h.home', m)
     check('mend heals and ward protects', m['mend'] and m['ward'], m)
-    check('a ready bolt can be set to cast with the staff, at its own speed', bool(m['auto']), m)
-    check('each school has a teacher in the city', m['teachers'] == 2, m)
+    check('a bolt of the book can be set to cast with the staff, at its own speed', bool(m['auto']), m)
+    check('no book, no spells; the elven book reads only elven spells', m['nobook'] and m['elf'], m)
+    check('each spellbook has a lectern in the city', m['lecterns'] == 2, m)
     # T028: the drill yard: a chest that hands out everything, and dummies that take blows and stand
     pg.evaluate("(()=>{const P=__game.player;P.x=90;P.z=-730;__game.goal=null;__game.fight=null;})()"); pg.wait_for_timeout(1500)
     y = pg.evaluate("""(()=>{const G=__game,o={};const t=G.dbg.tappables();o.chest=t.some(q=>/Quartermaster/.test(q.name));const d=G.enemies.filter(e=>e.dummy);o.dummies=d.length;o.tap=t.filter(q=>/dummy/.test(q.name)).length;
       for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.dbg.openArmoury('w3');const chips=document.querySelectorAll('#cook .foods .chip').length;document.querySelector('#cook [data-c=go]').click();o.rows=chips;o.got=G.save.bag.some(b=>b&&/^w\\..*\\.3$/.test(b.id));document.querySelector('#cook [data-c=x]').click();
-      G.dbg.openArmoury();[...document.querySelectorAll('#cook .chip')].find(c=>/Every spell/.test(c.textContent)).click();document.querySelector('#cook [data-c=go]').click();o.spells=Object.keys(G.save.spells).length;
+      G.dbg.openArmoury();[...document.querySelectorAll('#cook .chip')].find(c=>/Every spellbook/.test(c.textContent)).click();document.querySelector('#cook [data-c=go]').click();o.spells=['human','elf'].every(b=>G.save.bag.some(q=>q&&q.id==='off.book.'+b)||G.spells.book()===b)&&Object.keys(G.save.ways).length;
       return o})()""")
     check('the drill yard has the chest and three dummies', y['chest'] and y['dummies'] == 3 and y['tap'] == 3, y)
-    check('the chest hands out any weapon and every spell', y['rows'] == 17 and y['got'] and y['spells'] == 12, y)
-    # T030: both carrying spells, and they carry
-    w = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};o.ready=['h.home','h.city'].every(id=>G.save.ready.includes(id));G.fight=null;P.mp=P.mpMax=Math.max(P.mpMax,60);P.mp=60;
-      o.a=S.cast('h.home')===true&&Math.abs(P.z-123.4)<3;P.mp=60;o.b=S.cast('h.city')===true&&Math.abs(P.z+536)<3;return o})()""")
-    check('the ways to the village and to the city are ready and carry the hero there', w['ready'] and w['a'] and w['b'], w)
-    # T027: a blow while a long bolt gathers breaks the cast. T024: each spell says what it does
-    k = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};for(const id of Object.keys(G.save.spells))if(!G.save.ready.includes(id)&&id==='e.long'){S.cast('mode');S.cast('h.bind');S.cast('r:e.long')}
-      for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='magic'){if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0)}
-      if(G.save.auto!=='e.long')S.cast('e.long');P.mp=60;o.auto=!!S.auto()&&S.auto().ticks>=7;P.gather=1;P.atkCd=0.6;P.iframe=0;P.hp=P.hpMax;const b0=P.broken||0;for(let i=0;i<40&&(P.broken||0)===b0;i++){P.iframe=0;G.dbg.hurt(40)}o.broken=(P.broken||0)>b0&&P.atkCd>4;P.hp=P.hpMax;
-      o.says=S.list().filter(r=>r.id&&r.id!=='mode').every(r=>r.d&&r.d.length>4);return o})()""")
+    check('the chest hands out any weapon, both spellbooks and every waystone', y['rows'] == 17 and y['got'] and y['spells'] == 3, y)
+    # T034: waystones. A teleport works once its stone is yours; a broken stone is mended first
+    w = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};G.save.ways={};G.save.mended={};G.save.gear.off=1;G.save.xp.magic=30000;G.dbg.recalc();G.fight=null;P.mp=P.mpMax=Math.max(P.mpMax,90);
+      const T=G.dbg.tappables().filter(t=>/waystone/.test(t.name));o.stones=T.length;o.home=S.cast('h.home')===true&&Math.abs(P.z-120.8)<3;P.mp=90;
+      o.cityNo=S.cast('h.city')==='stay'&&Math.abs(P.z-120.8)<3;G.dbg.useWay('city');o.city=S.cast('h.city')===true&&Math.abs(P.z+512.6)<3;P.mp=90;
+      G.dbg.useWay('heath');o.broken=!G.save.ways.heath;for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'ironbar',n:2};G.dbg.useWay('heath');o.mended=!!G.save.mended.heath&&!G.save.ways.heath&&!G.save.bag[0];G.dbg.useWay('heath');
+      o.heath=S.cast('h.heath')===true&&Math.abs(P.z+809.8)<3;return o})()""")
+    check('three waystones; the way home works from the start', w['stones'] == 3 and w['home'], w)
+    check('the way to the city works only once its waystone is touched', w['cityNo'] and w['city'], w)
+    check('a broken waystone is mended with iron, then touched, then its spell works', w['broken'] and w['mended'] and w['heath'], w)
+    # T027: a blow while a long bolt gathers breaks the cast
+    k = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='magic'){if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0)}
+      if(G.save.auto!=='h.lance')S.cast('h.lance');P.mp=60;o.auto=!!S.auto()&&S.auto().ticks>=7;P.gather=1;P.atkCd=0.6;P.iframe=0;P.hp=P.hpMax;const b0=P.broken||0;for(let i=0;i<40&&(P.broken||0)===b0;i++){P.iframe=0;G.dbg.hurt(40)}o.broken=(P.broken||0)>b0&&P.atkCd>3.5;P.hp=P.hpMax;return o})()""")
     check('a blow breaks a gathering cast', k['auto'] and k['broken'], k)
-    check('every spell in the tab says what it does', k['says'], k)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

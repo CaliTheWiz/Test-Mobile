@@ -111,3 +111,14 @@ What is built today (builds 77 to 79) that this changes. None of it is changed y
 | Only a few spells are "kept ready"; the rest are put away | To be decided by the owner: with books that add on and no swapping, the ready slots may no longer be wanted |
 | Way to the farm town and Way to the city are free to every hero | The village's is known from the start; the city's unlocks on reaching the city's waystone. Each later one asks a level and its stone's condition |
 | The quartermaster's chest teaches every spell | Stays, as a testing aid: it opens every spellbook |
+
+## 8. As built in build 80: the book in the off hand
+
+The owner's rule: magic is read from a book and channelled through something; the book you hold is the spells you can read.
+
+- **Off hand** is a worn slot. It holds a spellbook (`GEAR.off`; shields can share the slot later). Everyone starts with the human spellbook.
+- **The Spells tab is the page of the held book**: every spell an icon, greyed until its Magic level is reached. No ready slots, no coin.
+- **Channelling**: bolts need a staff or wand in the other hand (tap a bolt to make it the one the staff casts; tap again to go back to the plain bolt). Self spells and teleports need only the book.
+- **Teleports** are spells of the book, each tied to a waystone (`WAYS`): the spell works once the stone is yours (touched; mended first if broken).
+- **More books**: the elven spellbook comes from the elven lectern (placeholder task: Magic 10 and five herbs; the owner's quest replaces it).
+- **Combining books (not built; for the owner to choose)**: (a) a "turn the page" button on the Spells tab that flips between the books you carry without opening the bag; (b) binding two books into one at a lectern, so its page shows both sets; (c) both. The data allows either: a book is just a list of schools.

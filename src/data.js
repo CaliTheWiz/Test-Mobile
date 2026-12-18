@@ -57,8 +57,8 @@ export function defaultApp() { return { skin: 1, hair: 'short', hairc: 1, face: 
 export function fixApp() { return defaultApp(); }
 
 // Gear slots. stats: hp, st, mp (flat), def (% reduction), dmg (%), str (stamina regen %), mpr (mana regen %)
-export const SLOTS = ['head', 'body', 'legs', 'hands', 'feet', 'back', 'neck', 'ring'];
-export const SLOT_NAME = { head: 'Head', body: 'Body', legs: 'Legs', hands: 'Hands', feet: 'Feet', back: 'Back', neck: 'Necklace', ring: 'Ring' };
+export const SLOTS = ['head', 'body', 'legs', 'hands', 'feet', 'back', 'neck', 'ring', 'off']; // off: the off hand (build 80): a spellbook now, shields later
+export const SLOT_NAME = { head: 'Head', body: 'Body', legs: 'Legs', hands: 'Hands', feet: 'Feet', back: 'Back', neck: 'Necklace', ring: 'Ring', off: 'Off hand' };
 // Index 0 of every slot is empty. A new character starts with nothing equipped and wears plain clothes.
 export const GEAR = {
   head: [{ id: 'none', n: 'Empty' }, { id: 'hood', n: 'Hood', s: { def: 1 } }, { id: 'helm', n: 'Helmet', s: { def: 4, st: -5 } }, { id: 'circlet', n: 'Circlet', s: { mp: 10 } }, { id: 'hat', n: 'Pointed hat', s: { mp: 20, def: -1 } }],
@@ -68,6 +68,8 @@ export const GEAR = {
   feet: [{ id: 'none', n: 'Empty' }, { id: 'sabatons', n: 'Plate boots', s: { def: 3, st: -5 } }],
   back: [{ id: 'none', n: 'Empty' }, { id: 'cape', n: 'Cape', s: { def: 1 } }, { id: 'quiver', n: 'Quiver', s: { dmg: 3 } }, { id: 'tatter', n: 'Mantle', s: { str: 8 } }, { id: 'crest', n: 'Town cape', s: { def: 2, str: 6 } }],
   neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'amber', n: 'Stamina necklace', s: { st: 15 } }],
+  // The off hand holds a spellbook: the book you hold is the spells you can read (the owner's rule, 2026-12-17). book: whose.
+  off: [{ id: 'none', n: 'Empty' }, { id: 'book.human', n: 'Human spellbook', s: { mp: 5 }, book: 'human' }, { id: 'book.elf', n: 'Elven spellbook', s: { mp: 5 }, book: 'elf' }],
   ring: [{ id: 'none', n: 'Empty' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
 };
 // ---------- tiers (T015; the design is docs/GEAR.md). Four are built; the list is made to take more. Names are placeholders.
@@ -97,7 +99,7 @@ for (let t = 1; t < TIERS.length; t++) for (const w in WEIGHTS) for (const slot 
   GEAR[slot].push({ id, n, s, as: W.as[slot], lootAs: w === 'plate' && slot === 'body' ? 'chain' : w === 'mail' && slot === 'legs' ? 'plate' : null, tier: t, wt: w, req: { [W.req]: T.lv }, tint: w === 'leather' ? T.hcol : w === 'cloth' ? T.ccol : T.col });
   const metal = W.mat === 'bar'; ARMOUR_MAKE.push({ st: metal ? 'anvil' : 'bench', id: slot + '.' + id, needs: { [metal ? T.bar : W.mat]: W.q[slot] * (metal ? 1 : t) }, skill: 'armorcraft', lv: Math.max(1, T.lv + SLOT_LV[slot] - (t === 1 ? 0 : 0)), xp: 18 * W.q[slot] * t, tier: t });
 }
-export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, 0]));
+export const emptyGear = () => Object.fromEntries(SLOTS.map(s => [s, s === 'off' ? 1 : 0])); // (a new hero holds the human spellbook)
 export const STAT_NAME = { hp: 'Health', st: 'Stamina', mp: 'Mana', def: 'Defence %', dmg: 'Damage %', str: 'Stamina regen %', mpr: 'Mana regen %', ra: 'Ranged aim %', ma: 'Magic aim %', ds: 'Against slash %', dp: 'Against pierce %', dc: 'Against crush %' };
 export function gearStats(gear) {
   const t = { hp: 0, st: 0, mp: 0, def: 0, dmg: 0, str: 0, mpr: 0, ra: 0, ma: 0, ds: 0, dp: 0, dc: 0 };
@@ -122,7 +124,7 @@ const STAT_WORD = { hp: 'health', st: 'stamina', mp: 'mana', def: '% defence', d
 const statLine = s => Object.entries(s || {}).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${STAT_WORD[k][0] === '%' ? '' : ' '}${STAT_WORD[k]}`).join(' · ');
 export const BAG_SIZE = 32;
 export const ITEMS = {};
-for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s]), slot: s, gi, d: statLine(g.s) + (g.req ? ' · needs ' + Object.entries(g.req).map(([k, v]) => k + ' ' + v).join(', ') : ''), ...(g.tier ? { tier: g.tier, req: g.req, model: { base: s + '.' + (g.lootAs || g.as), tint: g.tint, wt: g.wt } } : {}) }; });
+for (const s of SLOTS) GEAR[s].forEach((g, gi) => { if (gi) ITEMS[s + '.' + g.id] = { n: g.n, i: svg(II[s] || II.neck), slot: s, gi, d: statLine(g.s) + (g.req ? ' · needs ' + Object.entries(g.req).map(([k, v]) => k + ' ' + v).join(', ') : ''), ...(g.tier ? { tier: g.tier, req: g.req, model: { base: s + '.' + (g.lootAs || g.as), tint: g.tint, wt: g.wt } } : {}) }; });
 ITEMS.bone = { n: 'Bone', i: svg(II.bone), stack: true, d: 'Old and dry.' };
 // Plain things, plainly named. tool: what it lets you do. eat: health restored. All names are placeholders.
 const IT = {
@@ -235,27 +237,36 @@ Object.assign(ITEMS, {
   tin: { n: 'Tin ore', i: svg(IT.ore), stack: true, d: 'Pale, soft rock.', model: { base: 'ore', tint: '#b9c0c4', wt: 'all' } }, ironore: { n: 'Iron ore', i: svg(IT.ore), stack: true, d: 'Rust-red and heavy.', model: { base: 'ore', tint: '#8a4a36', wt: 'all' } }, coal: { n: 'Coal', i: svg(IT.ore), stack: true, d: 'Black. Burns hot.', model: { base: 'ore', tint: '#2a2a2e', wt: 'all' } },
   bronzebar: { n: 'Bronze bar', i: svg(IT.bar), stack: true, d: 'Copper and tin.', model: { base: 'bar', tint: TIERS[2].col, wt: 'all' } }, ironbar: { n: 'Iron bar', i: svg(IT.bar), stack: true, d: 'Grey and hard.', model: { base: 'bar', tint: TIERS[3].col, wt: 'all' } }, steelbar: { n: 'Steel bar', i: svg(IT.bar), stack: true, d: 'Iron made harder.', model: { base: 'bar', tint: TIERS[4].col, wt: 'all' } },
 });
-// ---------- schools of magic (T016; the design is docs/MAGIC.md). One school for each race that has magic; two are built.
-// Which race's magic is like what is the owner's to say: what is here is only enough to make two schools play differently.
-// A spell is taught, for coin, by that school's teacher once the Magic level is high enough; a few known spells are kept ready.
-// kind: bolt (cast at a foe on the tick, with a staff or wand, in place of its plain bolt), self (cast on yourself from the
-// Spells tab), place (carries you somewhere). ticks: how long a bolt takes to gather (being struck does not break it yet: see docs/MAGIC.md, not done).
-export const SCHOOLS = { human: { n: 'Human school', lv: 1 }, elf: { n: 'Elven school', lv: 10 } };
+// ---------- magic by spellbooks (T016, T033; docs/MAGIC.md). The owner's rule: magic is read from a book and channelled
+// through something. The book held in the off hand is the spells you can read; a staff or wand in the other hand channels
+// the bolts. Every spell of the book is shown on its page; one is castable once the Magic level is reached (and, for a
+// teleport, once its waystone is yours). Which race's magic is like what is the owner's to say: names are placeholders.
+// kind: bolt (cast at a foe on the tick, in place of the staff's plain bolt), self (on yourself), place (to a waystone).
+// ticks: how long a bolt takes to gather (struck while a long one gathers, it is lost).
+export const SCHOOLS = { human: { n: 'Human spellbook', col: '#bfe6ff' }, elf: { n: 'Elven spellbook', col: '#9ad08a' } };
+const SP = (col, body) => `<svg class="sic" viewBox="0 0 24 24" fill="${col}" stroke="#14100a" stroke-width="1.1" stroke-linejoin="round">${body}</svg>`;
 export const SPELLS = {
-  'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, cost: 0, kind: 'bolt', mult: 1.4, ticks: 5, d: 'Hits harder than the staff alone.' },
-  'h.home': { school: 'human', n: 'Way to the farm town', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, 123.4], d: 'Carries you there.' },
-  'h.ward': { school: 'human', n: 'Ward', lv: 4, mp: 8, cost: 30, kind: 'self', ward: 15, last: 30, d: '+15% defence for 30 ticks.' },
-  'h.mend': { school: 'human', n: 'Mend', lv: 8, mp: 10, cost: 60, kind: 'self', heal: 3, d: 'Mends 3 health, more with level.' },
-  'h.city': { school: 'human', n: 'Way to the city', lv: 1, mp: 30, cost: 0, kind: 'place', to: [0, -536], d: 'Carries you to the city gate.' },
-  'h.bind': { school: 'human', n: 'Bind', lv: 14, mp: 6, cost: 120, kind: 'bolt', mult: 0.6, ticks: 5, hold: 5, d: 'Holds a foe back for 5 ticks.' },
-  'h.lance': { school: 'human', n: 'Force lance', lv: 22, mp: 7, cost: 250, kind: 'bolt', mult: 2.1, ticks: 7, d: 'Slow to gather. Hits hard.' },
-  'e.dart': { school: 'elf', n: 'Thorn dart', lv: 10, mp: 3, cost: 80, kind: 'bolt', mult: 1.25, ticks: 5, reach: 10.5, d: 'Flies far.' },
-  'e.grow': { school: 'elf', n: 'Regrowth', lv: 12, mp: 8, cost: 100, kind: 'self', regrow: 1, every: 3, last: 30, d: 'Mends 1 health every 3 ticks, for 30.' },
-  'e.root': { school: 'elf', n: 'Root', lv: 16, mp: 7, cost: 150, kind: 'bolt', mult: 0.5, ticks: 5, hold: 9, reach: 10.5, d: 'Holds a foe back for 9 ticks.' },
-  'e.bark': { school: 'elf', n: 'Barkskin', lv: 20, mp: 9, cost: 200, kind: 'self', ward: 10, last: 60, d: '+10% defence for 60 ticks.' },
-  'e.long': { school: 'elf', n: 'Long shot', lv: 24, mp: 9, cost: 300, kind: 'bolt', mult: 2.7, ticks: 8, reach: 11.5, d: 'Very slow to gather. Hits very hard, from far off.' },
+  'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, kind: 'bolt', mult: 1.4, ticks: 5, d: 'Hits harder than the staff alone.', i: SP('#bfe6ff', '<path d="M4 13l9-9-2 6h9l-9 9 2-6z"/>') },
+  'h.home': { school: 'human', n: 'Way to the farm town', lv: 1, mp: 30, kind: 'place', way: 'village', d: 'Carries you to the farm town\'s waystone.', i: SP('#e8d9a8', '<path d="M3 12l9-8 9 8h-3v8h-4v-5h-4v5H6v-8z"/>') },
+  'h.ward': { school: 'human', n: 'Ward', lv: 4, mp: 8, kind: 'self', ward: 15, last: 30, d: '+15% defence for 30 ticks.', i: SP('#8fb8e8', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>') },
+  'h.city': { school: 'human', n: 'Way to the city', lv: 5, mp: 30, kind: 'place', way: 'city', d: 'Carries you to the city\'s waystone.', i: SP('#d8ceb6', '<path d="M4 21V8h2.5V5h2v3h2.5V5h2v3h2.5V5h2v3H20v13h-5v-5h-4v5z"/>') },
+  'h.mend': { school: 'human', n: 'Mend', lv: 8, mp: 10, kind: 'self', heal: 3, d: 'Mends 3 health, more with level.', i: SP('#f08a8a', '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>') },
+  'h.bind': { school: 'human', n: 'Bind', lv: 14, mp: 6, kind: 'bolt', mult: 0.6, ticks: 5, hold: 5, d: 'Holds a foe back for 5 ticks.', i: SP('#bfe6ff', '<path fill-rule="evenodd" d="M12 3a9 9 0 110 18 9 9 0 010-18zm0 4.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z"/><circle cx="12" cy="12" r="2"/>') },
+  'h.heath': { school: 'human', n: 'Way to the north heath', lv: 15, mp: 30, kind: 'place', way: 'heath', d: 'Carries you to the heath\'s waystone, once it is mended.', i: SP('#b0b6bd', '<path d="M3 21V10h4.5v11zm6.8 0V4h4.4v17zm6.7 0v-8H21v8z"/>') },
+  'h.lance': { school: 'human', n: 'Force lance', lv: 22, mp: 7, kind: 'bolt', mult: 2.1, ticks: 7, d: 'Slow to gather. Hits hard.', i: SP('#e8f6ff', '<path d="M3 21l2-8L15 3h6v6L11 19z"/>') },
+  'e.dart': { school: 'elf', n: 'Thorn dart', lv: 10, mp: 3, kind: 'bolt', mult: 1.25, ticks: 5, reach: 10.5, d: 'Flies far.', i: SP('#9ad08a', '<path d="M3 21L13 7l-.5 4.5L21 3l-5 12-2.5-3.5z"/>') },
+  'e.grow': { school: 'elf', n: 'Regrowth', lv: 12, mp: 8, kind: 'self', regrow: 1, every: 3, last: 30, d: 'Mends 1 health every 3 ticks, for 30.', i: SP('#7fd06a', '<path d="M4 20C4 9 10 4 20 4c0 10-5 16-16 16z"/><path fill="none" d="M6 18l9-9"/>') },
+  'e.root': { school: 'elf', n: 'Root', lv: 16, mp: 7, kind: 'bolt', mult: 0.5, ticks: 5, hold: 9, reach: 10.5, d: 'Holds a foe back for 9 ticks.', i: SP('#a8884a', '<path d="M10.5 3h3v6l5 5-2 2-3-3v8h-3v-8l-3 3-2-2 5-5z"/>') },
+  'e.bark': { school: 'elf', n: 'Barkskin', lv: 20, mp: 9, kind: 'self', ward: 10, last: 60, d: '+10% defence for 60 ticks.', i: SP('#8a6a44', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path fill="#9ad08a" d="M11 7h2v10h-2z"/>') },
+  'e.long': { school: 'elf', n: 'Long shot', lv: 24, mp: 9, kind: 'bolt', mult: 2.7, ticks: 8, reach: 11.5, d: 'Very slow to gather. Hits very hard, from far off.', i: SP('#d8f0c8', '<path d="M3 19l11-11-3-1 10-4-4 10-1-3L5 21z"/>') },
 };
-export const readySlots = magicLv => 4 + Math.floor(magicLv / 15); // how many spells can be kept ready at once
+// Waystones: where a teleport arrives. A teleport spell works once its stone is yours: touched, and mended first if it is
+// broken (needs: what the mending takes). at: where you arrive; stone: where it stands.
+export const WAYS = {
+  village: { n: 'Farm town waystone', stone: [6.5, 119.1], at: [4.8, 120.8], start: true },
+  city: { n: 'City waystone', stone: [5.4, -510.6], at: [3.6, -512.6] },
+  heath: { n: 'North heath waystone', stone: [44, -812], at: [42.2, -809.8], needs: { ironbar: 2 } },
+};
 // The rocks: what each gives, the Mining level it asks, and what it teaches.
 export const ROCKS = { copper: { n: 'Copper rock', gives: 'ore', lv: 1, xp: 17.5, col: '#c1693c' }, tin: { n: 'Tin rock', gives: 'tin', lv: 1, xp: 17.5, col: '#b9c0c4' }, iron: { n: 'Iron rock', gives: 'ironore', lv: 10, xp: 35, col: '#8a4a36' }, coal: { n: 'Coal rock', gives: 'coal', lv: 20, xp: 50, col: '#2a2a2e' } };
 // What a newcomer from the far lands carries: the clothes worn, and a bag of supplies.

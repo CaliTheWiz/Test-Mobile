@@ -93,18 +93,18 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
-### T033 Magic by spellbooks that add on
-- Where: Spells tab; the lecterns; `SPELLS` and `SCHOOLS` in `src/data.js`
-- Problem: the owner's rule (2026-12-17): spellbooks add on to the one you have, with no swapping, and are unlocked by quests. Built now: spells bought for coin at a lectern, and a few kept ready
-- Check: the human spellbook is held from the start; a second is opened by a quest and its spells then show as a new section of the same tab, unlocked by Magic level with no coin; nothing is ever swapped out (ready slots: needs the owner's word)
-- Pictures: T033_before, T033_after (Spells tab)
-- Status: open (needs one answer: keep the ready slots or drop them)
+### T037 Worn tab: the off hand has no label; the tapped spell is not marked
+- Where: Worn tab; Spells tab
+- Problem (reviewer, build 80): the off-hand slot sits alone on a third row with no name; "Necklace" overflows its slot; nothing in the spell grid shows which spell the words below belong to; the ◆ and the level number look alike
+- Check: every worn slot is named and fits; the spell last tapped is outlined; the waystone mark is a different colour from the level number
+- Pictures: T037_before, T037_after
+- Status: open
 
-### T034 Waystones, and teleports unlocked by level and deed
-- Where: the village, the city; Spells tab
-- Problem: the owner's rule: a teleport is a spell unlocked by a level and something done in the world; waystones are where you arrive and may need repair or leave. Built now: both teleports are free and arrive at bare ground
-- Check: a waystone stands in the village and in the city; the city's spell is unlocked by reaching its stone; a stone can be in a broken state that a making task mends
-- Pictures: T034_before, T034_after
+### T038 Waystones are easy to miss
+- Where: city gate square (5.4, -510.6); north heath (44, -812)
+- Problem (reviewer, build 80): pale stone on pale paving; the broken heath stone looks like the ruins round it and nothing says it can be mended; the city stone stands close to a door
+- Check: each waystone is told from scenery at a glance at normal zoom (a ring of dark setts or a coloured band), the broken one included
+- Pictures: T038_before, T038_after
 - Status: open
 
 ### T035 The first mount, earned
@@ -136,6 +136,23 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T033 Magic read from the book in the off hand
+- Where: Spells tab; Worn tab (off hand); the lecterns; `SPELLS`, `SCHOOLS`, `GEAR.off` in `src/data.js`
+- Problem: the owner's rule (2026-12-17, late): "make the magic tied to reading spells from the book and chanelling it through something. the book you hold determines the spells you can cast/read"; spell icons as in old-school RuneScape; every spell of the book viewable on the screen. Built in 79: spells bought for coin at a lectern, a few kept ready, shown as a list of words
+- Check: a new hero and an old save both hold the human spellbook in the off hand; the Spells tab shows every spell of the held book as an icon, greyed with its level until it can be read; any spell that can be read can be cast (no ready slots, no coin); with no book there are no spells; the elven book shows only elven spells; bolts need a staff or wand in the other hand
+- Pictures: T033_before, T033_after (Spells tab), T033_after_worn (the book worn and in the hand)
+- Status: done (build 80)
+- Result: the off hand is a new worn slot; a new hero and an old save both hold the human spellbook. The Spells tab is the page of the held book: eight icons for the human book, five for the elven, greyed with a level (or a ◆ when it is the waystone that is missing); tap a self spell to cast it, tap a bolt to set it as the one the staff casts. Ready slots and coin lessons are gone. The human lectern hands a lost book back; the elven lectern gives the elven book for Magic 10 and five herbs (a placeholder for the owner's quest). The book shows in the hero's left hand. Reviewer: pass. Old saves: spells bought before are no longer needed (the save keeps the old field, unused).
+- Waiting on the phone: whether greyed and lit icons are easy to tell apart in daylight; whether the book in the hand reads as a book.
+
+### T034 Waystones, and teleports unlocked by level and deed
+- Where: the village, the city; Spells tab
+- Problem: the owner's rule: a teleport is a spell unlocked by a level and something done in the world; waystones are where you arrive and may need repair or leave. Built now: both teleports are free and arrive at bare ground
+- Check: a waystone stands in the village and in the city; the city's spell is unlocked by reaching its stone; a stone can be in a broken state that a making task mends
+- Pictures: T034_before, T034_after
+- Status: done (build 80)
+- Result: three waystones (farm town by the well, city gate square, north heath). The way home works from the start; the way to the city once its stone is touched (Magic 5); the way to the heath (Magic 15) once the broken stone is mended with two iron bars and touched. Each spell arrives beside its stone. First review failed (the village stone stood hidden against a house); moved into the open by the well; second review: pass. The quartermaster's chest opens every waystone for testing.
 
 ### T032 A plan for the whole world by chunks
 - Where: `docs/WORLD_PLAN.md`, `docs/world_plan.png`
