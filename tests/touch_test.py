@@ -2,7 +2,7 @@
 clicks switched off, since a phone does not always turn a touch into a click. Run: npm test
 Screenshots of each step go to tests/shots/ (not committed). Exits with 1 if any check fails."""
 import sys
-from harness import game, tap, hold, shot
+from harness import game, tap, hold, shot, teleport
 
 fails = []
 def check(name, ok, detail=''):
@@ -151,6 +151,18 @@ with game() as pg:
     k = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='magic'){if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0)}
       if(G.save.auto!=='h.lance')S.cast('h.lance');P.mp=60;o.auto=!!S.auto()&&S.auto().ticks>=7;P.gather=1;P.atkCd=0.6;P.iframe=0;P.hp=P.hpMax;const b0=P.broken||0;for(let i=0;i<40&&(P.broken||0)===b0;i++){P.iframe=0;G.dbg.hurt(40)}o.broken=(P.broken||0)>b0&&P.atkCd>3.5;P.hp=P.hpMax;return o})()""")
     check('a blow breaks a gathering cast', k['auto'] and k['broken'], k)
+    # T036, T039: the wide world. The ground is made by the chunk; country stands on every land chunk; water shuts the way
+    teleport(pg, -260, -100); pg.wait_for_timeout(2500)
+    ww = pg.evaluate("""(()=>{const G=__game,o={};o.tiles=G.land.tiles.size;o.far=[...G.land.tiles.keys()].every(k=>{const [c,r]=k.split(',').map(Number);return Math.abs(c-4)<=2&&Math.abs(r-7)<=2});
+      const R=G.dbg.region('chE8');o.built=!!R;o.trees=R?R.chop.length:0;o.beasts=R?R.dens.length:0;o.rocks=R?R.rocks.length:0;o.roads=R?R.roads.length:0;
+      o.calm=G.enemies.filter(e=>e.area==='chE8'&&e.B.calm&&e.state==='graze').length;o.hid=G.enemies.filter(e=>e.area==='chE8'&&!e.B.calm&&e.state==='dormant').length;
+      o.land=!G.dbg.blocked(G.dbg.region('chE8').hub[0],G.dbg.region('chE8').hub[1]+3);
+      const p=G.dbg.findPath(0,-20,-150,-20,0);o.gap=p.length>1&&Math.abs(p[p.length-1][0]+150)<3;return o})()""")
+    teleport(pg, -330, -640); pg.wait_for_timeout(2500); ww['sea'] = pg.evaluate("__game.dbg.blocked(-376,-640)&&!__game.dbg.blocked(-330,-640)")
+    check('the ground is made a chunk at a time, and only near the hero', 1 <= ww['tiles'] <= 9 and ww['far'], ww)
+    check('a chunk of the wide world has trees to fell, rocks, roads and beasts', ww['built'] and ww['trees'] >= 10 and ww['rocks'] >= 4 and ww['roads'] >= 2 and ww['beasts'] >= 6, ww)
+    check('calm animals graze in the open; hunters lie up', ww['calm'] >= 2 and ww['hid'] >= 2, ww)
+    check('the sea shuts the way; the middle of a chunk is open; a track leads out of the forest through the hills', ww['sea'] and ww['land'] and ww['gap'], ww)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

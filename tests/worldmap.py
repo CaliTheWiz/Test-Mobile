@@ -23,7 +23,35 @@ for r, line in enumerate(ROWS):
     for c, cell in enumerate(__import__('re').split(r';(?! )', line)):  # cells are parted by ';' with no space after it
         who, what, lv, use = cell.split('|'); st = 2 if use[0] == '*' else 1 if use[0] == '+' else 0; C[COLS[c] + str(r + 1)] = (who, what, lv, st, use.lstrip('*+'))
 assert len(C) == 121, len(C)
-if '--tables' in sys.argv:
+# ---- what kind of country each chunk is (the game's own table, src/atlas.js, is written from this: --atlas)
+BIO_ROWS = [
+ "sea glade glade taiga snow snow mountain ash ash warren sea",
+ "glade glade taiga tundra snow mountain mountain ash warren warren warren",
+ "elfwood elfwood elfwood sea moor hills hills sea burnt badlands salt",
+ "elfwood elfwood elfwood sea heath heath hills sea steppe steppe badlands",
+ "elfwood elfwood forest sea hills heath hills sea steppe steppe steppe",
+ "sea elfwood forest sea fields city marsh sea steppe burnt sea",
+ "sea forest moor sea hills core hills sea dry steppe sea",
+ "plains plains plains plains fields core fields swamp swamp jungle sea",
+ "plains plains redrock plains coast core coast swamp swamp jungle jungle",
+ "plains redrock coast sea sea coast sea swamp isles isles sea",
+ "sea sea sea sea isles isles isles sea sea sea sea",
+]
+# base height and how much it rolls, by kind of country (the sea's floor is well under the water, which lies at -0.45)
+LIE = {'sea': (-7, 0.6), 'fields': (0.3, 0.45), 'city': (0, 0), 'core': (0, 0), 'marsh': (0.2, 0.25), 'heath': (1.5, 1.1), 'hills': (4, 2.4), 'mountain': (14, 5), 'snow': (10, 3.5), 'tundra': (3, 1), 'taiga': (2, 1.2),
+       'forest': (0.8, 0.7), 'elfwood': (1, 0.9), 'glade': (1, 0.8), 'moor': (3, 1.5), 'plains': (0.8, 0.6), 'redrock': (3, 2), 'steppe': (1.2, 0.8), 'burnt': (1, 0.8), 'badlands': (4, 2.4), 'salt': (0.3, 0.15), 'dry': (1.5, 1),
+       'swamp': (0.25, 0.2), 'jungle': (1, 0.9), 'coast': (0.9, 0.5), 'isles': (-1.6, 2.6), 'ash': (5, 2), 'warren': (3, 2)}
+FLAT = {'E6', 'G6', 'F5'}  # the country already built outside the city's gates lies level
+if '--atlas' in sys.argv:
+    import json
+    out = {}
+    for r, line in enumerate(BIO_ROWS):
+        for c, b in enumerate(line.split()):
+            k = COLS[c] + str(r + 1); who, what, lv, st, use = C[k]; h, amp = (0, 0) if k in FLAT else LIE[b]; lo, hi = (0, 0) if lv in '-?' else map(int, lv.split('-'))
+            out[k] = {'who': who, 'n': what.title() if what.isupper() else what, 'lv': [lo, hi], 'b': b, 'h': h, 'amp': amp}
+    js = "// The world by chunks: whose each is, its working title, its level and what kind of country it is. WRITTEN BY tests/worldmap.py --atlas\n// from the one table of the world plan (docs/WORLD_PLAN.md). Do not edit by hand. No imports: land.js uses this.\nexport const ATLAS = {\n" + "\n".join("  " + ", ".join(f"{COLS[c]}{r + 1}: " + json.dumps(out[COLS[c] + str(r + 1)], separators=(', ', ': ')).replace('"who"', 'who').replace('"n"', 'n').replace('"lv"', 'lv').replace('"b"', 'b').replace('"h"', 'h').replace('"amp"', 'amp') for c in range(11)) + "," for r in range(11)) + "\n};\n"
+    (ROOT / 'src' / 'atlas.js').write_text(js); print('wrote src/atlas.js', len(out))
+elif '--tables' in sys.argv:
     for r in range(1, 12):
         print(f"\n### Row {r}" + (' (far north)' if r == 1 else ' (the middle)' if r == 6 else ' (far south)' if r == 11 else '') + "\n| Chunk | Working title | Whose | Level | What it is for |\n|---|---|---|---|---|")
         for c in COLS:

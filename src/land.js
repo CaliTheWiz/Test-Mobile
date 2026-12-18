@@ -1,4 +1,5 @@
-// The lie of the land north of the village: how high the ground is, and where the road runs. No imports: everything uses this.
+// The lie of the land: how high the ground is, and where the road runs. Everything uses this; it uses only the table of chunks.
+import { ATLAS } from './atlas.js';
 // North is towards smaller z. The road leaves the village's north gate (z = 84), crosses the forest and the valley,
 // climbs the mountain and ends before the castle gate.
 export const NORTH = 84, FOREST_END = -60, VALLEY_END = -190, PEAK = -320, GATE = -372, TOP = 22, EDGE = 56;
@@ -37,7 +38,27 @@ export const CITY_GRID = { size: CG, nx: CNX, nz: CNZ, ramp: (i, j) => CR[j * CN
 export const cellY = (i, j, x, z) => { const r = CR[j * CNX + i]; if (r < 0) return CH[j * CNX + i]; const R = RAMPS[r], t = Math.max(0, Math.min(1, ((R[4] === 'x' ? x : z) - R[5]) / (R[7] - R[5]))); return R[6] + t * (R[8] - R[6]); };
 const cityY = (x, z) => cellY(Math.min(CNX - 1, Math.floor((x - CX) / CG)), Math.min(CNZ - 1, Math.floor((z - CZ) / CG)), x, z);
 export const inCity = (x, z) => x >= CITY.x0 && x < CITY.x1 && z >= CITY.z0 && z < CITY.z1;
-export const landY = (x, z) => inCity(x, z) ? cityY(x, z) : TOP * ss(0, 1, (VALLEY_END - z) / (VALLEY_END - PEAK)) * ss(GATE - 104, GATE - 10, z);
+// ---- the wide world (T036, build 81; docs/WORLD_PLAN.md). The world is eleven chunks by eleven, each 260 paces square;
+// the city is the middle one. Each chunk has a height it lies at and an amount it rolls (atlas.js). Within a chunk the land
+// is its own; towards a border it runs into its neighbour's, so a shore, or the foot of a mountain, falls near a border.
+export const CHK = 260, COLS = 'ABCDEFGHIJK', SEA = -0.45;
+export const chunkOf = (x, z) => [Math.floor((x + 130) / CHK) + 5, Math.floor((z + 750) / CHK) + 5]; // [column 0..10, row 0..10]; off the grid is open sea
+export const chunkId = (c, r) => c < 0 || c > 10 || r < 0 || r > 10 ? null : COLS[c] + (r + 1);
+export const chunkRect = (c, r) => ({ x0: -130 + (c - 5) * CHK, x1: 130 + (c - 5) * CHK, z0: -750 + (r - 5) * CHK, z1: -490 + (r - 5) * CHK });
+const GRID = []; for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) GRID.push(ATLAS[COLS[c] + (r + 1)]);
+const OFF = { who: 'sea', n: 'Open sea', lv: [0, 0], b: 'sea', h: -7, amp: 0.6 };
+export const chunkAt = (c, r) => c < 0 || c > 10 || r < 0 || r > 10 ? OFF : GRID[r * 11 + c];
+// the four chunks a point lies between, and how much of each: wholly its own chunk in the middle 60 paces in a hundred
+export const mix = (x, z, out) => { const u = (x + 130) / CHK + 4.5, v = (z + 750) / CHK + 4.5, i = Math.floor(u), j = Math.floor(v), fu = ss(0.3, 0.7, u - i), fv = ss(0.3, 0.7, v - j);
+  out[0] = chunkAt(i, j); out[1] = chunkAt(i + 1, j); out[2] = chunkAt(i, j + 1); out[3] = chunkAt(i + 1, j + 1); out[4] = (1 - fu) * (1 - fv); out[5] = fu * (1 - fv); out[6] = (1 - fu) * fv; out[7] = fu * fv; return out; };
+const MX = [];
+const roll = (x, z) => 0.5 * Math.sin(x * 0.031 + 1.7 * Math.sin(z * 0.017)) * Math.cos(z * 0.027 + 1.3 * Math.sin(x * 0.019)) + 0.3 * Math.sin(x * 0.083 + z * 0.061) + 0.2 * Math.sin(x * 0.19 - z * 0.23);
+const outY = (x, z) => { mix(x, z, MX); let h = 0, a = 0; for (let k = 0; k < 4; k++) { h += MX[k].h * MX[4 + k]; a += MX[k].amp * MX[4 + k]; } return h + a * roll(x, z); };
+// how much a point belongs to the road that was built first, from the village up over the pass: there the land is as it
+// was made (level, with the pass's one long climb, and hills shutting in both sides); away from it, the wide world's.
+export const coreK = (x, z) => ss(150, 112, Math.abs(x)) * ss(-520, -482, z) * ss(262, 232, z);
+const passY = z => TOP * ss(0, 1, (VALLEY_END - z) / (VALLEY_END - PEAK)) * ss(GATE - 104, GATE - 10, z);
+export const landY = (x, z) => { if (inCity(x, z)) return cityY(x, z); const k = coreK(x, z); return k >= 1 ? passY(z) : k <= 0 ? outY(x, z) : k * passY(z) + (1 - k) * outY(x, z); };
 // where the middle of the road is, for any z
 export const roadX = z => { const d = NORTH - z; return (18 * Math.sin(d * 0.019) + 9 * Math.sin(d * 0.043 + 1.3)) * ss(0, 16, d) * ss(GATE + 6, GATE + 40, z); };
 // ---- bridges (T022, build 75). On a bridge the hero walks on its deck, not on the ground under it: walkY is the height
@@ -57,7 +78,11 @@ export const sideStart = z => EDGE - 4 + 22 * ss(NORTH - 34, NORTH - 4, z) + 84 
 // how high the near hills stand: low wooded banks by the village and the forest, walls of rock up the valley and the mountain
 const riseAt = z => 5 + 15 * ss(FOREST_END + 20, FOREST_END - 30, z) + 10 * ss(VALLEY_END + 20, VALLEY_END - 30, z) - 4 * ss(PEAK + 10, PEAK - 20, z);
 export const sideK = (x, z) => { const s = sideStart(z); return ss(s, s + 34, Math.abs(x)); };
-// the far ranges that close the view: both sides, behind the castle, and far down the south road
-export const ridgeY = (x, z) => (34 + 8 * Math.sin(z * 0.021 + x * 0.013) + 5 * Math.sin(z * 0.057)) * ss(104 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), 250 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), Math.abs(x)) + 46 * ss(CITY.z0 - 150, CITY.z0 - 240, z) * (0.8 + 0.2 * Math.sin(x * 0.03)) + 30 * ss(228, 330, z) * (0.75 + 0.25 * Math.sin(x * 0.027));
+// the far ranges that closed the view before the world was made wide (kept for reference; no longer part of the land)
+export const oldRidgeY = (x, z) => (34 + 8 * Math.sin(z * 0.021 + x * 0.013) + 5 * Math.sin(z * 0.057)) * ss(104 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), 250 + 70 * ss(GATE - 66, GATE - 112, z) + 100 * ss(CITY.z1 + 14, CITY.z1 - 26, z), Math.abs(x)) + 46 * ss(CITY.z0 - 150, CITY.z0 - 240, z) * (0.8 + 0.2 * Math.sin(x * 0.03)) + 30 * ss(228, 330, z) * (0.75 + 0.25 * Math.sin(x * 0.027));
 // height of the ground anywhere at all, walkable or not
-export const hillY = (x, z) => landY(x, z) + sideK(x, z) * (riseAt(z) + 4 * Math.sin(z * 0.11 + x * 0.05) + 3 * Math.sin(z * 0.043)) + ridgeY(x, z);
+// ways through the side hills, where a track leaves the road for the country beside it: [z, side (1 east, -1 west), half its width]
+export const GAPS = [[52, 1, 7], [-20, -1, 7], [-95, -1, 7], [-160, 1, 7], [-250, 1, 7]];
+const gapK = (x, z) => { let k = 1; for (const g of GAPS) if (x * g[1] > 0) k = Math.min(k, ss(g[2], g[2] + 9, Math.abs(z - g[0]))); return k; };
+export const hillY = (x, z) => { const k = coreK(x, z); return landY(x, z) + (k > 0 ? k * gapK(x, z) * sideK(x, z) * (riseAt(z) + 4 * Math.sin(z * 0.11 + x * 0.05) + 3 * Math.sin(z * 0.043)) : 0); };
+export const ridgeY = () => 0;

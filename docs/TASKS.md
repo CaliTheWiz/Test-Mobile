@@ -107,19 +107,19 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: T038_before, T038_after
 - Status: open
 
+### T041 The new country: first notes from review
+- Where: any chunk of the wide world
+- Problem (reviewer, build 81): farm country has no farms to see and is the forest's green; signposts are thin sticks with no arms to read; shores are bare; sheep are knee-high and the great tusker three men tall with a tube for a snout; calm animals take no notice of hunters; name labels hide behind health bars
+- Check: fields show fenced crops from any road meeting; a signpost's arms can be seen at normal zoom; a shore has rocks or reeds; a sheep stands waist-high, a tusker no more than twice a man
+- Pictures: T041_before, T041_after
+- Status: open
+
 ### T035 The first mount, earned
 - Where: the stables in the city's gate district
 - Problem: the owner agreed: double pace, get down to fight, the first one earned not bought
 - Check: a task at the stables gives a mount; riding is twice the running pace on open ground; a fight, a door or a stair puts the hero on his feet
 - Pictures: T035_before, T035_after
 - Status: open (what the earning task is: placeholder until the owner says)
-
-### T036 The ground, one piece a chunk
-- Where: `src/ground.js`, `src/land.js`
-- Problem: the ground is one mesh for the whole world; the world plan cannot grow past the human lands until it is made and dropped by the chunk
-- Check: the built world looks the same before and after; the ground far from the hero is not in memory; draws a frame no higher
-- Pictures: the standing set of pictures, before and after; `python3 tests/drawcount.py`
-- Status: open
 
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
@@ -136,6 +136,36 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T036 The ground, one piece a chunk
+- Where: `src/ground.js`, `src/land.js`
+- Problem: the ground is one mesh for the whole world; the world plan cannot grow past the human lands until it is made and dropped by the chunk
+- Check: the built world looks the same before and after; the ground far from the hero is not in memory; draws a frame no higher
+- Pictures: the standing set of pictures, before and after; `python3 tests/drawcount.py`
+- Status: done (build 81)
+- Result: the ground is made a chunk at a time (260 paces square, the world plan's grid) from one shape of the land, within 300 paces of the hero and dropped beyond 380; at most nine pieces are held. The land's shape now covers the whole eleven by eleven world: each chunk has a height and a roll, shores fall near borders with sea chunks, water lies over what dips below it. The old road from the village to the city keeps its shape and its side hills; the far ranges that closed the view are gone, since there is now country there. Draws a frame are no higher (village 2380 against 2350; city places lower). Pictures: T036_ba, T036_ba2, T036_ba3 (before above, after below).
+- Reviewer: pass (all ten places match).
+- Waiting on the phone: whether a hitch is felt when a new piece of ground or country is made while walking.
+
+### T039 The wide world has no country on it
+- Where: every land chunk of `docs/WORLD_PLAN.md` outside the old road and the city (88 chunks); `src/chunks.js`, `src/atlas.js`
+- Problem: the owner asked for the whole map: "the biomes with the resources per area/level"; beyond the three part-built outskirts there was nothing
+- Check: any land chunk the hero is put in has ground of its own kind, trees (some to fell), rocks to mine that fit its level, herbs, roads that join its neighbours' roads at the border, beasts; kinds of country can be told apart at a glance; the sea cannot be walked into; the tracks that left the old road at barriers now lead through the hills into the country beside it
+- Pictures: W2 (six kinds of country), T039_a (two road meetings, a shore, a hill track, the join with the west fields)
+- Status: done (build 81)
+- Result: one maker builds any chunk from a table of 26 kinds of country (what grows, what lies about, sites such as ponds, ruins, standing stones, camps, farms, barrows, caves, pits; what can be gathered; what lives there). Scenery is one drawn piece in nine parts a chunk. Roads meet at the same place on both sides of every border. The west fields, east marsh and north heath lost their edge barriers and run on into their chunks. Nothing has a story; sites with one come as their own tasks.
+- Reviewer: pass, from a sample (fields, forest, swamp, jungle, glade, heath, a shore).
+- Could not be checked here: frame rate in the thickest country (forest, jungle); the wait when a chunk is made.
+
+### T040 Only four kinds of beast, and nothing that is not an enemy
+- Where: everywhere outside the city; `src/bestiary.js`
+- Problem: the owner asked for "all the enemies in their areas. all the non enemy animals to fill up the world"; there were a fox, a wolf, a boar and a bear
+- Check: each kind of country has its own hunters, fitted to the chunk's level, and calm animals that graze in the open in herds and fight only when struck
+- Pictures: T040_a (calm above, hunters below: fields, plains, snow, forest)
+- Status: done (build 81)
+- Result: 28 more animals on the one four-legged build (horns, antlers, fleece, long legs, low bellies added to it), levels 1 to 65; health, bite and purse follow level in the scale the first four set. Twelve are calm. Each chunk has five packs of hunters with one great one, and up to three herds.
+- Reviewer: pass for the four countries shown.
+- Could not be checked here: whether the fights feel fair at each level (no hero of level 30 to 60 exists yet to try them).
 
 ### T033 Magic read from the book in the off hand
 - Where: Spells tab; Worn tab (off hand); the lecterns; `SPELLS`, `SCHOOLS`, `GEAR.off` in `src/data.js`

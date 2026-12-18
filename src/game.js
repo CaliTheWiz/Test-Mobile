@@ -9,6 +9,8 @@ import { landY, walkY, roadX, GATE, inCity } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
+import { CHUNKS, buildChunk } from './chunks.js';
+import { SPECIES, SPECIES_NAME, SPECIES_DROPS } from './bestiary.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
 import { buildTown, TOWN_SPAWN, inTown, furnaceModel, anvilModel, buildRoad, cowModel, sheepModel, chickenModel, buildQuestProps, boulderModel, chestModel, foxModel, poseFox } from './town.js';
@@ -573,7 +575,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -846,7 +848,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const nodes = G.nodes = [], fires = [];
   function freeSpot(x, z, r) { for (let ring = 0; ring < 14; ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) { const a = i / Math.max(1, ring * 6) * TAU, q = { x: x + Math.cos(a) * ring * 0.7, z: z + Math.sin(a) * ring * 0.7 }, w = { x: q.x, z: q.z }; world.resolve(w, r + 0.5); if (Math.hypot(w.x - q.x, w.z - q.z) < 0.01) return q; } return { x, z }; }
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
-  world.retire(); const land = buildGround(scene), town = buildTown(scene, world.cols);
+  world.retire(); const land = G.land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
   const oreMats = {}, addRock = (x, z, kind = 'copper', seed = 0) => { const n = addNode('mine', x, z, 0.62, () => rockModel(seed)), R = ROCKS[kind] || ROCKS.copper; n.rock = R; n.gives = R.gives; n.xp = R.xp; if (kind !== 'copper' && n.ore) { const m = oreMats[kind] ||= new THREE.MeshLambertMaterial({ color: R.col, emissive: new THREE.Color(R.col).multiplyScalar(0.25) }); n.ore.traverse(q => { if (q.isMesh) q.material = m; }); } return n; };
   const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
@@ -1249,10 +1251,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     boar: { weak: 'pierce', tough: 'slash', atk: 'crush', ticks: 5, hp: 26, dmg: 1.8, coin: 12, r: 0.62, h: 1.8, poise: 40, ring: 5.2, leap: 11, windS: 1.0, windN: 0.6, reach: 1.9, rest: 1.7, run: 3.0, charge: 1, look: { coat: '#4a3a30', belly: '#5c4a3c', scale: 1.55, bulk: 1.4, len: 0.92, lw: 1.25, snout: 'boar', tail: 'stub', mane: 1, hump: 1 } },
     bear: { weak: 'slash', tough: 'crush', atk: 'slash', ticks: 6, hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
   };
+  Object.assign(BEAST, SPECIES); Object.assign(FOE_NAME, SPECIES_NAME); for (const k in SPECIES_DROPS) if (!DROPS[k]) DROPS[k] = SPECIES_DROPS[k]; /* the beasts of the wide world (bestiary.js) */
   function spawnBeast(type, den, area, elite) {
     const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
     const hp = Math.round(b.hp * (elite ? 3.2 : 1));
-    G.enemies.push({ type, beast: true, B: b, area, elite: elite || null, dmg: b.dmg * (elite ? 1.5 : 1), den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp, hpMax: hp, r: b.r * k, h: b.h * k, state: 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: b.poise * (elite ? 2 : 1), poiseMax: b.poise * (elite ? 2 : 1), slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r * k + 0.1, true), bar: mkBar(elite || ''), coin: b.coin * (elite ? 6 : 1), ph: 0, dir: 1, st: { t: 0 }, pose: {} });
+    if (b.calm) ch.root.visible = true;
+    G.enemies.push({ type, beast: true, B: b, area, elite: elite || null, dmg: b.dmg * (elite ? 1.5 : 1), den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp, hpMax: hp, r: b.r * k, h: b.h * k, state: b.calm ? 'graze' : 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: b.poise * (elite ? 2 : 1), poiseMax: b.poise * (elite ? 2 : 1), slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r * k + 0.1, true), bar: mkBar(elite || ''), coin: b.coin * (elite ? 6 : 1), ph: 0, dir: 1, st: { t: 0 }, pose: {} });
   }
   function spawnFox() { if (G.enemies.some(e => e.type === 'fox' && !e.area) || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
   // ---------- regions: country that is built as the hero nears it and let go when he is far away again.
@@ -1262,8 +1266,10 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
   const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
   for (const A of OUTS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
+  for (const A of CHUNKS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
+    land.update(P.x, P.z); /* the ground itself, a chunk at a time (T036) */
     for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) a.build(); else if (a.on() && d > 4) a.drop(); } // three chunks off (150 paces or more), where the haze hides what arrives
   }
   function loadWild(A, make = buildWild) {
@@ -1285,10 +1291,13 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     let mv = 0; ps.crouch = ps.lunge = ps.jaw = ps.ears = ps.shake = ps.hurt = 0; ps.lash = 0.15;
     const go = (a, sp) => { e.x += Math.sin(a) * sp * dt; e.z += Math.cos(a) * sp * dt; mv = Math.min(1, sp / 3); };
     const face = (a, k) => { let d = a - e.ang; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; e.ang += d * Math.min(1, k * dt); };
-    if (e.state !== 'dormant' && e.state !== 'home' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 36)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its lair
+    if (e.state !== 'dormant' && e.state !== 'home' && e.state !== 'graze' && (P.dead || Math.hypot(P.x - e.den.x, P.z - e.den.z) > 36)) { e.state = 'home'; e.aggro = false; } // it will not follow far from its lair
     switch (e.state) {
       case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 13) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
-      case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
+      case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = b.calm ? 'graze' : 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
+      /* a calm beast grazes about its ground: a few steps, a long stand; struck, it turns and fights (T039) */
+      case 'graze': { if (e.aggro) { e.state = 'fight'; e.cd = TICK; sfx('grunt'); break; } e.gz = (e.gz || 0) - dt; if (e.gz <= 0) { e.gz = 3 + 5 * Math.random(); const a = Math.random() * TAU, r = 2 + 5 * Math.random(); e.gx = e.den.x + Math.sin(a) * r; e.gzz = e.den.z + Math.cos(a) * r; }
+        const gx = e.gx - e.x, gz = e.gzz - e.z, gd = Math.hypot(gx, gz); if (gd > 0.4 && e.gz > 1.5) { face(Math.atan2(gx, gz), 4); go(e.ang, 0.9); } else ps.crouch = 0.12; break; }
       case 'emerge': face(toP, 6); if (dist > e.r + 1.0) go(e.ang, b.run * slow); else { e.state = 'fight'; e.cd = Math.max(e.cd || 0, TICK); } break;
       // In reach it fights by the tick, as the hero does (T005, build 76): no gathering itself, no spring to step aside from. It keeps
       // close, and every so many ticks it snaps; whether the snap lands, and how hard, is rolled (hurtPlayer).

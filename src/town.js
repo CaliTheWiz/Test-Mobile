@@ -499,20 +499,29 @@ export function foxModel(o = {}) {
   if (o.mane) for (let i = 0; i < 9; i++) put(body, new THREE.ConeGeometry(0.035, 0.14 - 0.008 * i, 4), dark, 0, 0.2 * B + 0.05 - 0.006 * i, (-0.36 + i * 0.085) * LN, -0.5); // a crest of bristles down the back
   const neck = grp(body, 0, 0.06, -0.38 * LN); put(neck, cyl(0.1 * B, 0.14 * B, 0.26, 8), coat, 0, 0.1, -0.06, -0.7);
   const hs = o.snout ? 1.15 * Math.sqrt(B) : 1, head = J.head = grp(neck, 0, 0.2, -0.13); head.scale.setScalar(hs); put(head, sph(0.13), coat, 0, 0, 0).scale.set(1.05, 0.9, 1);
-  if (o.snout === 'boar') { put(head, cyl(0.062, 0.095, 0.27, 9), coat, 0, -0.035, -0.2, Math.PI / 2); put(head, cyl(0.066, 0.066, 0.02, 9), dark, 0, -0.035, -0.34, Math.PI / 2); for (const s of [1, -1]) { put(head, new THREE.ConeGeometry(0.02, 0.15, 6), ivory, s * 0.085, -0.03, -0.25, -0.35, 0, s * 0.55); put(head, sph(0.05, 8, 6), coat, s * 0.07, -0.07, -0.16).scale.set(0.8, 0.7, 1.3); } } // a long blunt snout, tusks curling up from the jowls
+  if (o.snout === 'boar') { put(head, cyl(0.062, 0.095, 0.27, 9), coat, 0, -0.035, -0.2, Math.PI / 2); put(head, cyl(0.066, 0.066, 0.02, 9), dark, 0, -0.035, -0.34, Math.PI / 2); for (const s of [1, -1]) { if (!o.notusk) put(head, new THREE.ConeGeometry(0.02, 0.15, 6), ivory, s * 0.085, -0.03, -0.25, -0.35, 0, s * 0.55); put(head, sph(0.05, 8, 6), coat, s * 0.07, -0.07, -0.16).scale.set(0.8, 0.7, 1.3); } } // a long blunt snout, tusks curling up from the jowls
   else if (o.snout === 'bear') { put(head, sph(0.085), white, 0, -0.035, -0.13).scale.set(1.05, 0.82, 1.35); put(head, sph(0.03, 7, 6), dark, 0, -0.01, -0.245); put(head, sph(0.14), coat, 0, 0.02, 0.05).scale.set(1.15, 1, 0.9); } // a short broad muzzle on a wide skull
   else { for (const s of [1, -1]) put(head, sph(0.07, 8, 6), white, s * 0.07, -0.05, -0.04).scale.set(0.8, 0.8, 1.2); put(head, new THREE.ConeGeometry(0.07, 0.24, 8).rotateX(-Math.PI / 2), coat, 0, -0.02, -0.2).scale.y = 0.75; put(head, sph(0.022, 6, 5), dark, 0, 0, -0.32); }
   const jaw = J.jaw = grp(head, 0, -0.05, -0.05); put(jaw, new THREE.ConeGeometry(0.05, o.snout ? 0.2 : 0.22, 6).rotateX(-Math.PI / 2), white, 0, -0.012, o.snout === 'bear' ? -0.09 : -0.14).scale.set(o.snout ? 1.3 : 1, 0.5, 1);
   for (const s of [1, -1]) { const ear = J['ear' + (s > 0 ? 'R' : 'L')] = grp(head, s * (o.ears === 'round' ? 0.1 : 0.075), 0.08, 0.02); if (o.ears === 'round') { put(ear, sph(0.05, 8, 6), coat, 0, 0.03, 0).scale.z = 0.5; put(ear, sph(0.028, 6, 5), dark, 0, 0.03, -0.012).scale.z = 0.5; } else { put(ear, new THREE.ConeGeometry(0.055, o.snout ? 0.11 : 0.17, 4), coat, 0, o.snout ? 0.05 : 0.08, 0).scale.z = 0.45; put(ear, new THREE.ConeGeometry(0.03, 0.08, 4), dark, 0, o.snout ? 0.08 : 0.14, 0.004).scale.z = 0.45; } put(head, sph(0.018, 6, 5), dark, s * 0.06, 0.035, -0.1); }
   J.legs = [[0.1, -0.3, 1], [-0.1, -0.3, 1], [0.1, 0.3, 0], [-0.1, 0.3, 0]].map(([x, z, front]) => { const hip = grp(body, x * B, front ? -0.08 : 0, z * LN); put(hip, cyl(0.055 * LW, 0.04 * LW, 0.24, 6), coat, 0, -0.12, 0); put(hip, sph(0.07 * LW, 8, 6), coat, 0, -0.02, 0).scale.y = 1.3; const knee = grp(hip, 0, -0.24, 0); put(knee, cyl(0.032 * LW, 0.026 * LW, 0.22, 6), dark, 0, -0.11, 0); put(knee, sph(0.035 * LW, 6, 4), dark, 0, -0.22, -0.02).scale.set(1, 0.6, 1.4); return { hip, knee, front }; });
   J.tail = []; let parent = grp(body, 0, 0.06, 0.4 * LN); const stub = o.tail === 'stub'; for (let i = 0; i < 4; i++) { const seg = grp(parent, 0, 0, i ? (stub ? 0.04 : 0.15) : 0); put(seg, sph((0.1 - (i === 3 ? 0.03 : 0) + (i === 1 || i === 2 ? 0.02 : 0)) * (stub ? 0.3 : 1), 8, 6), i === 3 && !stub ? white : coat, 0, 0, stub ? 0.02 : 0.08).scale.set(0.95, 0.95, 1.5); J.tail.push(seg); parent = seg; }
+  /* more builds, for the beasts of the wide world (bestiary.js): horns, antlers, a fleece, long ears, long legs, a low belly */
+  if (o.horns === 'antler') for (const s of [1, -1]) { const b = grp(head, s * 0.06, 0.1, 0.02); b.rotation.z = -s * 0.45; put(b, cyl(0.012, 0.018, 0.3, 5), ivory, 0, 0.15, 0); for (let i = 0; i < 3; i++) put(b, cyl(0.008, 0.012, 0.14, 4), ivory, s * 0.03, 0.1 + i * 0.09, -0.04, -0.9, 0, -s * 0.5); }
+  else if (o.horns === 'horn') for (const s of [1, -1]) put(head, new THREE.ConeGeometry(0.022, 0.2, 6), ivory, s * 0.09, 0.14, 0.02, 0.25, 0, -s * 0.5);
+  else if (o.horns === 'ram') for (const s of [1, -1]) put(head, new THREE.TorusGeometry(0.07, 0.025, 6, 10, 4.4), ivory, s * 0.12, 0.04, 0.03, 0, Math.PI / 2, 0);
+  else if (o.horns === 'nose') { put(head, new THREE.ConeGeometry(0.035, 0.2, 6), ivory, 0, 0.06, -0.3, -0.5); put(head, new THREE.ConeGeometry(0.025, 0.1, 6), ivory, 0, 0.06, -0.2, -0.4); }
+  if (o.wool) for (let i = 0; i < 7; i++) put(body, lump(sph(0.13, 8, 6), 0.08, 9), coat, 0.1 * B * Math.sin(i * 2.1), 0.08 * B * Math.cos(i * 1.3), (-0.3 + i * 0.1) * LN).scale.set(1.1 * B, B, 1);
+  if (o.ears === 'long') for (const s of [1, -1]) put(head, new THREE.ConeGeometry(0.035, 0.26, 5), coat, s * 0.05, 0.2, 0.03).scale.z = 0.5;
+  if (o.tall) { for (const g of J.legs) g.hip.scale.y = o.tall; body.position.y = J.baseY = 0.5 + 0.46 * (o.tall - 1); }
+  if (o.squat) { for (const g of J.legs) g.hip.scale.y = o.squat; body.position.y = J.baseY = 0.5 - 0.46 * (1 - o.squat); }
   root.scale.setScalar(o.scale || 1.3);
   return { root, mats, J };
 }
 // Pose the fox. s: { move: 0..1, ph: stride, crouch, lunge, jaw, ears, lash, hurt, dead, t }
 export function poseFox(f, s) {
   const J = f.J, mv = s.move || 0, ph = s.ph || 0, c = s.crouch || 0, l = s.lunge || 0, d = s.dead || 0;
-  J.body.position.y = 0.5 - 0.17 * c - 0.06 * l + 0.03 * Math.abs(Math.sin(ph)) * mv - 0.3 * d;
+  J.body.position.y = (J.baseY || 0.5) - 0.17 * c - 0.06 * l + 0.03 * Math.abs(Math.sin(ph)) * mv - 0.3 * d;
   J.body.rotation.x = 0.16 * c - 0.1 * l + 0.04 * Math.sin(ph * 2) * mv; J.body.rotation.z = d * 1.45;
   J.head.rotation.x = -0.35 * c + 0.25 * l + (s.hurt || 0) * -0.5 + 0.2 * d; J.head.rotation.y = 0.5 * Math.sin(s.t * 18) * (s.shake || 0);
   J.jaw.rotation.x = (s.jaw || 0) * 0.65; J.earL.rotation.x = J.earR.rotation.x = (s.ears || 0) * 1.0; J.earL.rotation.z = (s.ears || 0) * 0.4; J.earR.rotation.z = -(s.ears || 0) * 0.4;
