@@ -51,15 +51,18 @@ export function createSky({ scene, camera, world }) {
   const dial = document.getElementById('sky'), tmp = new THREE.Color(), tmp2 = new THREE.Color(), sunDir = new THREE.Vector3(), key = new THREE.Vector3(), mDir = new THREE.Vector3();
   const cTopD = col('#4f96de'), cTopN = col('#060917'), cTopS = col('#3d4f96'), cHorD = col('#c6ddef'), cHorN = col('#121830'), cHorS = col('#f0a060'), cGrey = col('#8f98a2'), cSunD = col('#ffeacb'), cSunS = col('#ffb070'), cMoon = col('#8fa6e0'), hD = col('#dfeeff'), hN = col('#7088c8'), gD = col('#7d8a5a'), gN = col('#343a4c'), white = col('#ffffff');
   let tintT = 0, dialT = 0, landC = new THREE.Color(1, 1, 1);
-  const pickWeather = () => { const o = ODDS[sky.season], keys = Object.keys(o); let t = Math.random() * keys.reduce((a, k) => a + o[k], 0); for (const k of keys) if ((t -= o[k]) <= 0) return k; return 'clear'; };
+  // The weather is off for now (T064, the owner's word, to spare the phone): the sky stays clear, with no rain, snow, storm,
+  // mist or dawn mist. The day still turns and the seasons still colour the land. Set WEATHER to true to bring it back.
+  const WEATHER = false;
+  const pickWeather = () => { if (!WEATHER) return 'clear'; const o = ODDS[sky.season], keys = Object.keys(o); let t = Math.random() * keys.reduce((a, k) => a + o[k], 0); for (const k of keys) if ((t -= o[k]) <= 0) return k; return 'clear'; };
   const sky = {
     get clock() { return S.clock; }, set clock(v) { S.clock = v; tintT = 0; },
     get day() { return Math.floor(S.clock / DAY); }, get hour() { return (S.clock % DAY) / DAY * 24; }, get season() { return Math.floor(sky.day / SEASON_DAYS) % 4; }, get kind() { return S.kind; }, state: S, shade,
     label() { const h = Math.floor(sky.hour), m = Math.floor((sky.hour % 1) * 60); return `Day ${sky.day + 1}, ${SEASONS[sky.season]}, ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}, ${S.kind}`; },
-    set(kind, now) { S.kind = kind; S.next = 300 + Math.random() * 300; if (now) Object.assign(S.w, { cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 }, KINDS[kind]); }, // debug, and what sleep uses
+    set(kind, now) { if (!WEATHER) kind = 'clear'; S.kind = kind; S.next = 300 + Math.random() * 300; if (now) Object.assign(S.w, { cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 }, KINDS[kind]); }, // debug, and what sleep uses
     sleep() { S.clock = (Math.floor(S.clock / DAY) + 1) * DAY + DAY * 0.27; sky.set(pickWeather(), true); tintT = 0; }, // to the next morning
     update(dt, fx, fy, fz) {
-      S.clock += dt; if ((S.next -= dt) <= 0) sky.set(pickWeather());
+      S.clock += dt; if (!WEATHER && S.kind !== 'clear') sky.set('clear', true); /* (a save made in the rain wakes to a clear sky) */ if ((S.next -= dt) <= 0) sky.set(pickWeather());
       const W = S.w, K = KINDS[S.kind]; for (const k in W) W[k] += ((K[k] || 0) - W[k]) * Math.min(1, dt / 22); S.wind = 0.6 + 0.9 * W.storm + 0.3 * W.rain + 0.25 * Math.sin(S.clock * 0.01); windTick(dt, (S.wind - 0.3) / 1.5); wetness(S.wet);
       const f = (S.clock % DAY) / DAY, a = (f - 0.25) * 6.2832, e = Math.sin(a), dayK = ss(-0.14, 0.24, e), dusk = Math.max(0, 1 - Math.abs(e) / 0.32) * ss(-0.3, -0.05, e);
       sunDir.set(Math.cos(a) * 0.86, e, 0.36).normalize();
@@ -67,7 +70,7 @@ export function createSky({ scene, camera, world }) {
       const grey = tmp2.copy(cGrey).multiplyScalar(0.18 + 0.82 * dayK), top = U.top.value.copy(cTopN).lerp(cTopD, dayK).lerp(cTopS, dusk * 0.6).lerp(grey, W.cloud * 0.78), hor = U.hor.value.copy(cHorN).lerp(cHorD, dayK).lerp(cHorS, dusk * (1 - 0.7 * W.cloud)).lerp(grey, W.cloud * 0.7);
       if (S.flash > 0) { S.flash = Math.max(0, S.flash - dt * 5); top.lerp(white, S.flash * 0.5); hor.lerp(white, S.flash * 0.6); }
       U.sunD.value.copy(e > -0.1 ? sunDir : tmp.set(0, 0, 0) && sunDir.clone().negate()); U.sunC.value.copy(e > -0.1 ? cSunD : cMoon).lerp(cSunS, dusk).multiplyScalar((e > -0.1 ? 1 : 0.35) * (1 - 0.85 * W.cloud));
-      scene.background.copy(hor); scene.fog.color.copy(hor); const dawnMist = Math.max(0, 1 - Math.abs(f - 0.26) / 0.07) * 0.5;
+      scene.background.copy(hor); scene.fog.color.copy(hor); const dawnMist = WEATHER ? Math.max(0, 1 - Math.abs(f - 0.26) / 0.07) * 0.5 : 0;
       // the haze (atmos.js): thin and blue on a clear day, so the far hills and the castle show as paler and paler shapes;
       // thick and close in mist, rain and snow. It lies thickest at the hero's own level and thins going up.
       const thick = Math.max(W.fog, dawnMist * (1 - W.rain)), wet = Math.max(W.rain, W.snow);

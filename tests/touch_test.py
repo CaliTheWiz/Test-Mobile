@@ -239,6 +239,9 @@ with game() as pg:
     # T059: the hero wakes at the nearest of his bed and the waystones that are his
     rs = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};G.save.ways={village:1,city:1};P.x=20;P.z=-560;G.respawn();o.city=[Math.round(P.x),Math.round(P.z)];P.x=10;P.z=60;G.respawn();o.home=[Math.round(P.x),Math.round(P.z)];G.save.ways={village:1};P.x=20;P.z=-560;G.respawn();o.far=[Math.round(P.x),Math.round(P.z)];return o})()""")
     check('fallen in the city with its waystone his, the hero wakes there; without it, back in the farm town', abs(rs['city'][1] + 512) < 4 and rs['home'][1] > 60 and rs['far'][1] > 60, rs)
+    # T064: the weather is off for now: asked for rain, storm, mist or snow the sky stays clear, and nothing falls
+    wx = pg.evaluate("""()=>new Promise(res=>{const out=[];const ks=['rain','storm','mist','snow'];let i=0;const go=()=>{if(i<ks.length){__sky.set(ks[i++],true);setTimeout(()=>{const w=__sky.state.w;out.push([__sky.kind,w.rain,w.snow,w.storm,w.fog]);go()},400)}else res(out)};go()})""")
+    check('weather is off: the sky stays clear whatever is asked of it', all(k == 'clear' and r == 0 and sn == 0 and st == 0 and fg == 0 for k, r, sn, st, fg in wx), wx)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

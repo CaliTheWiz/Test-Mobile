@@ -93,6 +93,22 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
+### T064 Weather off for now
+- Where: everywhere
+- Problem (owner, build 93): "Remove weather for now to cut back on performance"
+- Check: whatever weather is asked for (rain, storm, mist, snow) the sky stays clear: nothing falls and no mist lies; a save made in the rain wakes clear; the day's light is otherwise unchanged
+- Pictures: `tests/shots/T064_sheet.png` (build 93 above with rain and mist asked for; build 94 below, same asks)
+- What changed (build 94): one switch in `src/sky.js` (`WEATHER = false`): the sky always picks clear, dawn mist is off. The day still turns and the seasons still colour the land. A check in the touch test asks for each kind and reads a clear sky
+- Review (someone who did not write it, from the task and the pictures): PASS. Rain streaks and grey mist in the build 93 pictures; both build 94 pictures clear and alike, nothing missing. Not judged: snow and storm were not pictured (the touch test reads them as clear), and there was no clear-day picture of build 93 to compare the light with
+- Status: done (build 94)
+
+### T063 The wide world is flat and basic
+- Where: everywhere outside the village, the old road and the city
+- Problem (owner, build 93): "everything is really flat and basic"; wants a different kind of country for each people's city, countries that run into each other, ground with varying shades and shading, and hills, mountains and forests
+- Check: a written plan the owner has agreed to (`docs/MAP_PLAN.md`); then its parts as tasks of their own, each with pictures
+- Pictures: `tests/shots/T063_before_sheet.png` (build 93: four places by the village beside the old road's forest and valley)
+- Status: open. Plan written (build 94); waiting on the owner's answers to its section 8
+
 ### T062 Unplayable on the phone: stutters, stops and waits for areas
 - Where: everywhere; the owner tried the village and the run to the castle on build 92 and could get no further
 - Problem (owner, build 92): "it eventually loaded but it has stutters and stops and loading times for areas" ... "we have to do the chunks". Measured here on that run (`python3 tests/roadrun.py`, the queue held to a phone's 5 ms): single frames of 293, 243, 139 and 105 ms making the old areas (west fields, valley, east marsh, mountain) all at once; 26 frames over 8 ms; and 755 queued jobs (trees, plants, beasts, rocks of the chunks either side of the road, which cannot even be seen from it), one at least every frame, a tree taking up to 10 ms here and several times that on a phone
@@ -101,7 +117,8 @@ These pass here but only the owner's phone can confirm them.
 - Build 93, what changed: trees, plants and rocks are copied from a few made once; what stands on a chunk is made only when the hero comes near it; from the old road or inside the city the chunks hidden behind the hills and walls are not made; the old road's areas and the outskirts are made in steps by the queue instead of all at once; a piece of ground is worked out a few rows a frame; the ground and the queue share one allowance a frame
 - Figures here (build 92 -> build 93; the test machine varies by a few ms a run): old road, longest frame 300-364 ms -> 22-25; frames over 30 ms 5-6 -> 0; over 12 ms 17 -> 5-6; over 8 ms 24-26 -> 13-16; sum 1930-1970 ms -> 460. Open country (run at a speed no rider reaches), longest 246-339 -> 21-41; over 30 ms 10-11 -> 0-2; sum 2130-2430 -> 1050-1140. On the road run only the road's own areas, the outskirts and the south road are made (no chunk either side). Touch test: all passed
 - Not met as written: "no more than a handful over 8 ms" (13-16 frames of 207 on the road; each is one step of 9-20 ms that could be cut finer), and the open run still shows an odd frame over 30 ms. Second passes would be new tasks
-- Status: open. Pushed as build 93 so it can be tried; NOT yet reviewed by someone who did not write it, and the phone decides whether it is playable
+- Review (someone who did not write it, by measuring both builds, 18 December): FAIL on one clause. Passed: no frame over 30 ms (worst 19 to 26 on the road, 19 to 20 in open country; build 92 gave 255 and 192); no chunk beside the old road is made on the road run (build 92 made eleven). Failed: "no more than a handful over 8 ms": 11 to 15 frames of 207 on every run, single steps of 8 to 17 ms (valley, mountain and east steps, the west and east areas at once, ground in open country). The touch test was not re-run by the reviewer
+- Status: open (the review failed it). Build 93 is out for the phone's verdict; cutting those steps finer is the remaining work
 
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
@@ -116,6 +133,19 @@ These pass here but only the owner's phone can confirm them.
 - Check: the off hand is on the weapon when standing and striking
 - Pictures: T031_before
 - Status: open
+
+## Backlog: the first day
+
+What the first day of play (the village, the old road and the city gate, about levels 1 to 15) must get right. The
+owner asked for this to be kept here (18 December). Each becomes numbered tasks when it is taken up.
+
+1. It loads and runs: no stutters or waits from the village to the castle (T062), and a start-up time the owner accepts (not yet measured).
+2. The controls never fight the player: taps, hold menu, tabs and bag by thumb, at a size the owner likes (T001 to T003, T029).
+3. The first ten minutes teach themselves: a new player knows what to tap first and gets a first kill, a first gathered thing and a first level unaided. Needs the owner's word on what a new player should do first.
+4. The core loop pays off: gather, make, equip, fight something a little harder, with numbers that feel right up the road.
+5. One of each system is met once: a fight by the tick, a skill station, a spell from the book, a task handed in, a waystone, a shop.
+6. The road to the city feels like a journey, and the gate like an arrival.
+7. The first ring of country round the village matches the old road (part of T063).
 
 ## Done
 
