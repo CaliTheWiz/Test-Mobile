@@ -191,8 +191,8 @@ with game() as pg:
     slam = False
     for _ in range(240):  # (the test machine runs the game slower than the clock: wait on what happens, not on the time)
         pg.wait_for_timeout(500)
-        if pg.evaluate("!!__b.slam"): slam = True; break
-    bq2 = pg.evaluate("""(()=>{const G=__game,o={};for(let i=0;i<60&&__b.alive;i++)G.dbg.strike(__b,60);o.dead=!__b.alive;o.stage=G.quest.stage('w.J4');const el=G.dbg.tappables().find(t=>t.k==='npc'&&t.ref.task==='w.J4');const c0=G.save.coin;G.dbg.talk(el.ref);for(let i=0;i<6&&G.say;i++)G.dbg.sayNext();o.done=G.quest.state('w.J4')===2;o.paid=G.save.coin>c0;return o})()""")
+        if pg.evaluate("(()=>{const G=__game,P=G.player;if(Math.hypot(P.x-__b.x,P.z-__b.z)>6){P.x=__b.x+2;P.z=__b.z;G.goal=null}if(G.fight!==__b)G.fight=null;return !!__b.slam})()"): slam = True; break  # (the hero is kept by the old beast: other beasts of the place may draw him off)
+    bq2 = pg.evaluate("""(()=>{const G=__game,o={};G.player.x=__b.x+2;G.player.z=__b.z;o.state=__b.state;for(let i=0;i<60&&__b.alive;i++)G.dbg.strike(__b,60);o.dead=!__b.alive;o.stage=G.quest.stage('w.J4');const el=G.dbg.tappables().find(t=>t.k==='npc'&&t.ref.task==='w.J4');const c0=G.save.coin;G.dbg.talk(el.ref);for(let i=0;i<6&&G.say;i++)G.dbg.sayNext();o.done=G.quest.state('w.J4')===2;o.paid=G.save.coin>c0;return o})()""")
     check('an old beast keeps the lair of the orc seat, and gathers for a slam', bq['boss'] and bq['big'] and 'Old' in (bq['name'] or '') and slam, bq)
     tap(pg, '#tabs [data-tab=quests]'); pg.wait_for_timeout(500); ql = pg.evaluate("[...document.querySelectorAll('[data-q]')].map(b=>b.className.replace('pl ','').trim())"); tap(pg, '#tabs [data-tab=quests]')
     check('the quest log lists what is in hand first, then what is not begun, then what is done (T046)', len(ql) >= 70 and ql == sorted(ql, key=lambda c: ['going', 'none', 'done'].index(c.split()[0])), [len(ql), [c for c in ql if not c.startswith('none')], ql[-3:]])
@@ -236,6 +236,9 @@ with game() as pg:
     teleport(pg, -260, -100); pg.wait_for_timeout(2500); lo = pg.evaluate("[...new Set(__game.dbg.region('chE8').rocks.map(r=>r[2]))].sort().join()")
     sea = pg.evaluate("(()=>{const G=__game;return [!!G.items.salmon,!!G.items.cookedseafish,G.items.silverore.n,G.dbg.quays().length]})()")
     check('low country holds copper and tin, the orc hold gold and silver; salmon, sea fish and silver exist', lo == 'copper,tin' and 'gold' in hi and 'silver' in hi and sea[0] and sea[1], [lo, hi, sea])
+    # T059: the hero wakes at the nearest of his bed and the waystones that are his
+    rs = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};G.save.ways={village:1,city:1};P.x=20;P.z=-560;G.respawn();o.city=[Math.round(P.x),Math.round(P.z)];P.x=10;P.z=60;G.respawn();o.home=[Math.round(P.x),Math.round(P.z)];G.save.ways={village:1};P.x=20;P.z=-560;G.respawn();o.far=[Math.round(P.x),Math.round(P.z)];return o})()""")
+    check('fallen in the city with its waystone his, the hero wakes there; without it, back in the farm town', abs(rs['city'][1] + 512) < 4 and rs['home'][1] > 60 and rs['far'][1] > 60, rs)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

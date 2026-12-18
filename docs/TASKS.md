@@ -109,6 +109,24 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T060 Settlements on level ground had no houses; stations stood on the roads
+- Where: the hamlets of the west fields, east marsh and north heath; every settlement's range, furnace, anvil and chest; short roads
+- Problem (seen on a look round in build 91): the fix of build 88 let level chunks have country but their hamlets still had no houses or people (a second place counted level ground as wet); stations were set at fixed places and often on a road; short roads kinked
+- Check: the three hamlets have houses and people; in a settlement nothing stands on a road's surface; a short road runs without a kink
+- Pictures: QA (west fields, north heath, east marsh road, orc seat)
+- Status: done (build 91)
+- Reviewer: first review failed two parts (an anvil on a road; a notch where the east marsh's old road runs on as the new one); the anvil is now placed like the rest and every place a road enters a chunk has a round of worn earth; second review: both pass. The second reviewer saw a well astride a road's edge, which the well (or the fire) is now placed to avoid as well.
+- Result: stations, the chest and the well or fire are set round the meeting of the roads wherever no road runs. Left for later: a seat's waystone can stand on a road (its place must be known before the roads are); boulders can lie on a road.
+
+### T059 Dying far from home means a walk across the world
+- Where: anywhere outside the village
+- Problem: the hero always woke at his bed in the farm town; the world is now nearly three thousand paces across and his coin lies where he fell
+- Check: he wakes at whichever is nearest to where he fell: his bed, or a waystone that is his
+- Pictures: none (where he wakes is checked by the touch test)
+- Status: done (build 91)
+- Reviewer: pass, from the change itself (notes: a waystone wake is always on the ground floor; the test cannot tell the bed from the farm town's waystone).
+- Result: as the check says. This softens death in the far lands: the owner may want it otherwise (a choice of the kind the rules ask to be flagged).
+
 ### T058 The same four ores and one fish everywhere
 - Where: rocks, ponds and quays of the wide world
 - Problem: the owner asked for "the biomes with the resources per area/level"; above level 18 every working held coal and iron, and every water trout

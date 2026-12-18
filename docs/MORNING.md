@@ -1,6 +1,6 @@
 # The overnight run: what to check
 
-Written for the owner's morning review. Builds 80 to 90 were made in one unattended run on 2026-12-18, one part at a
+Written for the owner's morning review. Builds 80 to 91 were made in one unattended run on 2026-12-18, one part at a
 time by the repo's process (task, pictures, a reviewer who did not write it, the touch test, push). Each part below has
 a place to go and something to look for, so it can be graded. `docs/TASKS.md` has the full record of every task.
 
@@ -19,6 +19,7 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 | 85 | Notes from the reviewers: signposts, shores, marks of the peoples, waystone bases | T037, T038, T041, T043, T050 |
 | 86 | A map of the world, opened from the small map; each chunk entered is named | T051 |
 | 87 | A foe's level in the list of options; ranges, furnaces and anvils in settlements; islets and wrecks at sea | T052, T053, T054 |
+| 91 | Waking at the nearest waystone that is yours; hamlets on level ground get their houses; stations stand off the roads | T059, T060 |
 | 90 | Silver, gold and gems in the high lands' rock; salmon and sea fish; taps survive a faulty thing | T058 |
 | 89 | Ships between the harbour, the elven harbour and the orc landing; a stone quay | T057 |
 | 88 | New country is made a little a frame, not all at once; chunks named for one thing have it (fort, quay, smelter, towers, mills, arena, stalls) | T055, T056 |
@@ -70,6 +71,9 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 
 16. **Ships (89).** At the harbour's quay (south road from the village, then west to the shore) "Ship" offers a
     passage to the elven harbour or the orc landing, twenty coin; each sails back.
+
+17. **Death far from home (91).** You now wake at whichever is nearest to where you fell: your bed, or a waystone
+    that is yours. *To decide:* whether that is too kind.
 
 ## What is not done, and what needs your word
 
