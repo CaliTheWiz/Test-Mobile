@@ -53,6 +53,7 @@ const ui = {
   toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; const box = $('#toast'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3000); },
   banner(t, p) { const b = $('#banner'); $('#banT').textContent = t; $('#banP').textContent = p || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); },
   xpDrop(skill, n) { const i = SKILL_INFO[skill], d = document.createElement('div'); d.className = 'xp'; d.innerHTML = `<b style="background:${i.c}">${i.i}</b>+${n}`; const box = $('#xpd'); box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.remove(), 1600); },
+  ride(has, on) { const o = $('#orbRide'); o.hidden = !has; o.classList.toggle('on', !!on); }, /* the saddle button: shown once a mount is earned, lit while riding (T035) */
   persist() { if (game.save && slot >= 0) { game.keepPlace(); game.save.saved = Date.now(); writeSlot(slot, game.save); } },
   died() { if (mode !== 'play') return; setMode('dead'); const d = $('#died'); d.classList.add('on'); requestAnimationFrame(() => d.classList.add('show')); },
 };
@@ -345,3 +346,5 @@ if ('serviceWorker' in navigator && ((location.protocol === 'https:' && /github\
 window.__game = game; window.__input = input; window.__renderer = renderer; // (tests read renderer.info: what one frame draws)
 // Debug hooks used by the automated screenshot tests.
 window.__dbg = { pst, preview: () => preview, turn: a => { prevAng = a; }, inspect, weapon: w => setWeapon(preview, w) };
+
+onTap($('#orbRide'), () => { if (game.ride && mode === 'play') game.ride.toggle(); });

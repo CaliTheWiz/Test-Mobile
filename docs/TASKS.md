@@ -107,19 +107,19 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: T038_before, T038_after
 - Status: open
 
+### T043 The peoples: second notes from review
+- Where: any settlement of the wide world; the stable post
+- Problem (reviewer, build 82): orc, reptilian and beastfolk wear a human beard, which hides the orc's tusks; the reptilian's snout barely shows; reptilian and beastfolk wear the same yellow tunic, and every people the same cut; goblin and imp hamlets are sparse; the rider sits on the horse's neck with no saddle; the stable post's rail is hard to see
+- Check: no beard on any people but humans and giants; tusks and snout seen at normal zoom; each people has its own colours of dress; the rider sits mid-back on a saddle
+- Pictures: T043_before, T043_after
+- Status: open
+
 ### T041 The new country: first notes from review
 - Where: any chunk of the wide world
 - Problem (reviewer, build 81): farm country has no farms to see and is the forest's green; signposts are thin sticks with no arms to read; shores are bare; sheep are knee-high and the great tusker three men tall with a tube for a snout; calm animals take no notice of hunters; name labels hide behind health bars
 - Check: fields show fenced crops from any road meeting; a signpost's arms can be seen at normal zoom; a shore has rocks or reeds; a sheep stands waist-high, a tusker no more than twice a man
 - Pictures: T041_before, T041_after
 - Status: open
-
-### T035 The first mount, earned
-- Where: the stables in the city's gate district
-- Problem: the owner agreed: double pace, get down to fight, the first one earned not bought
-- Check: a task at the stables gives a mount; riding is twice the running pace on open ground; a fight, a door or a stair puts the hero on his feet
-- Pictures: T035_before, T035_after
-- Status: open (what the earning task is: placeholder until the owner says)
 
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
@@ -136,6 +136,26 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T035 The first mount, earned
+- Where: the stables in the city's gate district
+- Problem: the owner agreed: double pace, get down to fight, the first one earned not bought
+- Check: a task at the stables gives a mount; riding is twice the running pace on open ground; a fight, a door or a stair puts the hero on his feet
+- Pictures: T035_before, T035_after
+- Status: done (build 82)
+- Result: a stable post stands by the stables in the gate district. Eight sheaves of wheat (a placeholder task) earn a horse for good; a saddle button then shows beside the orbs. Riding is twice the running pace; a fight, a blow, a doorway, a stair or any work puts the hero on his feet. The quartermaster's chest also gives the horse, for testing. First try bound the button to a click that a finger never sends: found by the touch test, fixed.
+- Reviewer: pass.
+- Waiting on the phone: how riding feels; whether the saddle button is easy to hit.
+
+### T042 Eight of the nine peoples are nowhere to be seen
+- Where: every chunk of the plan that is a people's (81 chunks); `src/folk.js`, `src/chunks.js`
+- Problem: the owner asked for "all the races"; only humans existed, and only in the village and the city
+- Check: each people can be told from the others at a glance (build, skin, height, marks); each of their chunks has a settlement in their own manner of building where its roads meet, the nine seats larger; its people stand about and can be spoken to; camps hold raiders who fight
+- Pictures: T042_a (nine settlements), T042_faces (one of each people beside the hero)
+- Status: done (build 82)
+- Result: nine peoples on the hero's own figure (elves slim and pale with pointed ears, orcs heavy and green with tusks, goblins small, pixies tiny with wings, imps small, red and horned, giants twice a man, reptilians scaled with snout, tail and crest, beastfolk furred with muzzle and tail). Nine manners of house. Hamlets of five houses; the nine seats have twelve. Each settlement has a trader's chest (the same store as the city's for now). People say one of two neutral lines each (placeholders: the owner's to write). Camps have three raiders of the chunk's people (outlaws in human lands), one a chief, with sword, bow or staff, fighting by the tick at the chunk's level.
+- Reviewer: first review failed (orc, reptilian and beastfolk read as recoloured humans: their marks sat inside the neck, and all had human hair); marks moved to the head and made bold, heads bald; second review: pass, narrowly.
+- Could not be checked here: whether raiders are fair at their levels; frame rate in a seat. People and herds are not drawn beyond 70 paces, because each figure is costly (about 39,000 triangles).
 
 ### T036 The ground, one piece a chunk
 - Where: `src/ground.js`, `src/land.js`

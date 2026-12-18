@@ -389,7 +389,7 @@ export function buildHumanoid(o) {
   const gpiece = s => GEAR[s][gear[s] || 0] || GEAR[s][0], gid = s => human ? (gpiece(s).as || gpiece(s).id) : (gear[s] || 'none'); /* a tiered piece is drawn as the piece it is a kind of (as), in its own metal */
   const worn = human ? ['body', 'head', 'legs', 'hands', 'feet'].map(gpiece).filter(g => g.tier && (g.wt === 'plate' || g.wt === 'mail')).sort((a, b) => b.tier - a.tier)[0] : null, mcol = worn ? worn.tint : '#8d9299', dcol = worn ? '#' + new THREE.Color(worn.tint).multiplyScalar(0.62).getHexString() : '#555a62';
   const M = {
-    skin: L(human ? SKIN[app.skin ?? 1] : kind === 'grunt' ? '#d6ceb4' : '#3a3540'),
+    skin: L(human ? (app.skinCol || SKIN[app.skin ?? 1]) : kind === 'grunt' ? '#d6ceb4' : '#3a3540'),
     hair: L(human ? HAIRC[app.hairc ?? 1] : '#222'),
     dye: L(human ? CLOTH[app.topc ?? 0] : kind === 'brute' ? '#a01f1f' : '#7a3f36'),
     cloth: L(human ? CLOTH[app.legsc ?? 3] : '#39342f'), shoe: L(human ? SHOEC[app.feetc ?? 0] : '#33241a'),
@@ -490,7 +490,7 @@ export function buildHumanoid(o) {
     const lash = mesh(J.head, tor(show, 0.0022, Math.PI), M.eye, s * ex, ey, fl + 0.0015, false); lash.scale.set(1.2, 0.62, 1); // the line of the upper lid
   }
   if (human) {
-    if (head !== 'hood' && head !== 'helm') mesh(J.head, hairGeo(o.fine ? 0.0075 : 0.0155), M.hair);
+    if (head !== 'hood' && head !== 'helm' && app.hair !== 'bald') mesh(J.head, hairGeo(o.fine ? 0.0075 : 0.0155), M.hair);
     if (app.face) {
       // full beard: a layer grown out of the jaw, chin and upper lip, feathered away along its upper line and round the lips
       const HF = headField(), sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };

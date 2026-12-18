@@ -203,6 +203,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
    them, and whichever tab is open as a panel beside them. The world stays live behind it all. */
 #stat,#pauseBtn,#emb,#cluster .btn.small{display:none!important}
 #mini{left:auto!important;right:calc(var(--sr) + 4px)!important;top:calc(var(--st0) + 2px)!important;width:104px!important;height:104px!important;zoom:1!important;border:2px solid #3a3226;box-shadow:0 0 0 2px #14100b}
+.orb.ride{background:#3a2f22;display:grid;place-items:center;cursor:pointer;pointer-events:auto}.orb.ride svg{width:70%;height:70%}.orb.ride.on{background:#7a5a1e;box-shadow:0 0 6px #ffd24a}.orb.ride[hidden]{display:none}#orbs:has(#orbRide:not([hidden])){width:138px}
 #orbs{position:absolute;right:calc(var(--sr) + 4px);top:calc(var(--st0) + 112px);width:104px;display:flex;justify-content:space-between;align-items:center;padding-right:38px;box-sizing:border-box}
 .orb{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid #3a3226;background:#14100b;overflow:hidden;box-shadow:0 0 0 1px #14100b}
 .orb i{position:absolute;left:0;right:0;bottom:0;height:100%;background:#a31a1a;transition:height .2s}.orb.mp i{background:#2552c4}
@@ -233,7 +234,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 
 /* build 72: the same screen, smaller */
 #mini{width:84px!important;height:84px!important}
-#orbs{top:calc(var(--st0) + 90px);width:84px;padding-right:29px}.orb{width:24px;height:24px;border-width:1.5px}.orb b{font-size:10.5px}
+#orbs{top:calc(var(--st0) + 90px);width:84px;padding-right:29px}#orbs:has(#orbRide:not([hidden])){width:112px}.orb{width:24px;height:24px;border-width:1.5px}.orb b{font-size:10.5px}
 #topr{top:calc(var(--st0) + 90px)!important}#sky{width:24px;height:24px;border-width:1.5px}#sky i{left:8px;top:8px;width:8px;height:8px}
 #tabs{top:calc(var(--st0) + 121px);width:88px;grid-template-columns:1fr 1fr 1fr;gap:2px}#tabs button{height:27px;border-width:1.5px;border-radius:3px}#tabs button svg{width:16px;height:16px}
 #panel{right:calc(var(--sr) + 94px);width:140px;font-size:11.5px}#panel header{padding:3px 6px 2px;font-size:11.5px}#panel header span{font-size:10.5px}
@@ -281,11 +282,11 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div id="stat"><div class="por"><span id="clvl">3</span></div>
     <div class="bars"><div class="b hp"><u></u><i></i><em id="hpt"></em></div><div class="b st"><i></i></div><div class="b mp"><i></i></div><div id="flaskInfo"></div></div></div>
   <div id="topr"><div id="sky" role="img"><i></i></div><div id="emb"><i></i><span id="embn">0</span></div><button id="pauseBtn" class="pe" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="1" width="4" height="16" fill="#e9d6a6"/><rect x="10" y="1" width="4" height="16" fill="#e9d6a6"/></svg></button></div>
-  <div id="orbs"><div class="orb hp" id="orbHp" title="Health"><i></i><b>10</b></div><div class="orb mp" id="orbMp" title="Mana"><i></i><b>0</b></div></div>
+  <div id="orbs"><div class="orb ride" id="orbRide" title="Mount" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#f0e2b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19v-6c0-3 2-5 5-5h5l3-4 1 3 2 2-1 2-3-.5V19M9 19v-5M15 13v6"/></svg></div><div class="orb hp" id="orbHp" title="Health"><i></i><b>10</b></div><div class="orb mp" id="orbMp" title="Mana"><i></i><b>0</b></div></div>
   <div id="tabs" class="pe"></div>
   <div id="panel" class="pe"><header><b id="ptitle"></b><span id="pnote"></span></header><div id="pcontent"></div></div>
   <div id="fps"></div>
-  <div id="buildno">build 81</div>
+  <div id="buildno">build 82</div>
   <div id="world"></div>
   <div id="bossbar"><div class="bn">Boss</div><div class="bb"><u></u><i></i></div></div>
   <div id="joyZone" class="pe"></div><div id="joy"><div id="knob"></div></div>

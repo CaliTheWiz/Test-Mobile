@@ -5,11 +5,12 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, walkY, roadX, GATE, inCity } from './land.js';
+import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
 import { CHUNKS, buildChunk } from './chunks.js';
+import { buildFolk, RACES, WORDS } from './folk.js';
 import { SPECIES, SPECIES_NAME, SPECIES_DROPS } from './bestiary.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
@@ -140,7 +141,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.dead) return false;
     if (src && src.alive && typeof src.x === 'number' && !level(src)) return false;
     if (P.iframe > 0) return false;
-    retaliate(src); P.iframe = 0.5; // one blow at a time, as a tick fight goes
+    if (P.riding) setRide(false); retaliate(src); P.iframe = 0.5; // one blow at a time, as a tick fight goes
     // what strikes the hero does 0 up to its most (an eighth of the old figures); armour turns more blows to 0
     const kind = src && src.B && src.B.atk, vs = kind ? (gs[{ slash: 'ds', pierce: 'dp', crush: 'dc' }[kind]] || 0) / 100 : 0, most = Math.max(1, Math.round(dmg / 8)); dmg = Math.random() < Math.max(0, Math.min(0.75, P.def + vs + (P.buffs && P.buffs.ward ? P.buffs.ward.v : 0))) * 0.8 ? 0 : Math.floor(Math.random() * (most + 1));
     if (dmg <= 0) { splat(P.x, G.baseY + P.y + 1.3, P.z, 0); sfx('block'); return false; }
@@ -265,7 +266,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.tool && !(P.act && P.act.name === 'work')) { P.tool = null; setWeapon(P.ch, P.weapon); }
     if (I.take('interact')) interact();
     // movement
-    const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > (P.top || 0) + 0.01 ? 0.9 : 1);
+    const act = P.act; let mvx = 0, mvz = 0, sp = RUN * (P.y > (P.top || 0) + 0.01 ? 0.9 : 1) * (P.riding ? 2 : 1); /* mounted: twice the pace (T035) */
     if (act) sp *= act.move || 0;
     if (moving() && sp > 0) { const m = Math.min(1, Math.hypot(I.mx, I.my)); mvx = I.mx * sp; mvz = I.my * sp; if (!act || act.move >= 1) { const to = I.aim && !act ? Math.atan2(I.aim.x, I.aim.z) : G.lock && G.lock.alive && !act ? Math.atan2(G.lock.x - P.x, G.lock.z - P.z) : stickAng(); turn(P, to, dt * 16); } P.kpm = 1.75 + 1.5 * (1 - Math.min(1, m * sp / RUN)); P.walk += dt * m * sp * P.kpm; }
     else if (!act && I.aim) turn(P, Math.atan2(I.aim.x, I.aim.z), dt * 14); // while you aim, the hero turns to face it: that is the only aiming feedback
@@ -318,8 +319,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     world.resolve(P, 0.4);
     const spd = Math.hypot(P.vx, P.vz) / RUN;
     const an = P.act ? P.act.name : null;
-    animate(P.ch, { kpm: P.kpm || 1.75, t: G.time, speed: an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
-    P.ch.root.position.set(P.x, P.y + G.baseY, P.z); P.ch.root.rotation.y = P.ang;
+    animate(P.ch, { kpm: P.kpm || 1.75, t: G.time, speed: P.riding || an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
+    P.ch.root.position.set(P.x, P.y + G.baseY + (P.riding ? 1.32 : 0), P.z); P.ch.root.rotation.y = P.ang; rideTick(dt, spd);
     P.blob.position.set(P.x, 0.06 + G.baseY + (P.top || 0), P.z); P.blob.scale.setScalar(0.55 / (1 + Math.max(0, P.y - (P.top || 0)) * 0.5));
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
@@ -346,9 +347,9 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const TICK = 0.6, ATK_TICKS = { sword: 4, bow: 4, magic: 5 }, REACH = { sword: 1.25, bow: 7.5, magic: 7.5 };
   G.goal = null; G.fight = null;
   const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
-  const foeName = e => e.elite || FOE_NAME[e.type] || e.type;
+  const foeName = e => e.label || e.elite || FOE_NAME[e.type] || e.type;
   const NODE_NAME = { armoury: "Quartermaster's chest", shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
-  const nodeName = n => n.way ? WAYS[n.way].n : n.school ? SCHOOLS[n.school].n.replace('spellbook', 'lectern') : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
+  const nodeName = n => n.kind === 'stable' ? 'Stable post' : n.way ? WAYS[n.way].n : n.school ? SCHOOLS[n.school].n.replace('spellbook', 'lectern') : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
@@ -364,7 +365,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
         else if (n.kind === 'range') acts = ['Cook'];
         else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
-        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'way') { acts = [WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !ways()[n.way] ? 'Mend' : 'Touch']; h = 1.6; } else if (n.kind === 'teach') { acts = ['Read']; h = 1.5; }
+        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'stable') acts = ['Ask']; else if (n.kind === 'way') { acts = [WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !ways()[n.way] ? 'Mend' : 'Touch']; h = 1.6; } else if (n.kind === 'teach') { acts = ['Read']; h = 1.5; }
         else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
         else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
         else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
@@ -495,11 +496,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
     else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
     else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
-    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury' || n.kind === 'way') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
+    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury' || n.kind === 'way' || n.kind === 'stable') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
     if (!job) return;
-    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'way') return useWay(job.node); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'way') return useWay(job.node); if (job.kind === 'stable') return openStable(); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
   }
   function inReach(c) {
     const d = Math.hypot(c.x - P.x, c.z - P.z);
@@ -575,7 +576,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -704,6 +705,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) tint(e, e.slow > 0 ? '#12305a' : '#000000'); } else if (e.slow > 0 && e.alive) tint(e, '#12305a'); else if (e.slow > -0.1 && e.slow <= 0) tint(e, '#000000');
       if (e.dummy) { e.blob.position.set(e.x, e.ch.root.position.y + 0.06, e.z); e.ch.root.rotation.z = e.flash > 0 ? 0.08 : 0; if (e.mend > 0 && (e.mend -= dt) <= 0) e.hp = e.hpMax; continue; }
       if (e.live) { if (updateLive(e, dt)) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
+      if (e.folk) { updateFolk(e, dt); continue; }
       if (e.beast) {
         if (!e.alive) { e.t += dt; e.pose.dead = Math.min(1, e.t / 0.5); e.pose.move = 0; e.pose.t = G.time; poseFox(e.ch, e.pose); e.blob.visible = false; if (e.t > 2.2) e.ch.root.position.y = -(e.t - 2.2) * 0.6; if (e.t > 3.2) { removeEnemy(e); G.enemies.splice(i, 1); } continue; }
         updateFox(e, dt); if (e.state !== 'dormant') world.resolve(e, e.r); { const gy = world.groundY(e.x, e.z); e.ch.root.position.set(e.x, gy, e.z); e.ch.root.rotation.y = e.ang + Math.PI; e.blob.position.set(e.x, gy + 0.06, e.z); } continue; // (the beast is modelled with its head towards -z, so it is turned about to face the way it is going)
@@ -868,6 +870,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   addNode('smelt', 100, -600, 0.85, () => furnaceModel(), 2.1); addNode('forge', 104, -603.5, 0.4, () => anvilModel(), 1.6); { const t = addNode('table', 97, -604, 0.78, () => tableModel()); t.col.h = 0.8; } // a smith's yard in the trades district of the city, open to all
   for (const [school, x, z, c] of [['human', -11.5, -541.5, '#bfe6ff'], ['elf', -28, -686, '#9ad08a']]) { const n = addNode('teach', x, z, 0.5, () => lecternModel(c), 1.9); n.school = school; } // where each school is taught: a lectern with its book (nobody stands at it yet)
   for (const id in WAYS) { const W = WAYS[id], n = addNode('way', W.stone[0], W.stone[1], 0.9, () => waystoneModel(), 2.0); n.way = id; (G.wayNodes ||= []).push(n); } // waystones: where teleports arrive (T034)
+  addNode('stable', -33.2, -532.6, 0.9, () => stablePost(), 2.2); // the stables in the gate district: where the first mount is earned (T035)
   addNode('armoury', 110, -716.5, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // the quartermaster's chest in the barracks' drill yard: every weapon, set and spell, for trying (T028)
   addNode('shop', -87, -633.6, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0); // a trader's strongbox in the market: tap to trade
   const table = addNode('table', town.table[0], town.table[1], 0.78, () => tableModel()); table.col.h = 0.8; const shelf = addNode('shelf', town.shelf[0], town.shelf[1], 0, () => shelfModel());
@@ -1044,6 +1047,19 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     for (const n of npcs) { if (n.B === undefined) n.B = at(n.x, n.z); if (n.B) n.ch.root.visible = (n.B.fade.f0 ?? 1) > 0.05; } // those indoors go with their floor
   }
   // ---------- the spell book: places the hero can be carried to by magic. More are added as the world grows.
+  // ---------- the mount (T035). Earned once at the stables, then called and sent away with the saddle button. Riding is
+  // twice the running pace. A fight, a blow, a doorway, a stair or any work puts the hero back on his feet.
+  let horse = null;
+  const canRide = () => !G.indoor && !G.fight && !P.act && !P.dead && Math.round(P.lv || 0) === 0 && !(inCity(P.x, P.z) && CITY_GRID.ramp(Math.floor((P.x - CITY.x0) / CITY_GRID.size), Math.floor((P.z - CITY.z0) / CITY_GRID.size)) >= 0);
+  function setRide(on) { if (on === !!P.riding) return; if (on && (!G.save.mount || !canRide())) { if (G.save.mount) ui.toast('Not here'); sfx('nostam'); return; } P.riding = on;
+    if (on && !horse) { horse = foxModel({ coat: '#7a5232', belly: '#7a5232', scale: 2.7, bulk: 1.15, len: 1.2, lw: 1.0, tall: 1.4, mane: 1, snout: 'boar', notusk: 1, tail: 'stub', hairtail: 1 }); horse.pose = {}; horse.ph = 0; scene.add(horse.root); }
+    if (horse) horse.root.visible = on; sfx(on ? 'ui' : 'step'); if (ui.ride) ui.ride(!!G.save.mount, on); }
+  function rideTick(dt, spd) { if (!P.riding) return; if (!canRide()) return setRide(false); horse.ph += dt * spd * 14; const ps = horse.pose; ps.move = Math.min(1, spd / 2); ps.ph = horse.ph; ps.t = G.time; ps.lash = 0.1; poseFox(horse, ps); horse.root.position.set(P.x, G.baseY + P.y, P.z); horse.root.rotation.y = P.ang + Math.PI; }
+  G.ride = { toggle: () => setRide(!P.riding), on: () => !!P.riding, has: () => !!G.save.mount };
+  // the stable keeper's post: the first mount is earned (a placeholder task until the owner says what it is: fodder)
+  function openStable() { if (G.save.mount) { ui.toast('Your horse is stabled here. Call it with the saddle button'); return; } if (bagCount(G.save.bag, 'wheat') < 8) { sfx('nostam'); ui.toast('A horse for you to keep: bring eight sheaves of wheat for fodder'); return; } take('wheat', 8); G.save.mount = 1; sfx('level'); ui.toast('The horse is yours. Call it with the saddle button'); if (ui.ride) ui.ride(true, false); ui.persist(); }
+  function stablePost() { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), H = new THREE.MeshLambertMaterial({ color: '#c8a850' }), put = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = true; g.add(o); };
+    for (const x of [-1.1, 1.1]) put(new THREE.CylinderGeometry(0.09, 0.1, 1.3, 6), W, x, 0.65, 0); put(new THREE.CylinderGeometry(0.07, 0.07, 2.5, 6), W, 0, 1.15, 0, Math.PI / 2); put(new THREE.BoxGeometry(1.5, 0.5, 0.7), W, 0, 0.25, 0.9); put(new THREE.BoxGeometry(1.3, 0.14, 0.5), H, 0, 0.5, 0.9); return { g }; }
   // ---------- magic by the book (T033, T034). The spellbook in the off hand is the spells you can read; a staff or wand
   // channels its bolts. Every spell of the book shows on its page; it can be cast once the Magic level is reached and, for a
   // teleport, once its waystone is yours. One bolt may be set to cast on the tick in place of the staff's plain bolt.
@@ -1093,8 +1109,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // the game with, and plainly so; the owner decides whether it stays when the game is played in earnest.
   function openArmoury(sub) { const row = (id, name, sub2, icon = '') => ({ id, name, icon, n: 1, sub: sub2 }), give = id => { if (!G.bag.add(id, 1)) ui.toast('Bag full'); else sfx('pickup'); };
     if (!sub) { const rows = []; for (let t = 1; t < TIERS.length; t++) rows.push(row('w' + t, TIERS[t].n + ' weapons', 'all 17 kinds, level ' + TIERS[t].lv)); rows.push(row('u', 'The three uniques', 'from the great beasts'));
-      for (const w in WEIGHTS) rows.push(row('a:' + w, w[0].toUpperCase() + w.slice(1) + ' armour', 'a full set of any tier')); rows.push(row('sp', 'Every spellbook and waystone', 'both books; all teleports opened'), row('lv', 'Levels for trying things', 'Melee, Ranged and Magic to 25'), row('mat', 'Bars, logs, hides and wool', '10 of each'), row('coin', '1000 coin', ''));
-      return ui.cook(rows, id => { if (id === 'sp') { for (const b in SCHOOLS) if (!hasBook(b)) G.bag.add('off.book.' + b, 1); for (const k in WAYS) ways()[k] = 1; (G.wayNodes || []).forEach(setWayLook); ui.toast('Both spellbooks are in your bag; every waystone is yours'); ui.persist(); }
+      for (const w in WEIGHTS) rows.push(row('a:' + w, w[0].toUpperCase() + w.slice(1) + ' armour', 'a full set of any tier')); rows.push(row('sp', 'Every spellbook, waystone and a horse', 'both books; all teleports opened; a mount'), row('lv', 'Levels for trying things', 'Melee, Ranged and Magic to 25'), row('mat', 'Bars, logs, hides and wool', '10 of each'), row('coin', '1000 coin', ''));
+      return ui.cook(rows, id => { if (id === 'sp') { for (const b in SCHOOLS) if (!hasBook(b)) G.bag.add('off.book.' + b, 1); for (const k in WAYS) ways()[k] = 1; (G.wayNodes || []).forEach(setWayLook); G.save.mount = 1; if (ui.ride) ui.ride(true, !!P.riding); ui.toast('Both spellbooks are in your bag; every waystone is yours'); ui.persist(); }
         else if (id === 'lv') { for (const k of ['melee', 'ranged', 'magic']) G.save.xp[k] = Math.max(G.save.xp[k], xpFor(25)); recalc(); ui.toast('Melee, Ranged and Magic are 25'); ui.persist(); }
         else if (id === 'mat') { for (const k of ['bar', 'bronzebar', 'ironbar', 'steelbar', 'logs', 'hide', 'wool', 'feather']) if (ITEMS[k]) G.bag.add(k, 10); }
         else if (id === 'coin') { G.save.coin += 1000; sfx('pickup'); } else openArmoury(id); }, "Quartermaster's chest", 'Open'); }
@@ -1194,7 +1210,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (eff === 1 && rockfall.every((q, k) => G.save.flags['rock' + k])) G.quest.advance('jobs'); if (eff === 2 && G.save.flags.forged) G.quest.advance('jobs'); // already done
     if (eff === 3) { if (G.save.flags.fox) G.quest.advance('jobs'); else if (!G.enemies.some(e => e.type === 'fox' && !e.area)) spawnFox(); }
     const here = inTown(P.z); world.setDay(here); if (!here) return; props.tick(G.time);
-    for (const n of npcs) { const d = Math.hypot(P.x - n.x, P.z - n.z), to = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.home; let da = to - n.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; n.ang += da * Math.min(1, dt * 4); n.ch.root.rotation.y = n.ang; if (d < 34) animate(n.ch, { t: G.time + n.x, speed: 0, act: null, p: 0 }, dt); }
+    for (const n of npcs) { const d = Math.hypot(P.x - n.x, P.z - n.z), to = d < 5 ? Math.atan2(P.x - n.x, P.z - n.z) : n.home; let da = to - n.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; n.ang += da * Math.min(1, dt * 4); n.ch.root.rotation.y = n.ang; if (n.folk) n.ch.root.visible = d < 70; /* the peoples' figures are costly to draw: not drawn from far off */ if (d < 34) animate(n.ch, { t: G.time + n.x, speed: 0, act: null, p: 0 }, dt); }
 
   }
   // Talking: lines come one at a time; the last may carry something to do when it has been read.
@@ -1209,6 +1225,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // A store: what a shopkeeper sells, for coin. Nobody keeps one yet (the first village has no shop); this waits for the first place that trades.
   function openStore() { ui.cook(STORE.map(([id, price]) => ({ id, price, name: itemOf(id).n, icon: itemOf(id).i, n: Math.floor(G.save.coin / price), sub: price + ' coin' })), (id, n, row) => { const cost = row.price * n; if (G.save.coin < cost) return; G.save.coin -= cost; G.bag.add(id, n); sfx('pickup'); ui.toast(itemOf(id).n + (n > 1 ? ' ×' + n : '')); ui.persist(); }, 'Store · ' + G.save.coin + ' coin', 'Buy'); }
   function talk(n) {
+    if (n.folk) { P.ang = Math.atan2(n.x - P.x, n.z - P.z); return say(n, n.lines); } /* one of the peoples of the wide world: a few neutral words (folk.js) */
     const T = TALK[n.id], Q = G.quest, s = jobsAt(), met = G.save.met || (G.save.met = {}), have = (id, k) => bagCount(G.save.bag, id) >= k;
     P.ang = Math.atan2(n.x - P.x, n.z - P.z);
     const done = (id, k, then) => say(n, T.done, () => { take(id, k); then(); Q.advance('jobs'); ui.persist(); });
@@ -1275,15 +1292,41 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function loadWild(A, make = buildWild) {
     const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
     R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
-    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]));
+    (R.shops || []).forEach(([x, z]) => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0));
+    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => addFolk(race, x, z, A.id, i)); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
   }
   function dropWild(id) {
     const R = regions[id]; if (!R) return; const gone = new Set(R.cols); for (const n of R.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
     for (let i = world.cols.length - 1; i >= 0; i--) if (gone.has(world.cols[i])) world.cols.splice(i, 1);
     for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].area === id) { removeEnemy(G.enemies[i]); G.enemies.splice(i, 1); }
-    for (const o of R.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } delete regions[id];
+    dropFolk(id); for (const o of R.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } delete regions[id];
   }
   const dropRegion = () => { for (const id of Object.keys(regions)) dropWild(id); };
+  // ---------- the peoples (folk.js). Friendly ones stand about their settlements and have a few words; outlaws and
+  // raiders keep camps and fight by the tick as beasts do: they come at you when you are near, strike every few ticks,
+  // and go back to their fire if you run. (T042)
+  for (const k in RACES) TALK['folk.' + k] = { who: RACES[k].one };
+  function addFolk(race, x, z, area, i) { const ch = buildFolk(race, i); scene.add(ch.root); const col = { t: 'c', x, z, r: 0.34 }; world.cols.push(col); const n = { folk: true, id: 'folk.' + race, race, x, z, ang: i * 2.4, home: i * 2.4, ch, area, col, lines: [WORDS[race][i % WORDS[race].length]] }; ch.root.position.set(x, world.groundY(x, z), z); npcs.push(n); return n; }
+  function dropFolk(area) { for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (!n.folk || n.area !== area) continue; disposeHumanoid(n.ch); const k = world.cols.indexOf(n.col); if (k >= 0) world.cols.splice(k, 1); npcs.splice(i, 1); } }
+  const KIND = ['slash', 'pierce', 'crush'];
+  function spawnRaider(race, x, z, area, lv, i, chief) { const R = RACES[race] || RACES.human, w = ['sword', 'sword', 'bow', 'magic'][chief ? 0 : i % 4], ch = buildFolk(race, i + 3, { dark: 1, weapon: w === 'magic' ? 'magic' : w, gear: chief ? { head: 1, body: 1 } : {} }); if (chief) ch.root.scale.multiplyScalar(1.15); scene.add(ch.root);
+    const big = R.tall, hp = Math.round((12 + lv * 2.1) * (chief ? 2.6 : 1) * (big > 1.5 ? 1.5 : big < 0.7 ? 0.7 : 1)), B = { atk: KIND[i % 3], weak: KIND[(i + 1) % 3], ticks: w === 'bow' ? 5 : 4, reach: w === 'sword' ? 1.9 : 7.5, run: 3.1 * (big < 0.7 ? 1.15 : 1), far: w !== 'sword' };
+    G.enemies.push({ type: 'folk', folk: true, race, B, area, label: chief ? R.n + ' chief' : R.n + (race === 'human' ? ' outlaw' : ' raider'), lv, dmg: (1 + lv * 0.13) * (chief ? 1.4 : 1), ch, x, z, y: 0, ang: i * 2.1, hp, hpMax: hp, r: 0.42 * Math.max(0.7, big), h: 1.9 * big, state: 'idle', t: 0, cd: 0, home: { x, z }, poise: 30 + lv, poiseMax: 30 + lv, slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(0.5 * Math.max(0.7, big), true), bar: mkBar(chief ? R.n + ' chief' : ''), coin: Math.round((6 + lv * 1.6) * (chief ? 5 : 1)), st: { t: 0 }, chief: !!chief }); }
+  function updateFolk(e, dt) { const st = e.st, gy = world.groundY(e.x, e.z);
+    if (!e.alive) { e.t += dt; st.act = 'dead'; st.p = Math.min(1, e.t / 1.2); st.speed = 0; animate(e.ch, st, dt); e.blob.visible = false; e.ch.root.position.y = gy - Math.max(0, e.t - 1.6) * 1.2; if (e.t > 2.8) { removeEnemy(e); G.enemies.splice(G.enemies.indexOf(e), 1); } return; }
+    const b = e.B, dx = P.x - e.x, dz = P.z - e.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), slow = e.slow > 0 ? 0.5 : 1, hd = Math.hypot(e.home.x - e.x, e.home.z - e.z); e.ch.root.visible = e.blob.visible = dist < 70; if (dist > 70 && e.state === 'idle') return; /* not drawn, and not thought about, from far off */ e.slow -= dt; e.spd = 0; st.act = null; st.p = 0;
+    const go = (a, sp) => { turn(e, a, dt * 8); e.x += Math.sin(e.ang) * sp * dt; e.z += Math.cos(e.ang) * sp * dt; e.walk += dt * sp * 1.9; e.spd = sp; };
+    if (e.state !== 'idle' && e.state !== 'home' && (P.dead || hd > 34)) { e.state = 'home'; e.aggro = false; }
+    switch (e.state) {
+      case 'idle': e.t += dt; if (!P.dead && (dist < 10 || e.aggro) && !P.lv) { e.state = 'fight'; e.aggro = true; e.cd = TICK; sfx('grunt'); } else if (Math.sin(e.t * 0.4 + e.home.x) > 0.8) e.ang += dt * 0.5; break;
+      case 'home': if (hd > 0.6) go(Math.atan2(e.home.x - e.x, e.home.z - e.z), 3.2); else { e.state = 'idle'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break;
+      case 'hurt': e.t += dt; st.act = 'hurt'; st.p = e.t / 0.4; if (e.t > 0.4) e.state = 'fight'; break;
+      case 'stun': e.stun -= dt; st.act = 'stun'; if (e.stun <= 0) e.state = 'fight'; break;
+      default: { const want = b.far ? b.reach - 1.5 : e.r + 1.0; if (dist > want) go(toP, b.run * slow); else turn(e, toP, dt * 9); e.cd -= dt; if (e.swing > 0) { e.swing -= dt; st.act = 'atk'; st.v = 4; st.p = 1 - e.swing / 0.5; }
+        if (e.cd <= 0 && dist < b.reach + 0.4) { e.cd += TICK * b.ticks; if (e.cd < 0) e.cd = TICK * b.ticks; e.swing = 0.5; sfx(b.far ? 'arrow' : 'swing'); if (b.far) fx.burst(e.x + Math.sin(e.ang), gy + 1.3, e.z + Math.cos(e.ang), '#e0d8c0', 4, 6, 0.25); hurtPlayer(Math.round(11 * e.dmg), e.x, e.z, e, {}); } else if (e.cd < 0) e.cd = 0; } }
+    for (const o of G.enemies) if (o !== e && o.alive && o.state !== 'dormant') { const ex = e.x - o.x, ez = e.z - o.z, d = Math.hypot(ex, ez), m = e.r + o.r + 0.2; if (d < m && d > 1e-3) { e.x += ex / d * (m - d) * 0.5; e.z += ez / d * (m - d) * 0.5; } }
+    world.resolve(e, e.r); st.speed = Math.min(1, e.spd / 3.3); st.walk = e.walk; st.kpm = 1.9; st.t = G.time; animate(e.ch, st, dt); const y = world.groundY(e.x, e.z); e.ch.root.position.set(e.x, y, e.z); e.ch.root.rotation.y = e.ang; e.blob.position.set(e.x, y + 0.06, e.z); }
+  if (!DROPS.folk) DROPS.folk = [[0.5, 'bone', 1], [0.25, ['head.hood', 'hands.gloves', 'legs.leather', 'body.leather', 'back.cape'], 1], [0.2, 'herb', 2]];
   // How a beast fights: it comes out, stalks round you, gathers itself (the tell), then springs or bites, and is spent
   // for a moment after (your opening). It always turns to face you before it strikes, and it does not stand off for long.
   function updateFox(e, dt) {
@@ -1296,7 +1339,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       case 'dormant': e.ch.root.visible = false; e.blob.visible = false; if (!P.dead && !P.lv && Math.hypot(P.x - e.den.x, P.z - e.den.z) < 13) { e.state = 'emerge'; e.t = 0; e.ch.root.visible = e.blob.visible = true; e.aggro = true; sfx('grunt'); } break;
       case 'home': { const hx = e.den.x - e.x, hz = e.den.z - e.z, hd = Math.hypot(hx, hz); face(Math.atan2(hx, hz), 6); go(e.ang, 3.4); if (hd < 0.5) { e.state = b.calm ? 'graze' : 'dormant'; e.hp = e.hpMax; e.bar.style.display = 'none'; } break; }
       /* a calm beast grazes about its ground: a few steps, a long stand; struck, it turns and fights (T039) */
-      case 'graze': { if (e.aggro) { e.state = 'fight'; e.cd = TICK; sfx('grunt'); break; } e.gz = (e.gz || 0) - dt; if (e.gz <= 0) { e.gz = 3 + 5 * Math.random(); const a = Math.random() * TAU, r = 2 + 5 * Math.random(); e.gx = e.den.x + Math.sin(a) * r; e.gzz = e.den.z + Math.cos(a) * r; }
+      case 'graze': { e.ch.root.visible = e.blob.visible = dist < 80; if (dist > 80 && !e.aggro) return; if (e.aggro) { e.state = 'fight'; e.cd = TICK; sfx('grunt'); break; } e.gz = (e.gz || 0) - dt; if (e.gz <= 0) { e.gz = 3 + 5 * Math.random(); const a = Math.random() * TAU, r = 2 + 5 * Math.random(); e.gx = e.den.x + Math.sin(a) * r; e.gzz = e.den.z + Math.cos(a) * r; }
         const gx = e.gx - e.x, gz = e.gzz - e.z, gd = Math.hypot(gx, gz); if (gd > 0.4 && e.gz > 1.5) { face(Math.atan2(gx, gz), 4); go(e.ang, 0.9); } else ps.crouch = 0.12; break; }
       case 'emerge': face(toP, 6); if (dist > e.r + 1.0) go(e.ang, b.run * slow); else { e.state = 'fight'; e.cd = Math.max(e.cd || 0, TICK); } break;
       // In reach it fights by the tick, as the hero does (T005, build 76): no gathering itself, no spring to step aside from. It keeps
@@ -1319,7 +1362,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const ch = buildHumanoid({ kind: 'human', app: save.app, gear: save.gear, weapon: save.weapon }); ch.root.scale.setScalar(0.94); scene.add(ch.root);
     P = G.player = { ch, x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ang: Math.PI, vx: 0, vz: 0, kx: 0, kz: 0, act: null, combo: 0, comboT: 0, iframe: 0, stDelay: 0, allCds: { none: [], sword: [0, 0, 0, 0], bow: [0, 0, 0, 0], magic: [0, 0, 0, 0] }, walk: 0, dead: false, buf: null, bufT: 0, weapon: save.weapon, hpLag: 0, lv: 0, blocking: false, flasks: save.flasks, blob: mkBlob(0.55) };
     if (P.weapon !== 'none' && !held()) { const b = save.bag.find(q => q && ITEMS[q.id] && ITEMS[q.id].wield === P.weapon); if (b) save.wid = b.id; } setWeaponItem(P.ch, held()); // which weapon exactly (older saves only knew which kind)
-    if (save.gear.off == null) save.gear.off = 1; ways(); (G.wayNodes || []).forEach(setWayLook); // a save from before spellbooks holds the human one; the waystones show whose they are
+    if (save.gear.off == null) save.gear.off = 1; ways(); (G.wayNodes || []).forEach(setWayLook); if (ui.ride) ui.ride(!!save.mount, false); // a save from before spellbooks holds the human one; the waystones show whose they are
     P.cds = P.allCds[P.weapon]; recalc(); P.hp = P.hpMax; P.st = P.stMax; P.mp = P.mpMax; lagHp = 1; lastEmb = -1;
     meBar = mkBar(''); meBar.classList.add('me');
     { const h = homeSpot(), w = save.pos; place(h.x, h.z, h.lv); P.ang = Math.PI;

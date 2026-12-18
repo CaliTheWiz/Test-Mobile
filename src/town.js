@@ -512,6 +512,7 @@ export function foxModel(o = {}) {
   else if (o.horns === 'ram') for (const s of [1, -1]) put(head, new THREE.TorusGeometry(0.07, 0.025, 6, 10, 4.4), ivory, s * 0.12, 0.04, 0.03, 0, Math.PI / 2, 0);
   else if (o.horns === 'nose') { put(head, new THREE.ConeGeometry(0.035, 0.2, 6), ivory, 0, 0.06, -0.3, -0.5); put(head, new THREE.ConeGeometry(0.025, 0.1, 6), ivory, 0, 0.06, -0.2, -0.4); }
   if (o.wool) for (let i = 0; i < 7; i++) put(body, lump(sph(0.13, 8, 6), 0.08, 9), coat, 0.1 * B * Math.sin(i * 2.1), 0.08 * B * Math.cos(i * 1.3), (-0.3 + i * 0.1) * LN).scale.set(1.1 * B, B, 1);
+  if (o.hairtail) put(body, new THREE.ConeGeometry(0.06, 0.55, 5), dark, 0, -0.16, 0.44 * LN, Math.PI + 0.25);
   if (o.ears === 'long') for (const s of [1, -1]) put(head, new THREE.ConeGeometry(0.035, 0.26, 5), coat, s * 0.05, 0.2, 0.03).scale.z = 0.5;
   if (o.tall) { for (const g of J.legs) g.hip.scale.y = o.tall; body.position.y = J.baseY = 0.5 + 0.46 * (o.tall - 1); }
   if (o.squat) { for (const g of J.legs) g.hip.scale.y = o.squat; body.position.y = J.baseY = 0.5 - 0.46 * (1 - o.squat); }
