@@ -225,6 +225,12 @@ with game() as pg:
         teleport(pg, x, z); pg.wait_for_timeout(2500)
         ex[key] = pg.evaluate("k=>{const R=__game.dbg.region('ch'+k);return {smelts:(R.stations||[]).filter(s=>s[0]==='smelt').length,folk:(R.folk||[]).length,fish:R.fish.length,rocks:R.rocks.length}}", key)
     check('the mine hills have a smelter and many workings; the hill fort has its guards; the harbour has a quay to fish from', ex['E7']['smelts'] == 2 and ex['E7']['rocks'] >= 16 and ex['G7']['folk'] >= 6 and ex['F10']['fish'] >= 2, ex)
+    # T057: ships between the three harbours, twenty coin a passage
+    teleport(pg, 0, 420); pg.wait_for_timeout(2500)
+    sh = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};const R=G.dbg.region('chF10');o.ship=!!R.ship;P.x=R.ship[0];P.z=R.ship[1]-3;G.fight=null;G.goal=null;const t=G.dbg.tappables().find(t=>t.name==='Ship');o.acts=t?t.acts.join('|'):'';
+      G.save.coin=5;G.dbg.sail('Sail to Elven harbour');o.poor=Math.abs(P.z-420)<140;G.save.coin=50;G.dbg.sail('Sail to Elven harbour');o.there=P.x<-600&&P.z<-900&&G.save.coin===30;o.at=[Math.round(P.x),Math.round(P.z)];return o})()""")
+    pg.wait_for_timeout(2500); sh['land'] = pg.evaluate("!__game.dbg.blocked(__game.player.x,__game.player.z)&&!!__game.dbg.region('chC4')")
+    check('a ship at the harbour sails to the elven harbour or the orc landing for twenty coin', sh['ship'] and 'Elven harbour' in sh['acts'] and 'Orc landing' in sh['acts'] and sh['poor'] and sh['there'] and sh['land'], sh)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

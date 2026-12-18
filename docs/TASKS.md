@@ -109,6 +109,15 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T057 The harbours' ships go nowhere
+- Where: the quays at the harbour (F10), the elven harbour (C4) and the orc landing (I4)
+- Problem: the plan has ships from the harbour to the other coasts; the quays (build 88) had ships that were only looked at, and no stone quay under the goods
+- Check: a "Ship" at each of the three quays offers "Sail to ..." the others it serves; twenty coin sets the hero down on the far quay; a strip of stone quay lies along the shore where the piers begin
+- Pictures: T057_before, T057_after
+- Status: done (build 89)
+- Reviewer: pass (notes: the boarding sign is small and pale; goods stand in the way onto the quay).
+- Result: the harbour sails to the elven harbour and the orc landing; each of those sails back. A rider is put on his feet. While testing, a fault was found and fixed before any push: when a far harbour's quay could not be found, every tap in the game stopped working (the list of things that can be tapped threw an error). The search for a quay's shore was widened so all five quays are found, and a missing one is now passed over.
+
 ### T056 Chunks named for one thing do not have it
 - Where: mine hills (E7), quarry hills (E5), hill fort (G7), west march (E4), east watch (G4), watch hills (G5), high heath (F4), harbour (F10), elven harbour (C4), orc landing (I4), fishing coast (E9), river mouth (G9), farm country (E8), river bend (G8), moor (E3), broken hills (G3), war camps (J5), border market (I6), west fields (E6)
 - Problem: the plan gives each a purpose ("a mining town", "a garrison", "ships", "watchtowers", "arenas"); all had only the general country of their kind
