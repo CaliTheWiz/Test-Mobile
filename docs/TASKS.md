@@ -109,6 +109,16 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T051 No map of the world
+- Where: the small map, top left
+- Problem: the world is now 121 chunks; nothing shows where the hero is in it or what lies where
+- Check: a tap on the small map opens a map of all the chunks in the colours of their ground, each with its title and level, the seats ringed, waystones marked (blue when yours), the ferries drawn, and the hero's place; it opens on the hero's own part and can be dragged; a tap closes it. Crossing into another chunk says its title and level
+- Pictures: T051_before, T051_after
+- Status: done (build 86)
+- Reviewer: pass (notes: weak contrast of pale writing on the light greens; waystone dots dull; the hero's mark can cover a title).
+- Result: as the check says. The map shows the whole plan, places not yet visited too (the owner may want those hidden until found).
+- Waiting on the phone: whether the writing is large enough; whether dragging the map feels right.
+
 ### T037 Worn tab: the off hand has no label; the tapped spell is not marked
 - Where: Worn tab; Spells tab
 - Problem (reviewer, build 80): the off-hand slot sits alone on a third row with no name; "Necklace" overflows its slot; nothing in the spell grid shows which spell the words below belong to; the ◆ and the level number look alike

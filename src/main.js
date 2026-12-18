@@ -4,7 +4,8 @@ import './atmos.js'; // the haze and the grade; must come before anything is dra
 import './surf.js'; // what things are made of, as they are drawn
 import { sight, sightOff } from './sight.js'; // nothing between the camera and the hero; likewise
 import { createSky, DAY } from './sky.js';
-import { hillY } from './land.js';
+import { hillY, chunkAt, chunkOf, COLS } from './land.js';
+import { GROUND } from './ground.js';
 import { buildWorld, LANTERN } from './world.js';
 import { createFx } from './fx.js';
 import { createInput } from './input.js';
@@ -350,3 +351,21 @@ window.__game = game; window.__input = input; window.__renderer = renderer; // (
 window.__dbg = { pst, preview: () => preview, turn: a => { prevAng = a; }, inspect, weapon: w => setWeapon(preview, w) };
 
 onTap($('#orbRide'), () => { if (game.ride && mode === 'play') game.ride.toggle(); });
+
+// ---------- the map of the world (T051): tap the small map to see the whole of it. Each chunk of the plan is a square in
+// the colour of its ground, with its working title and level; the seats are ringed; waystones that are yours are blue;
+// the ferries are dashed lines; the hero is the white mark. Tap again to put it away.
+const WHO_INK = { sea: '#2a4a68' };
+function drawWorldMap() { const cv = $('#wmap canvas'), c = cv.getContext('2d'), S = 100, P = game.player, W = game.ways ? game.ways() : {};
+  c.fillStyle = '#1a2a3a'; c.fillRect(0, 0, 1100, 1100); c.textBaseline = 'top';
+  for (let r = 0; r < 11; r++) for (let q = 0; q < 11; q++) { const A = chunkAt(q, r), x = q * S, y = r * S, sea = A.b === 'sea'; c.fillStyle = sea ? '#3f7fa8' : (GROUND[A.b] || GROUND.fields)[A.b === 'city' || A.b === 'core' ? 2 : 0]; c.fillRect(x, y, S, S); c.strokeStyle = 'rgba(0,0,0,.28)'; c.strokeRect(x + 0.5, y + 0.5, S, S);
+    if (sea) continue; const dark = ['snow', 'salt', 'tundra', 'plains', 'dry', 'steppe', 'coast', 'isles'].includes(A.b); c.fillStyle = dark ? '#1a1510' : '#fff8e0'; c.font = '700 11px system-ui,sans-serif'; c.fillText(COLS[q] + (r + 1), x + 4, y + 3);
+    c.font = '600 11px system-ui,sans-serif'; let line = '', yy = y + 18; for (const w of A.n.split(' ')) { if (c.measureText((line + ' ' + w).trim()).width > S - 8 && line) { c.fillText(line, x + 4, yy); yy += 12; line = w; } else line = (line + ' ' + w).trim(); } c.fillText(line, x + 4, yy);
+    if (A.lv[1]) { c.font = '400 10px system-ui,sans-serif'; c.fillText('level ' + A.lv[0] + '-' + A.lv[1], x + 4, y + S - 15); } }
+  const px = x => (x + 130) / 260 * S + 5 * S, pz = z => (z + 750) / 260 * S + 5 * S;
+  c.setLineDash([7, 5]); c.strokeStyle = '#f4f0e0'; c.lineWidth = 2; for (const [a, b] of [[-347, -680], [347, 675]]) { c.beginPath(); c.moveTo(px(a), pz(-590)); c.lineTo(px(b), pz(-620)); c.stroke(); } c.setLineDash([]);
+  for (const k of ['B4', 'J4', 'A9', 'I9', 'F1', 'B1', 'H1', 'J1', 'F10']) { const q = COLS.indexOf(k[0]), r = +k.slice(1) - 1; c.strokeStyle = '#ffd24a'; c.lineWidth = 3; c.strokeRect(q * S + 3, r * S + 3, S - 6, S - 6); }
+  for (const k in game.wayAt || {}) { const [x, z] = game.wayAt[k]; c.beginPath(); c.arc(px(x), pz(z), 5, 0, 6.3); c.fillStyle = W[k] ? '#4aa8ff' : '#8a8a8a'; c.fill(); c.strokeStyle = '#0a0a0a'; c.lineWidth = 1; c.stroke(); }
+  c.beginPath(); c.arc(px(P.x), pz(P.z), 7, 0, 6.3); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2.5; c.stroke(); }
+onTap($('#mini'), () => { if (mode !== 'play') return; drawWorldMap(); const w = $('#wmap'); w.hidden = false; const P = game.player, k = 990 / 1100; w.scrollLeft = ((P.x + 130) / 260 * 100 + 500) * k - w.clientWidth / 2; w.scrollTop = ((P.z + 750) / 260 * 100 + 500) * k - w.clientHeight / 2; sfx('ui'); }); /* opened on the hero's own part of the world; drag to see the rest */
+onTap($('#wmap'), () => { $('#wmap').hidden = true; });

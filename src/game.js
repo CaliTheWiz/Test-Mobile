@@ -5,7 +5,7 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID } from './land.js';
+import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID, chunkOf, chunkAt } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
@@ -1058,6 +1058,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (on && !horse) { horse = foxModel({ coat: '#7a5232', belly: '#7a5232', scale: 2.7, bulk: 1.15, len: 1.2, lw: 1.0, tall: 1.4, mane: 1, snout: 'boar', notusk: 1, tail: 'stub', hairtail: 1 }); horse.pose = {}; horse.ph = 0; { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.36), new THREE.MeshLambertMaterial({ color: '#3a2418' })); sd.position.set(0, 0.2, 0.02); horse.J.body.add(sd); } scene.add(horse.root); }
     if (horse) horse.root.visible = on; sfx(on ? 'ui' : 'step'); if (ui.ride) ui.ride(!!G.save.mount, on); }
   function rideTick(dt, spd) { if (!P.riding) return; if (!canRide()) return setRide(false); horse.ph += dt * spd * 14; const ps = horse.pose; ps.move = Math.min(1, spd / 2); ps.ph = horse.ph; ps.t = G.time; ps.lash = 0.1; poseFox(horse, ps); horse.root.position.set(P.x, G.baseY + P.y, P.z); horse.root.rotation.y = P.ang + Math.PI; }
+  G.ways = () => ways(); G.wayAt = Object.fromEntries(Object.entries(WAYS).map(([k, w]) => [k, w.stone]));
   G.ride = { toggle: () => setRide(!P.riding), on: () => !!P.riding, has: () => !!G.save.mount };
   // the ferries over the straits (T049): five coin a crossing; the boat sets you down on the far landing
   function takeFerry(n) { if (G.fight) { ui.toast('Not in a fight'); return; } if (G.save.coin < 5) { sfx('nostam'); ui.toast('The ferry costs five coin'); return; } G.save.coin -= 5; if (P.riding) setRide(false); G.goal = null; sfx('step'); place(n.to[0], n.to[1], 0); ui.toast('You cross the strait'); ui.persist(); }
@@ -1298,6 +1299,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
     land.update(P.x, P.z); /* the ground itself, a chunk at a time (T036) */
+    { const [cq, cr] = chunkOf(P.x, P.z), key = cq + ',' + cr; if (key !== G.inChunk) { const first = G.inChunk == null; G.inChunk = key; const A = chunkAt(cq, cr); if (!first && A.b !== 'sea') ui.toast(A.n + (A.lv[1] ? ' · level ' + A.lv[0] + ' to ' + A.lv[1] : '')); } } /* crossing into another chunk says where you are and how hard it is (T051) */
     for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) a.build(); else if (a.on() && d > 4) a.drop(); } // three chunks off (150 paces or more), where the haze hides what arrives
   }
   function loadWild(A, make = buildWild) {

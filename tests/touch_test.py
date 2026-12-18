@@ -208,6 +208,10 @@ with game() as pg:
     bk = pg.evaluate("""(()=>{const G=__game,o={};o.ways=G.dbg.tappables().filter(t=>/waystone/.test(t.name)).length;G.save.gear.off=G.items['off.book.orc'].gi;G.save.xp.magic=0;G.dbg.recalc();const pg=G.spells.page();o.book=pg.book;o.n=pg.rows.length;o.locked=pg.rows.every(r=>r.locked);
       o.reward=(G.quests.find(q=>q.id==='w.J4').reward.items||[]).join();G.save.gear.off=1;return o})()""")
     check('each seat has a waystone; the orcish book has four spells and is the reward of the orc seat\'s task', bk['ways'] == 12 and bk['book'] == 'Orcish spellbook' and bk['n'] == 4 and bk['locked'] and 'off.book.orc' in bk['reward'], bk)
+    # T051: the map of the world opens from the small map, on the hero's own part of it, and a tap puts it away
+    tap(pg, '#mini'); pg.wait_for_timeout(500); wm = pg.evaluate("(()=>{const w=document.querySelector('#wmap');return {open:!w.hidden,scrolled:w.scrollLeft+w.scrollTop>0,ink:w.querySelector('canvas').getContext('2d').getImageData(550,550,1,1).data[3]}})()")
+    tap(pg, 300, 200); pg.wait_for_timeout(300); wm['shut'] = pg.evaluate("document.querySelector('#wmap').hidden")
+    check('a tap on the small map opens the map of the world; a tap closes it', wm['open'] and wm['ink'] == 255 and wm['shut'], wm)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

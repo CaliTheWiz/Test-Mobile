@@ -86,7 +86,8 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 #hud{position:fixed;inset:0;display:none;z-index:5;pointer-events:none}
 #hud.on{display:block}
 #hud .pe{pointer-events:auto}
-#mini{position:absolute;left:var(--sl);top:var(--st0);width:96px;height:96px;border:1px solid var(--line);border-radius:50%;background:rgba(6,5,9,.7)}
+#wmap{pointer-events:auto;position:absolute;inset:0;z-index:40;background:rgba(8,6,10,.9);overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}#wmap[hidden]{display:none}#wmap canvas{display:block;width:990px;height:990px;margin:8px;border:1px solid var(--line);border-radius:6px}#wmap p{position:fixed;right:10px;bottom:6px;margin:0;padding:3px 8px;border-radius:10px;background:rgba(0,0,0,.6);font:400 11px system-ui,sans-serif;color:#e9d7ad}
+#mini{pointer-events:auto;position:absolute;left:var(--sl);top:var(--st0);width:96px;height:96px;border:1px solid var(--line);border-radius:50%;background:rgba(6,5,9,.7)}
 #stat{position:absolute;left:calc(var(--sl) + 106px);top:var(--st0);display:flex;gap:8px;align-items:center}
 .por{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(#3a2a18,#120c08);display:grid;place-items:center;font-family:Cinzel,serif;font-weight:900;font-size:17px;color:#ffe7b0}
 .bars{display:flex;flex-direction:column;gap:3px;width:min(220px,28vw)}
@@ -279,6 +280,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
 
 <div id="hud">
   <canvas id="mini" width="192" height="192"></canvas>
+  <div id="wmap" hidden><canvas width="1100" height="1100"></canvas><p>Drag to look about · tap to close</p></div>
   <div id="stat"><div class="por"><span id="clvl">3</span></div>
     <div class="bars"><div class="b hp"><u></u><i></i><em id="hpt"></em></div><div class="b st"><i></i></div><div class="b mp"><i></i></div><div id="flaskInfo"></div></div></div>
   <div id="topr"><div id="sky" role="img"><i></i></div><div id="emb"><i></i><span id="embn">0</span></div><button id="pauseBtn" class="pe" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="2" y="1" width="4" height="16" fill="#e9d6a6"/><rect x="10" y="1" width="4" height="16" fill="#e9d6a6"/></svg></button></div>
@@ -286,7 +288,7 @@ h1,h2,h3,.logo{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;letter-
   <div id="tabs" class="pe"></div>
   <div id="panel" class="pe"><header><b id="ptitle"></b><span id="pnote"></span></header><div id="pcontent"></div></div>
   <div id="fps"></div>
-  <div id="buildno">build 85</div>
+  <div id="buildno">build 86</div>
   <div id="world"></div>
   <div id="bossbar"><div class="bn">Boss</div><div class="bb"><u></u><i></i></div></div>
   <div id="joyZone" class="pe"></div><div id="joy"><div id="knob"></div></div>
