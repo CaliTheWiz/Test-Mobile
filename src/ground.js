@@ -22,9 +22,12 @@ export function buildGround(scene) {
   const cc = new THREE.Color(), c2 = new THREE.Color(), bc = new THREE.Color(), rock = new THREE.Color('#8a857c'), snow = new THREE.Color('#eef0f2'), litter = new THREE.Color('#5a6a3a'), dry = new THREE.Color('#9aa85e'), wooded = new THREE.Color('#44603a'), cobble = new THREE.Color(), sand = new THREE.Color('#c9b98a'), deep = new THREE.Color('#5a6f6a'), e = 0.7;
   const tiles = new Map();
   const cob = (c, x, z) => { const k = ss(CITY.x0 - 7, CITY.x0 - 1, x) * ss(CITY.x1 + 7, CITY.x1 + 1, x) * ss(CITY.z0 - 7, CITY.z0 - 1, z) * ss(CITY.z1 + 9, CITY.z1 + 3, z); if (k > 0) { const n = Math.sin(x * 2.9 + Math.sin(z * 1.7)) * Math.sin(z * 3.1 + Math.sin(x * 1.3)); cobble.setRGB(0.215 + 0.04 * n, 0.21 + 0.04 * n, 0.2 + 0.035 * n); c.lerp(cobble, k); } }; /* by the walls the ground is cobbled */
+  // A piece is worked out a few rows a frame (T062): all at once it held the game for a fiftieth of a second on the test
+  // machine and several times that on a phone. tile(c, r) starts one; its rows(ms) does rows for that long and gives the
+  // finished piece back when the last is done.
   function tile(c, r) {
-    const R = chunkRect(c, r), n1 = N + 1, pos = new Float32Array(n1 * n1 * 3), col = new Float32Array(n1 * n1 * 3), nor = new Float32Array(n1 * n1 * 3), idx = new Uint32Array(N * N * 6); let low = 9;
-    for (let j = 0, k = 0; j < n1; j++) for (let i = 0; i < n1; i++, k += 3) {
+    const R = chunkRect(c, r), n1 = N + 1, pos = new Float32Array(n1 * n1 * 3), col = new Float32Array(n1 * n1 * 3), nor = new Float32Array(n1 * n1 * 3), idx = new Uint32Array(N * N * 6); let low = 9, j = 0;
+    const row = () => { for (let i = 0, k = j * n1 * 3; i < n1; i++, k += 3) {
       const x = R.x0 + i * STEP, z = R.z0 + j * STEP, y = landY(x, z), h = hillY(x, z), core = coreK(x, z), side = core > 0 ? sideK(x, z) * core : 0, bump = h - y, far = 0;
       pos[k] = x; pos[k + 1] = x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1 ? -14 : h; pos[k + 2] = z; if (h < low) low = h; // inside the city's walls the city lays its own ground (city.js); the country's is sunk out of the way
       const dx = hillY(x - e, z) - hillY(x + e, z), dz = hillY(x, z - e) - hillY(x, z + e), l = Math.hypot(dx, 2 * e, dz); nor[k] = dx / l; nor[k + 1] = 2 * e / l; nor[k + 2] = dz / l; // the slope, taken from the shape itself, so light falls the same on every piece
@@ -46,20 +49,27 @@ export function buildGround(scene) {
     cc.lerp(snow, ss(14, 21, y + bump * 0.4 + far * 0.25) * (0.45 + 0.55 * Math.sin(x * 0.17 - z * 0.21) ** 2)); // snow lies in drifts, with rock showing between
       if (core < 1) cc.lerp(c2, 1 - core);
     col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b;
-    }
+    } j++; };
+    const done = () => {
     for (let j = 0, t = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + 1, c3 = a + n1, d = c3 + 1; idx[t++] = a; idx[t++] = c3; idx[t++] = b; idx[t++] = b; idx[t++] = c3; idx[t++] = d; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = new THREE.Mesh(g, material); m.position.y = -0.012; m.receiveShadow = true; m.userData.land = 1; scene.add(m); const T = { m, w: null };
     if (low < SEA) { T.w = new THREE.Mesh(waterGeo, waterMat); T.w.position.set((R.x0 + R.x1) / 2, SEA, (R.z0 + R.z1) / 2); T.w.userData.water = 1; scene.add(T.w); }
-    return T;
+    return T; };
+    return { rows(ms) { const t0 = performance.now(); while (j < n1) { row(); if (ms != null && performance.now() - t0 > ms) break; } return j < n1 ? null : done(); } };
   }
   // which pieces should be there: every chunk within sight of the hero (300 paces of its edge). One is made a frame.
-  function update(px, pz, all) {
-    const [pc, pr] = chunkOf(px, pz), need = new Set();
+  let making = null, lastC = null, wait = 0;
+  function update(px, pz, all, ms = 3) {
+    const [pc, pr] = chunkOf(px, pz);
+    if (making && !all) { const T = making.t.rows(ms); if (T) { tiles.set(making.k, T); making = null; wait = 0; } return; }
+    if (!all && wait-- > 0) return; wait = 6; /* which pieces are wanted is looked at a few times a second, not every frame */
+    const need = new Set();
     for (let r = pr - 2; r <= pr + 2; r++) for (let c = pc - 2; c <= pc + 2; c++) { const R = chunkRect(c, r), d = Math.max(R.x0 - px, px - R.x1, R.z0 - pz, pz - R.z1, 0); if (d < 300) need.add(c + ',' + r); else if (d > 380 && tiles.has(c + ',' + r)) drop(c + ',' + r); }
     for (const k of [...tiles.keys()]) { const [c, r] = k.split(',').map(Number); if (Math.abs(c - pc) > 2 || Math.abs(r - pr) > 2) drop(k); }
     const todo = [...need].filter(k => !tiles.has(k)).map(k => { const [c, r] = k.split(',').map(Number), R = chunkRect(c, r); return [Math.max(R.x0 - px, px - R.x1, R.z0 - pz, pz - R.z1, 0), k, c, r]; }).sort((a, b) => a[0] - b[0]);
-    for (const [, k, c, r] of todo) { tiles.set(k, tile(c, r)); if (!all) break; }
+    if (all) { making = null; for (const [, k, c, r] of todo) tiles.set(k, tile(c, r).rows()); return; }
+    if (todo.length) { const [d, k, c, r] = todo[0]; making = { k, t: tile(c, r) }; if (d <= 0) { tiles.set(k, making.t.rows()); making = null; } } /* (the piece the hero stands on cannot wait) */
   }
   function drop(k) { const T = tiles.get(k); if (!T) return; scene.remove(T.m); T.m.geometry.dispose(); if (T.w) scene.remove(T.w); tiles.delete(k); }
   return { material, update, tiles, id: chunkId };

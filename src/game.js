@@ -5,7 +5,7 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID, chunkOf, chunkAt } from './land.js';
+import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID, chunkOf, chunkAt, coreK } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
@@ -856,9 +856,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function addNode(kind, x, z, r, build, reach) { const n = Object.assign({ kind, x, z, r, reach: reach || r + 1.15, out: 0 }, build(nodes.length)); n.g.position.set(x, world.groundY(x, z), z); scene.add(n.g); if (r) world.cols.push(n.col = { t: 'c', x, z, r }); nodes.push(n); return n; }
   world.retire(); const land = G.land = buildGround(scene), town = buildTown(scene, world.cols);
   // Every tree is one to chop. Its kind says what skill it asks, what it gives and how long it takes to grow back.
-  const oreMats = {}, addRock = (x, z, kind = 'copper', seed = 0) => { const n = addNode('mine', x, z, 0.62, () => rockModel(seed)), R = ROCKS[kind] || ROCKS.copper; n.rock = R; n.gives = R.gives; n.xp = R.xp; if (kind !== 'copper' && n.ore) { const m = oreMats[kind] ||= new THREE.MeshLambertMaterial({ color: R.col, emissive: new THREE.Color(R.col).multiplyScalar(0.25) }); n.ore.traverse(q => { if (q.isMesh) q.material = m; }); } return n; };
-  const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => treeModel(i * 1.9, kind)), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
-  const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => plantModel(kind, i * 1.3), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
+  // A tree, a plant or a rock is modelled once in each of a few shapes and copied after that (T062): modelling one afresh
+  // took up to a hundredth of a second, and the wide world has thousands. A copy shares the first one's shape and stuff.
+  const protos = {}, copyOf = (key, i, make, part) => { const v = Math.abs(Math.round(i)) % 6, k = key + v, p = protos[k] || (protos[k] = (() => { const m = make(v); if (m[part]) m[part].name = '_' + part; return m; })()), g = p.g.clone(true), o = { g }; if (p[part]) o[part] = g.getObjectByName('_' + part); g.rotation.y = i * 2.4; return o; };
+  const oreMats = {}, addRock = (x, z, kind = 'copper', seed = 0) => { const n = addNode('mine', x, z, 0.62, () => copyOf('rock', seed, v => rockModel(v * 1.7), 'ore')), R = ROCKS[kind] || ROCKS.copper; n.rock = R; n.gives = R.gives; n.xp = R.xp; if (kind !== 'copper' && n.ore) { const m = oreMats[kind] ||= new THREE.MeshLambertMaterial({ color: R.col, emissive: new THREE.Color(R.col).multiplyScalar(0.25) }); n.ore.traverse(q => { if (q.isMesh) q.material = m; }); } return n; };
+  const addTree = (x, z, kind = 'tree', s = 1) => { const n = addNode('chop', x, z, 0.36 * s, i => copyOf('tree.' + kind, i, v => treeModel(v * 1.9, kind), 'full')), T = TREES[kind]; n.g.scale.setScalar(s); n.tier = T; n.gives = T.gives; n.xp = T.xp; n.bonus = T.ease; n.back = T.back; return n; };
+  const addPlant = (x, z, kind) => { const n = addNode('pick', x, z, 0, i => copyOf('plant.' + kind, i, v => plantModel(kind, v * 1.3), 'full'), 1.35), K = PLANTS[kind]; n.gives = K.gives; n.xp = K.xp; n.back = 45; n.tool = K.tool; return n; };
   for (const [x, z, kind, s] of town.trees) addTree(x, z, kind, s);
   for (const [x, z, kind] of town.plants) addPlant(x, z, kind);
   for (const [x, z] of town.rocks) addNode('mine', x, z, 0.62, i => rockModel(i * 2.3));
@@ -1296,31 +1299,41 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // when the hero is in one of them or the next one over, which is always further off than he can see, and put away
   // when he is more than two away. So nothing is ever seen to arrive, and the ground is painted the same on both sides.
   const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
-  const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
-  for (const A of OUTS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
-  for (const A of CHUNKS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, A.make || buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
+  const AREAS = WILDS.map(A => ({ id: A.id, x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
+  for (const A of OUTS) AREAS.push({ id: A.id, x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
+  for (const A of CHUNKS) AREAS.push({ wide: true, id: A.id, x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, A.make || buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
   function updateRegions(dt) {
     const px = cell(P.x), pz = cell(P.z);
-    land.update(P.x, P.z); /* the ground itself, a chunk at a time (T036) */
+    const tm0 = performance.now(), prof = G.prof || (G.prof = {}), clock = (k, t0) => { const d = performance.now() - t0; const q = prof[k] || (prof[k] = [0, 0, 0]); q[0]++; q[1] += d; if (d > q[2]) q[2] = d; }; /* what the making of things costs, by kind: [times, total ms, worst ms] (tests/roadrun.py) */
+    { const t0 = performance.now(); land.update(P.x, P.z, false, 2); clock('ground', t0); } /* the ground itself, a chunk at a time (T036) */
     { const [cq, cr] = chunkOf(P.x, P.z), key = cq + ',' + cr; if (key !== G.inChunk) { const first = G.inChunk == null; G.inChunk = key; const A = chunkAt(cq, cr); if (!first && A.b !== 'sea') ui.toast(A.n + (A.lv[1] ? ' · level ' + A.lv[0] + ' to ' + A.lv[1] : '')); } } /* crossing into another chunk says where you are and how hard it is (T051) */
-    const tm = performance.now(); let made = 0; for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) { if (!made++) a.build(); } else if (a.on() && d > 4) a.drop(); } /* one area a frame */
-    { const t0 = performance.now(), budget = G.budget || (dt > 0.1 ? 90 : Math.max(5, (dt || 0.016) * 250)); /* (never a share of the last frame's own length on a slow machine: that fed on itself, each long frame allowing a longer one) */ /* (a machine already crawling, as the test machine does, gains nothing by spreading the work) */ while (todo.length && performance.now() - t0 < budget) { const [id, run] = todo.shift(); if (regions[id]) run(); } G.todo = todo.length; G.worst = Math.max(G.worst || 0, performance.now() - tm); } /* G.worst: the longest any frame has spent making country (tests/arrive.py); G.budget: a fixed allowance, to measure as a phone would run it */ // three chunks off (150 paces or more), where the haze hides what arrives
+    wakeNear(dt); const tm = performance.now(), shut = coreK(P.x, P.z) >= 1 && Math.abs(P.x) < 58 || inCity(P.x, P.z); let made = 0; for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0), want = a.wide && shut ? 1 : 3; /* on the old road, shut in by its hills, or within the city's walls, the wide world's chunks cannot be seen: they are made only when the hero is all but in them (T062) */ if (!a.on() && d <= want) { if (!made++) { const t0 = performance.now(); a.build(); clock('area ' + (a.id || ''), t0); } } else if (a.on() && d > 4) a.drop(); } /* one area a frame */
+    { const t0 = tm0 /* (the allowance counts what this frame has already spent on the ground and on a new area) */, budget = G.budget || (dt > 0.1 ? 90 : Math.max(5, (dt || 0.016) * 250)); /* (never a share of the last frame's own length on a slow machine: that fed on itself, each long frame allowing a longer one) */ /* (a machine already crawling, as the test machine does, gains nothing by spreading the work) */ let ran = made ? 1 : 0; /* (a frame that began an area has done its making) */ while (todo.length && (performance.now() - t0 < budget || !ran++)) { /* (one job at least, or the queue could stand still) */ const [id, run, kind, RR] = todo.shift(); if (regions[id] && regions[id] === RR) { /* (work for a region that has since been put away is dropped) */ const t1 = performance.now(); run(); clock('job ' + (kind || ''), t1); } } G.todo = todo.length; G.worst = Math.max(G.worst || 0, performance.now() - tm); } /* G.worst: the longest any frame has spent making country (tests/arrive.py); G.budget: a fixed allowance, to measure as a phone would run it */ // three chunks off (150 paces or more), where the haze hides what arrives
   }
   // What stands on a chunk of the wide world is made a little a frame (T055), not all at once: each tree, rock, beast and
   // person is a job in a queue, worked for a few thousandths of a second a frame, so walking into new country does not
   // stop the game while it is made. The old road's own areas are small and are still made at once.
   const todo = [];
   function loadWild(A, make = buildWild) {
-    const R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c); R.nodes = [];
-    const slow = !!(A.info || A.make), job = fn => { const run = () => { const n = nodes.length; fn(); for (let i = n; i < nodes.length; i++) R.nodes.push(nodes[i]); }; if (slow) todo.push([A.id, run]); else run(); };
-    if (R.ship) job(() => { const n = addNode('ship', R.ship[0], R.ship[1], 0, () => ({ g: new THREE.Group() }), 3.4); n.key = A.key; });
-    if (R.ferry) job(() => { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; });
-    (R.stations || []).forEach(([kind, x, z]) => job(() => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); }));
-    (R.shops || []).forEach(([x, z]) => job(() => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0)));
-    (R.folk || []).forEach(([race, x, z], i) => job(() => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }));
-    R.chop.forEach(([x, z, kind, s]) => job(() => addTree(x, z, kind, s))); R.pick.forEach(([x, z, kind]) => job(() => addPlant(x, z, kind))); R.rocks.forEach(([x, z, kind], i) => job(() => addRock(x, z, kind, i * 2.3 + 4))); R.fish.forEach(([x, z, gives]) => job(() => { const n = addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0); if (gives) { n.gives = gives; n.xp = gives === 'seafish' ? 90 : 70; } }));
-    R.dens.forEach(d => job(() => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]))); if (R.boss) job(() => spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true)); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => job(() => spawnRaider(race, x, z, A.id, lv, i, chief)));
+    const R = regions[A.id] = make(scene, A); let colN = 0; const takeCols = () => { for (; colN < R.cols.length; colN++) world.cols.push(R.cols[colN]); }; takeCols(); R.nodes = []; R.wait = [];
+    const wide = !!A.info, job = (fn, kind, x, z, r) => { const run = () => { const n = nodes.length; fn(); for (let i = n; i < nodes.length; i++) R.nodes.push(nodes[i]); }; if (wide && r) R.wait.push({ x, z, r, run, kind }); else todo.push([A.id, run, kind, R]); };
+    // what stands on it. In the wide world a thing is made only when the hero comes near it (trees within 130 paces, beasts
+    // 130, people 100, plants 90): most of a chunk a traveller passes is never needed at all.
+    const populate = () => {
+      if (R.ship) job(() => { const n = addNode('ship', R.ship[0], R.ship[1], 0, () => ({ g: new THREE.Group() }), 3.4); n.key = A.key; }, 'node');
+      if (R.ferry) job(() => { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; }, 'node');
+      (R.stations || []).forEach(([kind, x, z]) => job(() => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); }, 'node', x, z, 110));
+      (R.shops || []).forEach(([x, z]) => job(() => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0), 'node', x, z, 110));
+      (R.folk || []).forEach(([race, x, z], i) => job(() => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }, 'folk', x, z, 100));
+      R.chop.forEach(([x, z, kind, s]) => job(() => addTree(x, z, kind, s), 'tree', x, z, 130)); R.pick.forEach(([x, z, kind]) => job(() => addPlant(x, z, kind), 'plant', x, z, 90)); R.rocks.forEach(([x, z, kind], i) => job(() => addRock(x, z, kind, i * 2.3 + 4), 'rock', x, z, 110));
+      R.fish.forEach(([x, z, gives]) => job(() => { const n = addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0); if (gives) { n.gives = gives; n.xp = gives === 'seafish' ? 90 : 70; } }, 'node', x, z, 90));
+      R.dens.forEach(d => job(() => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]), 'beast', d[1], d[2], 130)); if (R.boss) job(() => spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true), 'beast', R.boss[1], R.boss[2], 130); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => job(() => spawnRaider(race, x, z, A.id, lv, i, chief), 'raider', x, z, 110));
+      R.ready = true; };
+    if (R.steps) { R.steps.forEach((st, i) => todo.push([A.id, () => { st(); takeCols(); }, G.stepNames ? 'step ' + A.id + ' ' + i : 'step', R])); todo.push([A.id, populate, 'step', R]); R.steps = null; } else populate();
   }
+  // which waiting things the hero has come near enough to need: looked at a few times a second
+  let waitT = 0;
+  function wakeNear(dt) { if ((waitT -= dt) > 0) return; waitT = 0.2; for (const id in regions) { const W = regions[id].wait; if (!W || !W.length) continue; for (let i = W.length - 1; i >= 0; i--) { const w = W[i]; if (Math.abs(w.x - P.x) < w.r && Math.abs(w.z - P.z) < w.r && Math.hypot(w.x - P.x, w.z - P.z) < w.r) { todo.push([id, w.run, w.kind, regions[id]]); W[i] = W[W.length - 1]; W.pop(); } } } }
   function dropWild(id) {
     const R = regions[id]; if (!R) return; const gone = new Set(R.cols); for (const n of R.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
     for (let i = world.cols.length - 1; i >= 0; i--) if (gone.has(world.cols[i])) world.cols.splice(i, 1);
@@ -1380,7 +1393,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       default: e.state = 'fight'; // anything it does not know how to be, it shakes off
     }
     if (mv) e.ph += dt * (6 + 8 * mv);
-    ps.move = mv; ps.ph = e.ph; ps.t = G.time; poseFox(e.ch, ps);
+    ps.move = mv; ps.ph = e.ph; ps.t = G.time; if (e.ch.root.visible) poseFox(e.ch, ps); /* (one that is not drawn is not posed) */
   }
 
 

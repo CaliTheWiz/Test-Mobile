@@ -26,7 +26,7 @@ function Batch1() {
 }
 // a chunk's drawn piece is kept in nine parts, three by three, so that only the parts in view are drawn
 function Batch(x0, z0, size) { const parts = []; for (let i = 0; i < 9; i++) parts.push(Batch1()); const third = size / 3;
-  return { add(shape, x, y, z, ...rest) { parts[Math.max(0, Math.min(2, Math.floor((z - z0) / third))) * 3 + Math.max(0, Math.min(2, Math.floor((x - x0) / third)))].add(shape, x, y, z, ...rest); }, meshes: mat => parts.filter(p => p.n()).map(p => p.mesh(mat)) }; }
+  return { flush(mat) { const out = parts.filter(p => p.n()).map(p => p.mesh(mat)); for (let i = 0; i < 9; i++) parts[i] = Batch1(); return out; }, add(shape, x, y, z, ...rest) { parts[Math.max(0, Math.min(2, Math.floor((z - z0) / third))) * 3 + Math.max(0, Math.min(2, Math.floor((x - x0) / third)))].add(shape, x, y, z, ...rest); }, meshes: mat => parts.filter(p => p.n()).map(p => p.mesh(mat)) }; }
 let sceneMat = null, roadMat = null, waterMat = null;
 // ---- things that are only looked at. Each draws itself into the piece at (x, y, z), size s, from a few plain shapes.
 const DRAW = {
@@ -225,38 +225,45 @@ export function buildChunk(scene, A) {
   if (R.lairs && lo >= 8) { const F = chunkFacts(A), [lx, lz] = R.lairs[0], a = rnd(seed, 99) * 6.283; R.boss = [F.top, lx + Math.cos(a) * 9, lz + Math.sin(a) * 9]; } /* the hardest hunter of the chunk, grown old and huge, keeps its most marked place */
   const wet = (x, z, m) => waters.some(w => Math.hypot(x - w[0], z - w[1]) < w[2] + m);
   const open = (x, z, m) => x > x0 + 1 && x < x1 - 1 && z > z0 + 1 && z < z1 - 1 && dry(x, z) && !kept(x, z, 1) && offRoad(x, z, m) && !wet(x, z, 1.4) && !inSite(x, z, 0.5);
+  // ---- from here on the chunk is made in steps (T062), a little a frame, by the game's queue: first what stands at its
+  // sites and its settlement is shown (it is drawn already); then trees, what grows low, stones, the shore, what can be
+  // gathered and what lives here, and the long grass. Each step is small; none may take long.
+  { const [x, z] = hub, y = hillY(x, z); B.add('trunk', x + 2.6, y, z + 2.6, 0.13, 3.3, 0.13, '#4a3626'); ways.forEach((w, i) => { const a = Math.atan2(w[0] - x, w[1] - z); B.add('box', x + 2.6 + Math.sin(a) * 0.85, y + 2.75 - i * 0.42, z + 2.6 + Math.cos(a) * 0.85, 1.9, 0.34, 0.08, i % 2 ? '#e0cfa4' : '#d2bd8c', a + Math.PI / 2); }); circle(x + 2.6, z + 2.6, 0.3);
+    const round = (x, z, r) => { const y = hillY(x, z), g = new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.max(SEA + 0.12, hillY(x + p.getX(i), z + p.getZ(i))) + 0.036 - y); const m = new THREE.Mesh(g, roadMat); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); objs.push(m); };
+    round(x, z, 3.3); for (const w of ways) round(w[0], w[1], 2.5); } /* and a smaller round where each road comes into the chunk, so that two roads meeting at a border, or an old road running on as a new one, join without a notch */ /* arms to see from afar, and a round of worn earth where the roads meet (T050) */
+  for (const m of B.flush(sceneMat)) { scene.add(m); objs.push(m); }
+  const steps = R.steps = [], sliced = (n, per, fn) => { for (let a = 0; a < n; a += per) steps.push(() => { for (let i = a; i < Math.min(n, a + per); i++) fn(i); }); };
   // ---- trees. In clumps, with open ground between: a few can be felled (they are made by the game), the rest are looked at.
   const clumps = []; for (let i = 0; i < 16; i++) clumps.push([x0 + 16 + rnd(i, seed + 50) * (CHK - 32), z0 + 16 + rnd(i, seed + 51) * (CHK - 32), 14 + 30 * rnd(i, seed + 52)]);
   const placed = [], near = (x, z, d) => placed.some(t => Math.abs(t[0] - x) < d && Math.abs(t[1] - z) < d);
   const where = i => { const cl = clumps[i % clumps.length], loose = i % 3 === 0, a = rnd(i, seed + 1) * 6.283, rr = Math.sqrt(rnd(i, seed + 2)) * cl[2]; return loose ? [x0 + rnd(i, seed + 3) * CHK, z0 + rnd(i, seed + 4) * CHK] : [cl[0] + Math.cos(a) * rr, cl[1] + Math.sin(a) * rr]; };
   const nChop = K.chop.length ? Math.min(26, Math.round(K.n * 0.3) + 6) : 0;
   for (let i = 0, got = 0; i < nChop * 3 && got < nChop; i++) { const [x, z] = where(i); if (!open(x, z, 3.6) || near(x, z, 2.4)) continue; placed.push([x, z]); R.chop.push([x, z, wet(x, z, 7) && K.chop.includes('willow') ? 'willow' : K.chop[i % K.chop.length], 0.9 + 0.5 * rnd(i, seed + 5)]); got++; }
-  const total = K.trees.reduce((s, t) => s + t[1], 0);
-  for (let i = 0, got = 0; i < K.n * 2 && got < K.n; i++) { const [x, z] = where(i + 500); if (!open(x, z, 3.2) || near(x, z, 2.2)) continue; let pickN = rnd(i, seed + 6) * total, T = K.trees[0]; for (const t of K.trees) { if (pickN < t[1]) { T = t; break; } pickN -= t[1]; }
-    const s = T[3] * (0.8 + 0.5 * rnd(i, seed + 7)); placed.push([x, z]); DRAW[T[0]](B, x, hillY(x, z) - 0.1, z, s, i * 1.3, T[2]); circle(x, z, T[0] === 'elder' ? 0.9 * s : T[0] === 'spire' ? 1.1 * s : 0.36); got++; }
+  const total = K.trees.reduce((s, t) => s + t[1], 0); let gotT = 0;
+  sliced(K.n * 2, 40, i => { if (gotT >= K.n) return;  const [x, z] = where(i + 500); if (!open(x, z, 3.2) || near(x, z, 2.2)) return; let pickN = rnd(i, seed + 6) * total, T = K.trees[0]; for (const t of K.trees) { if (pickN < t[1]) { T = t; break; } pickN -= t[1]; }
+    const s = T[3] * (0.8 + 0.5 * rnd(i, seed + 7)); placed.push([x, z]); DRAW[T[0]](B, x, hillY(x, z) - 0.1, z, s, i * 1.3, T[2]); circle(x, z, T[0] === 'elder' ? 0.9 * s : T[0] === 'spire' ? 1.1 * s : 0.36); gotT++; });
+  steps.push(() => { for (const m of B.flush(sceneMat)) { scene.add(m); objs.push(m); } });
   // ---- what grows low, and stones
-  for (const [what, cs, n, sz] of K.low) for (let i = 0; i < n; i++) { const x = x0 + rnd(i, seed + 60 + what.length) * CHK, z = z0 + rnd(i, seed + 61 + what.length * 3) * CHK; if (!open(x, z, 2.4) || near(x, z, 1.2)) continue; DRAW[what](B, x, hillY(x, z) - 0.05, z, (sz || 1) * (0.7 + 0.6 * rnd(i, seed + 62)), i, cs); }
-  for (let i = 0; i < K.stones[0]; i++) { const x = x0 + rnd(i, seed + 40) * CHK, z = z0 + rnd(i, seed + 41) * CHK, big = rnd(i, seed + 42) > 0.8; if (!open(x, z, big ? 4.5 : 2.4) || near(x, z, big ? 3 : 1)) continue; const s = big ? 1 + 1.3 * rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43); DRAW.stone(B, x, hillY(x, z), z, s, i, stoneC); if (big) { circle(x, z, s * 0.85); placed.push([x, z]); } }
-  for (let i = 0; i < 700; i++) { const x = x0 + rnd(i, seed + 90) * CHK, z = z0 + rnd(i, seed + 91) * CHK, h = landY(x, z); if (h > SEA + 0.75 || h < SEA - 0.25 || kept(x, z, 1)) continue; if (i % 3) DRAW.stone(B, x, Math.max(h, SEA - 0.1), z, 0.3 + 0.7 * rnd(i, 92), i, ['#a8a294', '#98928a', '#b8b2a4']); else DRAW.reed(B, x, Math.max(h, SEA - 0.05), z, 1, i, ['#7a8f4a', '#8a964a']); } /* the water's edge: stones and reeds (T041) */
-  // ---- to gather: herbs and berries; rocks to mine, in two or three workings, holding what the chunk's level allows
+  for (const [what, cs, n, sz] of K.low) sliced(n, 70, i => {  const x = x0 + rnd(i, seed + 60 + what.length) * CHK, z = z0 + rnd(i, seed + 61 + what.length * 3) * CHK; if (!open(x, z, 2.4) || near(x, z, 1.2)) return; DRAW[what](B, x, hillY(x, z) - 0.05, z, (sz || 1) * (0.7 + 0.6 * rnd(i, seed + 62)), i, cs); });
+  sliced(K.stones[0], 90, i => {  const x = x0 + rnd(i, seed + 40) * CHK, z = z0 + rnd(i, seed + 41) * CHK, big = rnd(i, seed + 42) > 0.8; if (!open(x, z, big ? 4.5 : 2.4) || near(x, z, big ? 3 : 1)) return; const s = big ? 1 + 1.3 * rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43); DRAW.stone(B, x, hillY(x, z), z, s, i, stoneC); if (big) { circle(x, z, s * 0.85); placed.push([x, z]); } });
+  sliced(700, 175, i => {  const x = x0 + rnd(i, seed + 90) * CHK, z = z0 + rnd(i, seed + 91) * CHK, h = landY(x, z); if (h > SEA + 0.75 || h < SEA - 0.25 || kept(x, z, 1)) return; if (i % 3) DRAW.stone(B, x, Math.max(h, SEA - 0.1), z, 0.3 + 0.7 * rnd(i, 92), i, ['#a8a294', '#98928a', '#b8b2a4']); else DRAW.reed(B, x, Math.max(h, SEA - 0.05), z, 1, i, ['#7a8f4a', '#8a964a']); }); /* the water's edge: stones and reeds (T041) */
+  steps.push(() => { for (const m of B.flush(sceneMat)) { scene.add(m); objs.push(m); } });
+  // ---- to gather: herbs and berries; rocks to mine, in two or three workings, holding what the chunk's level allows; and what lives
+  // here: hunters keep to their own ground in twos and threes, with one great one; the calm graze in herds
+  steps.push(() => {
   const free = (x, z, m) => open(x, z, m) && !near(x, z, 1.6);
   for (let i = 0; i < 22; i++) { const x = x0 + 8 + rnd(i, seed + 70) * (CHK - 16), z = z0 + 8 + rnd(i, seed + 71) * (CHK - 16); if (free(x, z, 2.5)) { R.pick.push([x, z, i % 3 ? 'herb' : 'berries']); placed.push([x, z]); } }
   { const ores = lo < 8 ? ['copper', 'tin'] : lo < 18 ? ['iron', 'tin', 'copper'] : lo < 25 ? ['coal', 'iron', 'iron'] : lo < 35 ? ['silver', 'coal', 'iron'] : lo < 45 ? ['gold', 'silver', 'coal'] : ['gem', 'gold', 'coal'], /* what the rock holds, by the chunk's level (T058) */ nW = info.b === 'hills' || info.b === 'mountain' || info.b === 'badlands' || info.b === 'redrock' ? 4 : 2;
     for (let w = 0; w < nW; w++) { const p = spot(4, 20 + w); if (!p) continue; for (let i = 0; i < 4; i++) R.rocks.push([p[0] - 2.6 + (i % 2) * 2.6 + 0.6 * rnd(i, w), p[1] - 1.4 + Math.floor(i / 2) * 2.8, ores[w % ores.length]]); } }
-  // ---- what lives here. Hunters keep to their own ground in twos and threes, with one great one; the calm graze in herds.
   { const fit = list => { const ok = list.filter(k => lvOf(k) >= lo - 6 && lvOf(k) <= hi + 4); return ok.length ? ok : list.slice().sort((a, b) => Math.abs(lvOf(a) - lo) - Math.abs(lvOf(b) - lo)).slice(0, 1); };
     const wild = fit(K.wild), calm = K.calm.length ? fit(K.calm) : [];
     for (let g = 0; g < 5; g++) { const p = spot(5, 30 + g); if (!p) continue; taken.pop(); const type = wild[g % wild.length], n = 1 + Math.floor(rnd(seed, g + 80) * 2.6); for (let i = 0; i < n; i++) R.dens.push([type, p[0] + i * 3.2 - 2, p[1] + (i % 2) * 3.4]); if (g === 0) R.dens.push([type, p[0] + 5, p[1] - 5, 'Great ' + (SPECIES_NAME[type] || type).toLowerCase()]); }
     for (let g = 0; g < Math.min(3, calm.length + 1) && calm.length; g++) { const p = spot(6, 40 + g); if (!p) continue; taken.pop(); const type = calm[g % calm.length], n = 2 + Math.floor(rnd(seed, g + 90) * 2.2); for (let i = 0; i < n; i++) R.dens.push([type, p[0] + Math.cos(i * 2.2) * 4, p[1] + Math.sin(i * 2.2) * 4]); } }
+  });
   // ---- long grass
   if (K.grass) { const G = K.grass[1], tuft = new THREE.ConeGeometry(0.09, 0.55, 4).translate(0, 0.27, 0), grass = new THREE.InstancedMesh(tuft, grassMat(K.grass[0]), G), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let k = 0;
-    for (let i = 0; i < G; i++) { const x = x0 + rnd(i, seed + 30) * CHK, z = z0 + rnd(i, seed + 31) * CHK, patch = Math.sin(x * 0.09 + seed) * Math.sin(z * 0.11) + 0.5 * Math.sin(x * 0.31 + z * 0.23); if (patch < -0.35 || !dry(x, z) || kept(x, z) || !offRoad(x, z, 2.4) || wet(x, z, -0.5)) continue; const s = 0.6 + 0.9 * rnd(i, seed + 32) + 0.4 * Math.max(0, patch); e.set(0.2 * rnd(i, 33), i, 0.2 * rnd(i, 34)); q.setFromEuler(e); m4.compose(v.set(x, hillY(x, z), z), q, sc.set(s, s, s)); grass.setMatrixAt(k++, m4); }
-    grass.count = k; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; grass.frustumCulled = false; scene.add(grass); objs.push(grass); }
-  // ---- a signpost where the roads meet, so the place can be told from afar
-  { const [x, z] = hub, y = hillY(x, z); B.add('trunk', x + 2.6, y, z + 2.6, 0.13, 3.3, 0.13, '#4a3626'); ways.forEach((w, i) => { const a = Math.atan2(w[0] - x, w[1] - z); B.add('box', x + 2.6 + Math.sin(a) * 0.85, y + 2.75 - i * 0.42, z + 2.6 + Math.cos(a) * 0.85, 1.9, 0.34, 0.08, i % 2 ? '#e0cfa4' : '#d2bd8c', a + Math.PI / 2); }); circle(x + 2.6, z + 2.6, 0.3);
-    const round = (x, z, r) => { const y = hillY(x, z), g = new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.max(SEA + 0.12, hillY(x + p.getX(i), z + p.getZ(i))) + 0.036 - y); const m = new THREE.Mesh(g, roadMat); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); objs.push(m); };
-    round(x, z, 3.3); for (const w of ways) round(w[0], w[1], 2.5); } /* and a smaller round where each road comes into the chunk, so that two roads meeting at a border, or an old road running on as a new one, join without a notch */ /* arms to see from afar, and a round of worn earth where the roads meet (T050) */
-  for (const m of B.meshes(sceneMat)) { scene.add(m); objs.push(m); }
+    sliced(G, 500, i => {  const x = x0 + rnd(i, seed + 30) * CHK, z = z0 + rnd(i, seed + 31) * CHK, patch = Math.sin(x * 0.09 + seed) * Math.sin(z * 0.11) + 0.5 * Math.sin(x * 0.31 + z * 0.23); if (patch < -0.35 || !dry(x, z) || kept(x, z) || !offRoad(x, z, 2.4) || wet(x, z, -0.5)) return; const s = 0.6 + 0.9 * rnd(i, seed + 32) + 0.4 * Math.max(0, patch); e.set(0.2 * rnd(i, 33), i, 0.2 * rnd(i, 34)); q.setFromEuler(e); m4.compose(v.set(x, hillY(x, z), z), q, sc.set(s, s, s)); grass.setMatrixAt(k++, m4); });
+    steps.push(() => { grass.count = k; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; grass.frustumCulled = false; scene.add(grass); objs.push(grass); }); }
   return R;
 }
 

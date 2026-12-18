@@ -93,6 +93,16 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
+### T062 Unplayable on the phone: stutters, stops and waits for areas
+- Where: everywhere; the owner tried the village and the run to the castle on build 92 and could get no further
+- Problem (owner, build 92): "it eventually loaded but it has stutters and stops and loading times for areas" ... "we have to do the chunks". Measured here on that run (`python3 tests/roadrun.py`, the queue held to a phone's 5 ms): single frames of 293, 243, 139 and 105 ms making the old areas (west fields, valley, east marsh, mountain) all at once; 26 frames over 8 ms; and 755 queued jobs (trees, plants, beasts, rocks of the chunks either side of the road, which cannot even be seen from it), one at least every frame, a tree taking up to 10 ms here and several times that on a phone
+- Check: on that run no frame spends more than 30 ms making things and no more than a handful spend over 8 ms; country that cannot be seen from the old road is not made while on it; the same holds on a run across open country (`python3 tests/roadrun.py open`); everything still arrives (the touch test)
+- Pictures: `tests/shots/T062_sheet.png` (five places, build 92 above, build 93 below: nothing has gone missing); figures from `tests/roadrun.py`
+- Build 93, what changed: trees, plants and rocks are copied from a few made once; what stands on a chunk is made only when the hero comes near it; from the old road or inside the city the chunks hidden behind the hills and walls are not made; the old road's areas and the outskirts are made in steps by the queue instead of all at once; a piece of ground is worked out a few rows a frame; the ground and the queue share one allowance a frame
+- Figures here (build 92 -> build 93; the test machine varies by a few ms a run): old road, longest frame 300-364 ms -> 22-25; frames over 30 ms 5-6 -> 0; over 12 ms 17 -> 5-6; over 8 ms 24-26 -> 13-16; sum 1930-1970 ms -> 460. Open country (run at a speed no rider reaches), longest 246-339 -> 21-41; over 30 ms 10-11 -> 0-2; sum 2130-2430 -> 1050-1140. On the road run only the road's own areas, the outskirts and the south road are made (no chunk either side). Touch test: all passed
+- Not met as written: "no more than a handful over 8 ms" (13-16 frames of 207 on the road; each is one step of 9-20 ms that could be cut finer), and the open run still shows an odd frame over 30 ms. Second passes would be new tasks
+- Status: open. Pushed as build 93 so it can be tried; NOT yet reviewed by someone who did not write it, and the phone decides whether it is playable
+
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
 - Problem: the street and towers left room for only a few houses there
