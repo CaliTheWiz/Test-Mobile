@@ -7,7 +7,7 @@ import { grassTint } from './town.js';
 import { NORTH, FOREST_END, VALLEY_END, CITY, CHK, SEA, ss, landY, hillY, sideK, coreK, mix, chunkOf, chunkRect, chunkId } from './land.js';
 
 // the colour of the bare ground in each kind of country: [colour, how much of it over the grass's own green, a second colour it is patched with]
-export const GROUND = { sea: ['#b9a877', 1, '#a89868'], fields: ['#6f9a48', 0.15, '#86a655'], city: ['#6f9a48', 0, '#6f9a48'], core: ['#6f9a48', 0, '#6f9a48'], marsh: ['#5f7f45', 0.35, '#6a7448'], heath: ['#8a8a58', 0.4, '#7a6a72'],
+export const GROUND = { sea: ['#b9a877', 1, '#a89868'], fields: ['#8fac52', 0.4, '#b0b45e'], city: ['#6f9a48', 0, '#6f9a48'], core: ['#6f9a48', 0, '#6f9a48'], marsh: ['#5f7f45', 0.35, '#6a7448'], heath: ['#8a8a58', 0.4, '#7a6a72'],
   hills: ['#7d8a56', 0.55, '#8a857c'], mountain: ['#8a857c', 0.9, '#77736b'], snow: ['#e8ecf0', 1, '#cfd8e0'], tundra: ['#a8a894', 0.9, '#c8ccc8'], taiga: ['#4f6a44', 0.7, '#5a6a4a'], forest: ['#4c7038', 0.6, '#5a6a3a'],
   elfwood: ['#3f6a3c', 0.8, '#4a7a50'], glade: ['#5f9a5a', 0.8, '#7a8ab0'], moor: ['#77724e', 0.8, '#6a5f6a'], plains: ['#b0a85a', 0.8, '#c2b062'], redrock: ['#b06a48', 0.9, '#c8885a'], steppe: ['#a89a5c', 0.85, '#8f8a54'],
   burnt: ['#4e463e', 0.9, '#6a5a48'], badlands: ['#a87a56', 0.9, '#8f6248'], salt: ['#d8d4c8', 1, '#c8c0b0'], dry: ['#b8a878', 0.9, '#a89060'], swamp: ['#4a6240', 0.8, '#3f5248'], jungle: ['#3a7038', 0.85, '#2f5f34'],

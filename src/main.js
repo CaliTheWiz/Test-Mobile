@@ -205,7 +205,7 @@ function renderBag(b, s) {
 // The spell book: a list of places; casting one carries the hero there.
 // The page of the spellbook in hand (T033): every spell as an icon, as in old-school RuneScape; greyed until it can be read;
 // ringed in gold when it is the bolt being cast; and under them the words for the one last tapped.
-function spellPage() { const pg = game.spells.page(); return `<p class="sbook">${esc(pg.book || 'No spellbook')}</p><div class="sgrid">${pg.rows.map(r => `<button class="scell${r.locked ? ' locked' : r.low ? ' low' : ''}${r.on ? ' on' : ''}" data-spell="${r.id}" aria-label="${esc(r.n)}">${r.icon}${r.locked ? `<small>${r.needLv ? r.lv : '◆'}</small>` : ''}</button>`).join('')}</div><p class="sinfo">${esc(pg.info)}</p>`; }
+function spellPage() { const pg = game.spells.page(); return `<p class="sbook">${esc(pg.book || 'No spellbook')}</p><div class="sgrid">${pg.rows.map(r => `<button class="scell${r.locked ? ' locked' : r.low ? ' low' : ''}${r.on ? ' on' : ''}${r.sel ? ' sel' : ''}" data-spell="${r.id}" aria-label="${esc(r.n)}">${r.icon}${r.locked ? `<small${r.needLv ? '' : ' class="wy"'}>${r.needLv ? r.lv : '◆'}</small>` : ''}</button>`).join('')}</div><p class="sinfo">${esc(pg.info)}</p>`; }
 function renderSpells(b) {
   b.innerHTML = spellPage();
   b.onclick = e => { const t = e.target.closest('[data-spell]'); if (!t) return; const r = game.spells.cast(t.dataset.spell); if (r === true) resume(); else if (r) renderSpells(b); };

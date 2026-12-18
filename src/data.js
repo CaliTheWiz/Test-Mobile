@@ -58,7 +58,7 @@ export function fixApp() { return defaultApp(); }
 
 // Gear slots. stats: hp, st, mp (flat), def (% reduction), dmg (%), str (stamina regen %), mpr (mana regen %)
 export const SLOTS = ['head', 'body', 'legs', 'hands', 'feet', 'back', 'neck', 'ring', 'off']; // off: the off hand (build 80): a spellbook now, shields later
-export const SLOT_NAME = { head: 'Head', body: 'Body', legs: 'Legs', hands: 'Hands', feet: 'Feet', back: 'Back', neck: 'Necklace', ring: 'Ring', off: 'Off hand' };
+export const SLOT_NAME = { head: 'Head', body: 'Body', legs: 'Legs', hands: 'Hands', feet: 'Feet', back: 'Back', neck: 'Neck', ring: 'Ring', off: 'Off hand' };
 // Index 0 of every slot is empty. A new character starts with nothing equipped and wears plain clothes.
 export const GEAR = {
   head: [{ id: 'none', n: 'Empty' }, { id: 'hood', n: 'Hood', s: { def: 1 } }, { id: 'helm', n: 'Helmet', s: { def: 4, st: -5 } }, { id: 'circlet', n: 'Circlet', s: { mp: 10 } }, { id: 'hat', n: 'Pointed hat', s: { mp: 20, def: -1 } }],

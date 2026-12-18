@@ -5,7 +5,7 @@
 // [name, level, calm?, how it bites, weak to, tough against, look]
 const S = {
   rabbit: ['Rabbit', 1, 1, 'pierce', 'slash', null, { coat: '#a89478', belly: '#e8e0d0', scale: 0.7, len: 0.8, tail: 'stub', ears: 'long' }],
-  sheep: ['Sheep', 2, 1, 'crush', 'slash', null, { coat: '#e8e2d2', belly: '#d8d0c0', scale: 1.5, bulk: 1.5, len: 0.9, lw: 1.1, tail: 'stub', wool: 1 }],
+  sheep: ['Sheep', 2, 1, 'crush', 'slash', null, { coat: '#e8e2d2', belly: '#d8d0c0', scale: 2.0, bulk: 1.5, len: 0.9, lw: 1.1, tail: 'stub', wool: 1 }],
   cow: ['Cow', 3, 1, 'crush', 'pierce', null, { coat: '#7a5238', belly: '#e8dccb', scale: 2.2, bulk: 1.5, len: 1.05, lw: 1.5, tail: 'stub', snout: 'bear', ears: 'round', horns: 'horn' }],
   deer: ['Deer', 4, 1, 'crush', 'pierce', null, { coat: '#a8743e', belly: '#e8dcc0', scale: 1.9, bulk: 0.95, len: 1.0, lw: 0.8, tail: 'stub', horns: 'antler', tall: 1.35 }],
   goat: ['Goat', 6, 1, 'crush', 'slash', null, { coat: '#b8ae9a', belly: '#d8d0c0', scale: 1.4, bulk: 1.1, lw: 0.9, tail: 'stub', horns: 'horn' }],
@@ -31,7 +31,7 @@ const S = {
   snowwolf: ['Snow wolf', 52, 0, 'pierce', 'slash', null, { coat: '#e4e8ec', belly: '#f8f8f8', scale: 2.2, bulk: 1.2 }],
   elk: ['Great elk', 50, 1, 'crush', 'pierce', null, { coat: '#5a4634', belly: '#8a7660', scale: 2.9, bulk: 1.25, lw: 1.1, tail: 'stub', horns: 'antler', tall: 1.4, mane: 1 }],
   whitebear: ['White bear', 60, 0, 'slash', 'slash', 'crush', { coat: '#e8e8e0', belly: '#f4f4ec', scale: 3.2, bulk: 1.7, len: 0.98, lw: 1.9, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 }],
-  tusker: ['Great tusker', 65, 1, 'crush', 'pierce', 'crush', { coat: '#6a5644', belly: '#7a6654', scale: 4.0, bulk: 1.9, lw: 2.1, tail: 'stub', snout: 'boar', ears: 'round', hump: 1, mane: 1 }],
+  tusker: ['Great tusker', 65, 1, 'crush', 'pierce', 'crush', { coat: '#6a5644', belly: '#7a6654', scale: 3.0, bulk: 1.9, lw: 2.1, tail: 'stub', snout: 'bear', horns: 'horn', ears: 'round', hump: 1, mane: 1 }],
 };
 // what each leaves: things the game already has (meat, hide, pelt, bone, wool, tusk)
 const LEAVES = { rabbit: [[1, 'pelt', 1]], sheep: [[1, 'mutton', 1], [1, 'wool', 1]], cow: [[1, 'beef', 1], [1, 'hide', 1]], deer: [[1, 'hide', 1], [0.5, 'bone', 1]], goat: [[1, 'hide', 1]], stag: [[1, 'hide', 1], [0.6, 'bone', 1]], antelope: [[1, 'hide', 1]], bison: [[1, 'beef', 2], [1, 'hide', 2]], elk: [[1, 'hide', 2], [0.6, 'bone', 2]], feystag: [[1, 'hide', 1]], hornbeast: [[1, 'hide', 2], [0.5, 'tusk', 1]], tusker: [[1, 'hide', 3], [1, 'tusk', 2]],

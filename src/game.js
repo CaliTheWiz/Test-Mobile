@@ -323,7 +323,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const spd = Math.hypot(P.vx, P.vz) / RUN;
     const an = P.act ? P.act.name : null;
     animate(P.ch, { kpm: P.kpm || 1.75, t: G.time, speed: P.riding || an && an !== 'shoot' && an !== 'cast' && an !== 'flask' ? 0 : spd, walk: P.walk, act: an, p: P.act ? Math.min(1, P.act.t / P.act.dur) : 0, v: P.act && P.act.v, air: P.y > (P.top || 0) + 0.05 }, dt);
-    P.ch.root.position.set(P.x, P.y + G.baseY + (P.riding ? 1.32 : 0), P.z); P.ch.root.rotation.y = P.ang; rideTick(dt, spd);
+    P.ch.root.position.set(P.x - (P.riding ? Math.sin(P.ang) * 0.3 : 0), P.y + G.baseY + (P.riding ? 1.52 : 0), P.z - (P.riding ? Math.cos(P.ang) * 0.3 : 0)); P.ch.root.rotation.y = P.ang; rideTick(dt, spd);
     P.blob.position.set(P.x, 0.06 + G.baseY + (P.top || 0), P.z); P.blob.scale.setScalar(0.55 / (1 + Math.max(0, P.y - (P.top || 0)) * 0.5));
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
@@ -1055,7 +1055,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   let horse = null;
   const canRide = () => !G.indoor && !G.fight && !P.act && !P.dead && Math.round(P.lv || 0) === 0 && !(inCity(P.x, P.z) && CITY_GRID.ramp(Math.floor((P.x - CITY.x0) / CITY_GRID.size), Math.floor((P.z - CITY.z0) / CITY_GRID.size)) >= 0);
   function setRide(on) { if (on === !!P.riding) return; if (on && (!G.save.mount || !canRide())) { if (G.save.mount) ui.toast('Not here'); sfx('nostam'); return; } P.riding = on;
-    if (on && !horse) { horse = foxModel({ coat: '#7a5232', belly: '#7a5232', scale: 2.7, bulk: 1.15, len: 1.2, lw: 1.0, tall: 1.4, mane: 1, snout: 'boar', notusk: 1, tail: 'stub', hairtail: 1 }); horse.pose = {}; horse.ph = 0; scene.add(horse.root); }
+    if (on && !horse) { horse = foxModel({ coat: '#7a5232', belly: '#7a5232', scale: 2.7, bulk: 1.15, len: 1.2, lw: 1.0, tall: 1.4, mane: 1, snout: 'boar', notusk: 1, tail: 'stub', hairtail: 1 }); horse.pose = {}; horse.ph = 0; { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.36), new THREE.MeshLambertMaterial({ color: '#3a2418' })); sd.position.set(0, 0.2, 0.02); horse.J.body.add(sd); } scene.add(horse.root); }
     if (horse) horse.root.visible = on; sfx(on ? 'ui' : 'step'); if (ui.ride) ui.ride(!!G.save.mount, on); }
   function rideTick(dt, spd) { if (!P.riding) return; if (!canRide()) return setRide(false); horse.ph += dt * spd * 14; const ps = horse.pose; ps.move = Math.min(1, spd / 2); ps.ph = horse.ph; ps.t = G.time; ps.lash = 0.1; poseFox(horse, ps); horse.root.position.set(P.x, G.baseY + P.y, P.z); horse.root.rotation.y = P.ang + Math.PI; }
   G.ride = { toggle: () => setRide(!P.riding), on: () => !!P.riding, has: () => !!G.save.mount };
@@ -1064,7 +1064,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // the stable keeper's post: the first mount is earned (a placeholder task until the owner says what it is: fodder)
   function openStable() { if (G.save.mount) { ui.toast('Your horse is stabled here. Call it with the saddle button'); return; } if (bagCount(G.save.bag, 'wheat') < 8) { sfx('nostam'); ui.toast('A horse for you to keep: bring eight sheaves of wheat for fodder'); return; } take('wheat', 8); G.save.mount = 1; sfx('level'); ui.toast('The horse is yours. Call it with the saddle button'); if (ui.ride) ui.ride(true, false); ui.persist(); }
   function stablePost() { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), H = new THREE.MeshLambertMaterial({ color: '#c8a850' }), put = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = true; g.add(o); };
-    for (const x of [-1.1, 1.1]) put(new THREE.CylinderGeometry(0.09, 0.1, 1.3, 6), W, x, 0.65, 0); put(new THREE.CylinderGeometry(0.07, 0.07, 2.5, 6), W, 0, 1.15, 0, Math.PI / 2); put(new THREE.BoxGeometry(1.5, 0.5, 0.7), W, 0, 0.25, 0.9); put(new THREE.BoxGeometry(1.3, 0.14, 0.5), H, 0, 0.5, 0.9); return { g }; }
+    for (const x of [-1.1, 1.1]) put(new THREE.CylinderGeometry(0.09, 0.1, 1.3, 6), W, x, 0.65, 0); put(new THREE.CylinderGeometry(0.11, 0.11, 2.5, 6), new THREE.MeshLambertMaterial({ color: '#8a6a44' }), 0, 1.15, 0, Math.PI / 2); put(new THREE.BoxGeometry(1.5, 0.5, 0.7), W, 0, 0.25, 0.9); put(new THREE.BoxGeometry(1.3, 0.14, 0.5), H, 0, 0.5, 0.9); return { g }; }
   // ---------- magic by the book (T033, T034). The spellbook in the off hand is the spells you can read; a staff or wand
   // channels its bolts. Every spell of the book shows on its page; it can be cast once the Magic level is reached and, for a
   // teleport, once its waystone is yours. One bolt may be set to cast on the tick in place of the staff's plain bolt.
@@ -1077,7 +1077,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   G.spells = {
     // the page of the book in hand: every spell, as an icon; what state each is in; and the words for the one last tapped
     page() { const b = bookOf(); if (!b) return { book: null, rows: [], info: 'No spellbook in the off hand. Wear one from the bag to read its spells.' };
-      const rows = Object.keys(SPELLS).filter(id => SPELLS[id].school === b).map(id => { const sp = SPELLS[id], why = whyNot(sp); return { id, n: sp.n, icon: sp.i, lv: sp.lv, mp: sp.mp, locked: !!why, why, needLv: L.magic < sp.lv, low: !why && P.mp < sp.mp, on: G.save.auto === id && !why }; });
+      const rows = Object.keys(SPELLS).filter(id => SPELLS[id].school === b).map(id => { const sp = SPELLS[id], why = whyNot(sp); return { id, n: sp.n, icon: sp.i, lv: sp.lv, mp: sp.mp, locked: !!why, why, needLv: L.magic < sp.lv, sel: id === picked, low: !why && P.mp < sp.mp, on: G.save.auto === id && !why }; });
       const sp = SPELLS[picked] && SPELLS[picked].school === b ? SPELLS[picked] : null, why = sp && whyNot(sp);
       return { book: SCHOOLS[b].n, rows, info: sp ? `${sp.n} · ${sp.mp} mana · ${sp.kind === 'bolt' ? 'with a staff or wand' : sp.kind === 'place' ? 'carries you' : 'on yourself'}. ${sp.d}${why ? ' Needs: ' + why + '.' : ''}` : 'Tap a spell to read it. A bolt, once tapped, is cast with the staff until tapped again.' }; },
     // true: done and the panel may close. 'stay': something changed, show the page again. false: nothing happened.
@@ -1100,6 +1100,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     w[n.way] = 1; setWayLook(n); sfx('level'); fx.ring(n.x, n.z, 0.4, 2.4, 0.7, '#bfe6ff'); ui.toast(W.n + ' is yours'); ui.persist(); }
   const setWayLook = n => { const mine = !!ways()[n.way], broken = !!WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !mine; if (n.gem) { n.gem.material.emissiveIntensity = mine ? 0.9 : 0.15; n.gem.visible = !broken; } if (n.top) n.top.rotation.z = broken ? 1.3 : 0, n.top.position.set(broken ? 0.75 : 0, broken ? 0.35 : 1.55, 0); };
   function waystoneModel() { const g = new THREE.Group(), S = new THREE.MeshLambertMaterial({ color: '#9a958c' }), put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    put(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), new THREE.MeshLambertMaterial({ color: '#3a3d48' }), 0, 0.05, 0); put(new THREE.CylinderGeometry(0.44, 0.46, 0.16, 8), new THREE.MeshLambertMaterial({ color: '#3f78c8', emissive: '#1a3a6a' }), 0, 0.42, 0); /* a dark ring of setts under it and a blue band round it: told from scenery at a glance (T038) */
     put(new THREE.CylinderGeometry(0.85, 0.95, 0.22, 10), S, 0, 0.11, 0); put(new THREE.CylinderGeometry(0.3, 0.42, 1.2, 6), S, 0, 0.8, 0); const top = put(new THREE.CylinderGeometry(0.16, 0.3, 0.9, 6), S, 0, 1.55, 0);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: '#bfe6ff', emissive: '#7ac8ff', emissiveIntensity: 0.15 })); gem.position.set(0, 0.75, 0); top.add(gem); return { g, top, gem }; }
   // The lecterns (T033): at the human one a hero with no human spellbook is given one; at the elven one the elven spellbook is

@@ -93,41 +93,6 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
-### T037 Worn tab: the off hand has no label; the tapped spell is not marked
-- Where: Worn tab; Spells tab
-- Problem (reviewer, build 80): the off-hand slot sits alone on a third row with no name; "Necklace" overflows its slot; nothing in the spell grid shows which spell the words below belong to; the ◆ and the level number look alike
-- Check: every worn slot is named and fits; the spell last tapped is outlined; the waystone mark is a different colour from the level number
-- Pictures: T037_before, T037_after
-- Status: open
-
-### T038 Waystones are easy to miss
-- Where: city gate square (5.4, -510.6); north heath (44, -812)
-- Problem (reviewer, build 80): pale stone on pale paving; the broken heath stone looks like the ruins round it and nothing says it can be mended; the city stone stands close to a door
-- Check: each waystone is told from scenery at a glance at normal zoom (a ring of dark setts or a coloured band), the broken one included
-- Pictures: T038_before, T038_after
-- Status: open
-
-### T050 Roads and signs: notes from review
-- Where: any road meeting; the village's south gate; the ferry landings
-- Problem (reviewer, builds 81 to 84): signposts are bare poles with no arms to see; road edges are cut square or notched where stretches join; the new pale road meets the village's brown lane with a strip of grass between; the ferry boat is a slab with a sail
-- Check: a signpost shows an arm for each road at normal zoom; roads join without notches; the boat has a hull with a bow
-- Pictures: T050_before, T050_after
-- Status: open
-
-### T043 The peoples: second notes from review
-- Where: any settlement of the wide world; the stable post
-- Problem (reviewer, build 82): orc, reptilian and beastfolk wear a human beard, which hides the orc's tusks; the reptilian's snout barely shows; reptilian and beastfolk wear the same yellow tunic, and every people the same cut; goblin and imp hamlets are sparse; the rider sits on the horse's neck with no saddle; the stable post's rail is hard to see
-- Check: no beard on any people but humans and giants; tusks and snout seen at normal zoom; each people has its own colours of dress; the rider sits mid-back on a saddle
-- Pictures: T043_before, T043_after
-- Status: open
-
-### T041 The new country: first notes from review
-- Where: any chunk of the wide world
-- Problem (reviewer, build 81): farm country has no farms to see and is the forest's green; signposts are thin sticks with no arms to read; shores are bare; sheep are knee-high and the great tusker three men tall with a tube for a snout; calm animals take no notice of hunters; name labels hide behind health bars
-- Check: fields show fenced crops from any road meeting; a signpost's arms can be seen at normal zoom; a shore has rocks or reeds; a sheep stands waist-high, a tusker no more than twice a man
-- Pictures: T041_before, T041_after
-- Status: open
-
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
 - Problem: the street and towers left room for only a few houses there
@@ -143,6 +108,51 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T037 Worn tab: the off hand has no label; the tapped spell is not marked
+- Where: Worn tab; Spells tab
+- Problem (reviewer, build 80): the off-hand slot sits alone on a third row with no name; "Necklace" overflows its slot; nothing in the spell grid shows which spell the words below belong to; the ◆ and the level number look alike
+- Check: every worn slot is named and fits; the spell last tapped is outlined; the waystone mark is a different colour from the level number
+- Pictures: T037_before, T037_after
+- Status: done (build 85)
+- Result: the spell last tapped is outlined; the waystone mark is blue, the level numbers orange; 'Necklace' is 'Neck' so it fits its slot (an empty off-hand slot was already labelled).
+- Reviewer: pass.
+
+### T038 Waystones are easy to miss
+- Where: city gate square (5.4, -510.6); north heath (44, -812)
+- Problem (reviewer, build 80): pale stone on pale paving; the broken heath stone looks like the ruins round it and nothing says it can be mended; the city stone stands close to a door
+- Check: each waystone is told from scenery at a glance at normal zoom (a ring of dark setts or a coloured band), the broken one included
+- Pictures: T038_before, T038_after
+- Status: done (build 85)
+- Result: each waystone stands on a wide dark ring of setts with a blue band round its foot, the broken one too.
+- Reviewer: pass.
+
+### T041 The new country: first notes from review
+- Where: any chunk of the wide world
+- Problem (reviewer, build 81): farm country has no farms to see and is the forest's green; signposts are thin sticks with no arms to read; shores are bare; sheep are knee-high and the great tusker three men tall with a tube for a snout; calm animals take no notice of hunters; name labels hide behind health bars
+- Check: fields show fenced crops from any road meeting; a signpost's arms can be seen at normal zoom; a shore has rocks or reeds; a sheep stands waist-high, a tusker no more than twice a man
+- Pictures: T041_before, T041_after
+- Status: done (build 85)
+- Result: signposts are taller with a pale arm for each road; shores have stones and reeds; farm country's ground is a yellower green and has more fenced crops; sheep stand waist-high; the great tusker is smaller with a blunt muzzle and horns. Not done (new notes if wanted): calm animals taking notice of hunters; name labels behind health bars.
+- Reviewer: pass.
+
+### T043 The peoples: second notes from review
+- Where: any settlement of the wide world; the stable post
+- Problem (reviewer, build 82): orc, reptilian and beastfolk wear a human beard, which hides the orc's tusks; the reptilian's snout barely shows; reptilian and beastfolk wear the same yellow tunic, and every people the same cut; goblin and imp hamlets are sparse; the rider sits on the horse's neck with no saddle; the stable post's rail is hard to see
+- Check: no beard on any people but humans and giants; tusks and snout seen at normal zoom; each people has its own colours of dress; the rider sits mid-back on a saddle
+- Pictures: T043_before, T043_after
+- Status: done (build 85)
+- Result: no beard on any people but humans and giants; larger tusks and snout; each people its own colours of dress; the rider sits further back on a saddle. The stable post's rail is thicker and paler.
+- Reviewer: pass.
+
+### T050 Roads and signs: notes from review
+- Where: any road meeting; the village's south gate; the ferry landings
+- Problem (reviewer, builds 81 to 84): signposts are bare poles with no arms to see; road edges are cut square or notched where stretches join; the new pale road meets the village's brown lane with a strip of grass between; the ferry boat is a slab with a sail
+- Check: a signpost shows an arm for each road at normal zoom; roads join without notches; the boat has a hull with a bow
+- Pictures: T050_before, T050_after
+- Status: done (build 85)
+- Result: roads meet in a round of worn earth; signposts have arms; the ferry boat has sides and a bow. Not done: the join of the village's brown lane with the pale south road.
+- Reviewer: pass.
 
 ### T047 The harbour's chunk cannot be reached
 - Where: the village's south gate (0, 172) and the ground south of it
