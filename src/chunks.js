@@ -99,6 +99,11 @@ const HOUSE = {
 const HOUSE_R = { human: 3.4, elf: 2.9, orc: 3.3, goblin: 2.3, pixie: 2.3, imp: 2.7, giant: 6.4, rept: 3.2, beast: 3.2 };
 // where the road crosses the border between two chunks: both sides get the same place (a way off the middle of the border)
 const crossing = (c, r, dc, dr) => { const R = chunkRect(c, r), k = 0.5 + 0.5 * (rnd(c * 7 + dc * 3, r * 11 + dr * 5) - 0.5); return dc ? [R.x1, R.z0 + k * CHK] : [R.x0 + k * CHK, R.z1]; }; /* the east or the south border of (c, r) */
+const SOUTH_X = 6;
+// ---- ferries over the two straits (build 84; the world plan's crossings). Each end has a landing on its shore: found by
+// walking from the middle of the chunk towards the water until the land gives out. [this end, which way the water lies, the other end]
+export const FERRY = { E6: [-1, 'C6'], C6: [1, 'E6'], G6: [1, 'I6'], I6: [-1, 'G6'] };
+export const dockOf = key => { const c = COLS.indexOf(key[0]), r = +key.slice(1) - 1, R = chunkRect(c, r), dir = FERRY[key][0], z = (R.z0 + R.z1) / 2 + (key === 'E6' ? 62 : key === 'G6' ? 70 : 0); let x = (R.x0 + R.x1) / 2 + (key === 'E6' ? -60 : key === 'G6' ? 60 : 0); for (let i = 0; i < 200 && landY(x + dir, z) > SEA + 0.3; i++) x += dir; return [x, z, dir]; };
 // The old road's country (column F from the pass down to the village) and the city are built by their own makers.
 const OWN = { F6: 1, F7: 1, F8: 1, F9: 1 };
 export const land = (c, r) => { const A = chunkAt(c, r); return A.b !== 'sea' && c >= 0 && c <= 10 && r >= 0 && r <= 10; };
@@ -110,8 +115,17 @@ for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) { const id = COLS[c] +
   for (const [gz, s] of GAPS) if (c === 5 + s && gz >= R.z0 && gz < R.z1) ways.push([s * 131, gz]); /* a track through the old road's hills */
   const keep = [];
   if (id === 'E6') { keep.push(OUT.west); ways.push([OUT.west.x0, -606.4]); } if (id === 'G6') { keep.push(OUT.east); ways.push([OUT.east.x1, -618.1]); } if (id === 'F5') { keep.push(OUT.north); ways.push([-0.55, OUT.north.z0]); }
+  if (FERRY[id]) { const d = dockOf(id); ways.push([d[0], d[1]]); }
+  if (id === 'F10') ways.push([SOUTH_X, R.z0]); /* the south road from the village's gate */
   CHUNKS.push({ id: 'ch' + id, key: id, c, r, ...R, info: A, ways, keep, seed: 17 + c * 13 + r * 29 }); }
+// The south road (build 84): from the village's south gate down to the border of the harbour's chunk, between the low hills.
+CHUNKS.push({ id: 'southroad', x0: -74, x1: 74, z0: 172, z1: 290, make: buildSouth });
 
+// where a chunk's roads meet (and its settlement stands): near its middle, pulled to dry open land if the middle is not
+export function hubOf(A) { const { x0, z0, keep, seed } = A, cx = x0 + CHK / 2, cz = z0 + CHK / 2, dry = (x, z) => landY(x, z) > SEA + 0.75 && !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3), kept = (x, z, m) => keep.some(k => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m) || (Math.abs(x) < 136 + m && z > -756 - m && z < -482 + m);
+  let hub = [cx + (rnd(seed, 1) - 0.5) * 70, cz + (rnd(seed, 2) - 0.5) * 70]; for (let i = 0; i < 40 && (!dry(hub[0], hub[1]) || kept(hub[0], hub[1], 12)); i++) hub = [x0 + 30 + rnd(seed + i, 3) * (CHK - 60), z0 + 30 + rnd(seed + i, 4) * (CHK - 60)]; return hub; }
+// the waystone of a seat: where it stands and where its spell sets you down
+export const seatWay = key => { const A = CHUNKS.find(c => c.key === key); if (!A) return null; const h = hubOf(A); return { n: A.info.n + ' waystone', stone: [h[0] - 6.5, h[1] + 4.5], at: [h[0] - 4.6, h[1] + 6.4] }; };
 // what a chunk holds, as its tasks need to know it: its hunters that fit its level (hardest last), its people, what it yields
 export function chunkFacts(A) { const K = BIO[A.info.b], lo = A.info.lv[0], hi = A.info.lv[1], fit = list => { const ok = list.filter(k => lvOf(k) >= lo - 6 && lvOf(k) <= hi + 4); return ok.length ? ok : list.slice().sort((a, b) => Math.abs(lvOf(a) - lo) - Math.abs(lvOf(b) - lo)).slice(0, 1); };
   const wild = fit(K.wild).slice().sort((a, b) => lvOf(a) - lvOf(b)); return { wild, top: wild[wild.length - 1], people: HOUSE[A.info.who] ? A.info.who : null, seat: !!SEATS[A.key], lv: Math.round((lo + hi) / 2), lo, hi, ore: lo < 8 ? 'ore' : lo < 18 ? 'ironore' : 'coal', name: n => SPECIES_NAME[n] || n[0].toUpperCase() + n.slice(1) }; }
@@ -125,7 +139,7 @@ export function buildChunk(scene, A) {
   const dry = (x, z, m = 0) => landY(x, z) > SEA + 0.45 + m && !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3);
   const kept = (x, z, m = 0) => keep.some(k => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m) || (Math.abs(x) < 136 && z > -756 && z < -482);
   // ---- the middle of the chunk: where its roads meet (pulled to dry land if the middle is wet)
-  let hub = [cx + (rnd(seed, 1) - 0.5) * 70, cz + (rnd(seed, 2) - 0.5) * 70]; for (let i = 0; i < 40 && (!dry(hub[0], hub[1], 0.3) || kept(hub[0], hub[1], 12)); i++) hub = [x0 + 30 + rnd(seed + i, 3) * (CHK - 60), z0 + 30 + rnd(seed + i, 4) * (CHK - 60)];
+  const hub = hubOf(A);
   // ---- roads: from each way in to the middle, wandering; laid on the ground point by point
   const roads = [];
   for (const [k, w] of ways.entries()) { const L = Math.hypot(hub[0] - w[0], hub[1] - w[1]), n = Math.max(2, Math.ceil(L / 2)), ux = (hub[0] - w[0]) / L, uz = (hub[1] - w[1]) / L, pts = [];
@@ -170,7 +184,10 @@ export function buildChunk(scene, A) {
       if (got <= (seat ? 6 : 3)) { const fx = x + Math.sin(ry) * (hr * s + 1.5) + Math.cos(ry) * 1.2, fz = z + Math.cos(ry) * (hr * s + 1.5) - Math.sin(ry) * 1.2; if (dry(fx, fz, 0.2)) R.folk.push([people, fx, fz]); } }
     const y = hillY(hx, hz); if (people === 'human' || people === 'elf' || people === 'rept') { B.add('slab', hx - 3, y, hz - 3, 1.1, 0.8, 1.1, '#8a857d'); B.add('trunk', hx - 3.9, y, hz - 3, 0.07, 2, 0.07, '#5a4230'); B.add('trunk', hx - 2.1, y, hz - 3, 0.07, 2, 0.07, '#5a4230'); B.add('box', hx - 3, y + 1.95, hz - 3, 2.2, 0.12, 0.12, '#5a4230'); circle(hx - 3, hz - 3, 1.2); }
     else { for (let i = 0; i < 8; i++) B.add('blob', hx - 3 + Math.cos(i * 0.8) * 0.8, y + 0.1, hz - 3 + Math.sin(i * 0.8) * 0.8, 0.25, 0.18, 0.25, '#6a665e', i); B.add('cone', hx - 3, y + 0.1, hz - 3, 0.45, 0.9, 0.45, '#f0902a'); B.add('cone', hx - 3, y + 0.1, hz - 3, 0.25, 0.6, 0.25, '#ffd060'); circle(hx - 3, hz - 3, 0.9); }
-    R.shops = [[hx + 3.4, hz - 3.2]]; taken.push([hx + 3.4, hz - 3.2, 1.2]); }
+    R.shops = [[hx + 3.4, hz - 3.2]]; taken.push([hx + 3.4, hz - 3.2, 1.2]); if (seat) taken.push([hx - 6.5, hz + 4.5, 2.6]); }
+  if (FERRY[A.key]) { const [dx, dz, dir] = dockOf(A.key), to = dockOf(FERRY[A.key][1]), y = SEA + 0.55; R.ferry = [dx + dir * 1.2, dz, to[0] - to[2] * 2.5, to[1]]; taken.push([dx, dz, 7]);
+    for (let i = 0; i < 9; i++) { B.add('box', dx + dir * (1 + i * 1.6), y, dz, 1.5, 0.14, 3.0, i % 2 ? '#7a5e3e' : '#6a5236'); if (i % 3 === 1) for (const s of [1, -1]) B.add('trunk', dx + dir * (1 + i * 1.6), y - 2, dz + s * 1.6, 0.13, 3.0, 0.13, '#4a3a2a'); }
+    const bx = dx + dir * 15.5, bz = dz + 3.4; B.add('box', bx, SEA - 0.25, bz, 2.4, 1.0, 6.5, '#6a4a30'); B.add('box', bx, SEA + 0.75, bz, 2.0, 0.12, 5.8, '#8a6a48'); B.add('trunk', bx, SEA + 0.7, bz, 0.09, 5, 0.09, '#5a4230'); B.add('box', bx + 0.1, SEA + 2.6, bz, 0.06, 3.2, 2.6, '#e8dcc0'); B.add('trunk', dx + dir * 13.4, y, dz - 1.2, 0.1, 2.4, 0.1, '#5a4230'); B.add('box', dx + dir * 13.4, y + 2, dz - 1.2, 0.9, 0.5, 0.08, '#c8b088'); }
   K.sites.forEach((s, k) => { if (rnd(seed + k, 77) < 0.86 && SITE[s]) SITE[s](k + 1); });
   if (R.camp) { const who = HOUSE[info.who] ? info.who : 'human', lv = Math.round((lo + hi) / 2); R.raiders = []; R.camp.forEach(([x, z], k) => { for (let i = 0; i < 3; i++) R.raiders.push([who, x + Math.cos(i * 2.1 + k) * 2.4, z + Math.sin(i * 2.1 + k) * 2.4, lv, i === 0 && k === 0]); }); }
   if (R.lairs && lo >= 8) { const F = chunkFacts(A), [lx, lz] = R.lairs[0], a = rnd(seed, 99) * 6.283; R.boss = [F.top, lx + Math.cos(a) * 9, lz + Math.sin(a) * 9]; } /* the hardest hunter of the chunk, grown old and huge, keeps its most marked place */
@@ -204,6 +221,23 @@ export function buildChunk(scene, A) {
     grass.count = k; grass.instanceMatrix.needsUpdate = true; grass.userData.grass = 1; grass.frustumCulled = false; scene.add(grass); objs.push(grass); }
   // ---- a signpost where the roads meet, so the place can be told from afar
   { const [x, z] = hub, y = hillY(x, z); B.add('trunk', x + 2.6, y, z + 2.6, 0.09, 2.6, 0.09, '#5a4230'); ways.forEach((w, i) => B.add('box', x + 2.6, y + 2.1 - i * 0.28, z + 2.6, 1.3, 0.2, 0.06, '#c8b088', Math.atan2(w[0] - x, w[1] - z) + Math.PI / 2)); circle(x + 2.6, z + 2.6, 0.25); }
+  for (const m of B.meshes(sceneMat)) { scene.add(m); objs.push(m); }
+  return R;
+}
+
+function buildSouth(scene, A) {
+  const { x0, x1, z0, z1 } = A, cols = [], objs = [], R = { cols, objs, chop: [], rocks: [], pick: [], fish: [], dens: [] }, B = Batch(x0, z0, 150), seed = 5;
+  if (!sceneMat) { sceneMat = new THREE.MeshLambertMaterial({ vertexColors: true }); roadMat = new THREE.MeshLambertMaterial({ color: '#c9ae7e', side: THREE.DoubleSide }); roadMat.polygonOffset = true; roadMat.polygonOffsetFactor = -2; roadMat.polygonOffsetUnits = -2; waterMat = new THREE.MeshLambertMaterial({ color: '#4f93b8', emissive: '#0c2230' }); }
+  for (const s of [1, -1]) cols.push({ t: 'b', x0: s > 0 ? 72 : -75, x1: s > 0 ? 75 : -72, z0: 172, z1: 250 }); /* the hills shut both sides until they run out */
+  const roadX = z => SOUTH_X * ss(180, 280, z) + 7 * Math.sin((z - 172) * 0.045) * ss(172, 190, z) * ss(290, 270, z), n = 60, pos = new Float32Array((n + 1) * 6), idx = [];
+  for (let i = 0; i <= n; i++) { const z = 172.4 + (z1 - 172.4) * i / n, x = roadX(z), w = 1.8 + 0.25 * Math.sin(i * 0.7); pos.set([x - w, hillY(x - w, z) + 0.03, z, x + w, hillY(x + w, z) + 0.03, z], i * 6); if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, roadMat); m.receiveShadow = true; scene.add(m); objs.push(m); }
+  const off = (x, z, m) => Math.abs(x - roadX(z)) > m, placed = [];
+  for (let i = 0; i < 90; i++) { const x = x0 + 3 + rnd(i, seed) * (x1 - x0 - 6), z = z0 + 3 + rnd(i, seed + 1) * (z1 - z0 - 6); if (!off(x, z, 4) || placed.some(t => Math.hypot(t[0] - x, t[1] - z) < 2.6)) continue; placed.push([x, z]); if (i % 4 === 0) R.chop.push([x, z, i % 8 ? 'tree' : 'oak', 1]); else { DRAW[i % 5 ? 'broad' : 'birch'](B, x, hillY(x, z) - 0.1, z, 1.1 + 0.4 * rnd(i, 9), i, i % 7 ? GREEN : AUT); cols.push({ t: 'c', x, z, r: 0.36 }); } }
+  for (let i = 0; i < 120; i++) { const x = x0 + rnd(i, seed + 3) * (x1 - x0), z = z0 + rnd(i, seed + 4) * (z1 - z0); if (!off(x, z, 2.6) || placed.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.4)) continue; DRAW[i % 3 ? 'bush' : i % 2 ? 'flower' : 'stone'](B, x, hillY(x, z), z, 0.6 + 0.5 * rnd(i, 7), i, i % 3 ? DARK : i % 2 ? ['#e8d04a', '#e86a6a', '#f0f0f0'] : GREY); }
+  for (let i = 0; i < 8; i++) { const x = x0 + 8 + rnd(i, seed + 6) * (x1 - x0 - 16), z = z0 + 8 + rnd(i, seed + 7) * (z1 - z0 - 16); if (off(x, z, 3)) R.pick.push([x, z, i % 2 ? 'herb' : 'berries']); }
+  R.dens.push(['rabbit', -30, 215], ['rabbit', -27, 219], ['sheep', 34, 240], ['sheep', 38, 243], ['sheep', 31, 246], ['fox', -44, 262]);
+  { const y = hillY(SOUTH_X + 3, 284); B.add('trunk', SOUTH_X + 3, y, 284, 0.09, 2.6, 0.09, '#5a4230'); B.add('box', SOUTH_X + 3, y + 2.1, 284, 1.3, 0.2, 0.06, '#c8b088', Math.PI / 2); }
   for (const m of B.meshes(sceneMat)) { scene.add(m); objs.push(m); }
   return R;
 }

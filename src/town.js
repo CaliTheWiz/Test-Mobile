@@ -382,11 +382,11 @@ export function buildTown(scene, cols) {
   road(34.6, HIGH - 1.4, 34.6, 112.2, 1.5);
   // ---- the edge of town: a fence and a line of trees, with gaps where the main road runs out
   for (const [x0, z0, x1, z1] of [[T.x0, T.z0, -2.6, T.z0], [2.6, T.z0, T.x1, T.z0], [T.x0, T.z1, -2.6, T.z1], [2.6, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) fence(root, cols, x0, z0, x1, z1, true, false);
-  rect(-2.6, 2.6, T.z1 - 0.1, T.z1 + 0.4); // the south road goes on, but not yet; the north road leads out
+  /* (build 84) the south gate stands open: the south road goes on to the harbour */
   { const gz = T.z1, GT = mat(C.timber), GW = mat(C.wood), GI = mat(C.iron); // so the south road is shut by a gate you can see: two leaves of planks, braced, between capped posts
     for (const s of [1, -1]) { put(root, box(0.4, 2.7, 0.4), GT, s * 2.75, 1.35, gz); put(root, new THREE.ConeGeometry(0.36, 0.4, 4), GT, s * 2.75, 2.9, gz, 0, Math.PI / 4);
-      const lf = grp(root, s * 1.3, 0, gz); for (let i = 0; i < 7; i++) put(lf, box(0.34, 1.9 + 0.12 * Math.sin(i * 1.3 + s), 0.08), i % 2 ? GW : mat(C.wood2), -1.14 + i * 0.38, 1.05, 0); for (const y of [0.45, 1.6]) put(lf, box(2.56, 0.14, 0.1), GT, 0, y, 0.07); put(lf, box(2.9, 0.12, 0.1), GT, 0, 1.02, 0.07, 0, 0, s * 0.42); for (const y of [0.45, 1.6]) put(lf, box(0.5, 0.06, 0.12), GI, s * 1.1, y, 0.09); }
-    put(root, box(1.4, 0.16, 0.16), GT, 0, 1.15, gz + 0.14); for (const s of [1, -1]) put(root, box(0.1, 0.3, 0.22), GI, s * 0.5, 1.15, gz + 0.14); } // and a bar dropped across them
+      const lf = grp(root, s * 2.62, 0, gz + 1.45, Math.PI / 2); cols.push({ t: 'b', x0: s * 2.62 - 0.2, x1: s * 2.62 + 0.2, z0: gz, z1: gz + 2.8 }); for (let i = 0; i < 7; i++) put(lf, box(0.34, 1.9 + 0.12 * Math.sin(i * 1.3 + s), 0.08), i % 2 ? GW : mat(C.wood2), -1.14 + i * 0.38, 1.05, 0); for (const y of [0.45, 1.6]) put(lf, box(2.56, 0.14, 0.1), GT, 0, y, 0.07); put(lf, box(2.9, 0.12, 0.1), GT, 0, 1.02, 0.07, 0, 0, s * 0.42); for (const y of [0.45, 1.6]) put(lf, box(0.5, 0.06, 0.12), GI, s * 1.1, y, 0.09); }
+  }
 
   for (let i = 0; i < 40; i++) { const side = i % 4, t = (i * 0.37 + 0.11) % 1, x = side < 2 ? T.x0 - 2.5 + t * (T.x1 - T.x0 + 5) : side === 2 ? T.x0 - 2.4 - (i % 3) : T.x1 + 2.4 + (i % 3), z = side === 0 ? T.z0 - 2.2 - (i % 3) * 1.4 : side === 1 ? T.z1 + 2.4 + (i % 3) : T.z0 + t * (T.z1 - T.z0); if (Math.abs(x) < 4 && side < 2) continue; trees.push([x, z, i % 5 === 2 ? 'oak' : 'tree', 1.1 + 0.3 * Math.sin(i * 2.1)]); }
   for (const [tx, tz, i] of [[43, 146, 5], [43, 118, 8], [-44, 146, 2], [-18.5, 127, 6], [18.5, 127.5, 4]]) trees.push([tx, tz, i % 2 ? 'oak' : 'tree', 1.1]);

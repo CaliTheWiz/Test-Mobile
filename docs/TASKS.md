@@ -107,6 +107,13 @@ These pass here but only the owner's phone can confirm them.
 - Pictures: T038_before, T038_after
 - Status: open
 
+### T050 Roads and signs: notes from review
+- Where: any road meeting; the village's south gate; the ferry landings
+- Problem (reviewer, builds 81 to 84): signposts are bare poles with no arms to see; road edges are cut square or notched where stretches join; the new pale road meets the village's brown lane with a strip of grass between; the ferry boat is a slab with a sail
+- Check: a signpost shows an arm for each road at normal zoom; roads join without notches; the boat has a hull with a bow
+- Pictures: T050_before, T050_after
+- Status: open
+
 ### T043 The peoples: second notes from review
 - Where: any settlement of the wide world; the stable post
 - Problem (reviewer, build 82): orc, reptilian and beastfolk wear a human beard, which hides the orc's tusks; the reptilian's snout barely shows; reptilian and beastfolk wear the same yellow tunic, and every people the same cut; goblin and imp hamlets are sparse; the rider sits on the horse's neck with no saddle; the stable post's rail is hard to see
@@ -136,6 +143,34 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T047 The harbour's chunk cannot be reached
+- Where: the village's south gate (0, 172) and the ground south of it
+- Problem: the gate was shut "for now"; the harbour chunk (F10) joined nothing
+- Check: the gate stands open; a road runs from it to the harbour chunk's border and joins that chunk's roads
+- Pictures: T047_before, T047_a
+- Status: done (build 84)
+- Reviewer: pass.
+- Result: the leaves stand open; the south road wanders down between the low hills with trees, bushes, sheep and rabbits beside it.
+
+### T048 Only two peoples have magic
+- Where: Spells tab; the nine seats
+- Problem: the owner's world has nine peoples with magic and books unlocked by quests; two books existed
+- Check: every people has a spellbook of four spells shown as icons; a people's book is the reward of the task at its seat; each seat has a waystone, and each book has the way to it
+- Pictures: T048_book (the orcish page)
+- Status: done (build 84)
+- Result: seven more books (orc, goblin, pixie, imp, giant, reptilian, beastfolk): a bolt, a second bolt or a hold, a mending or warding, and the way to the seat, made of the parts the first two books use. Magic 32 to 61. The elven book gains the way to the elven seat. Twelve waystones in all. Names and which people's magic is like what are placeholders.
+- Reviewer: pass.
+- Could not be checked here: balance of the new spells.
+
+### T049 No way over the straits
+- Where: west fields (E6) to ferry woods (C6); east marsh (G6) to border market (I6)
+- Problem: the plan's two ferries were not built
+- Check: each end has a landing with a pier and a boat at the end of a road; "Cross" costs five coin and sets the hero on the far landing
+- Pictures: T049_a
+- Status: done (build 84)
+- Reviewer: pass.
+- Result: four landings. A rider is put on his feet to cross.
 
 ### T046 The quest log with eighty tasks in it
 - Where: Quests tab

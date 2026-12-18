@@ -1,7 +1,7 @@
 // Procedural low-poly humanoid: build from primitives, dress from gear, animate by pose targets.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { SKIN, HAIRC, CLOTH, SHOEC, GEAR } from './data.js';
+import { SKIN, HAIRC, CLOTH, SHOEC, GEAR, SCHOOLS } from './data.js';
 import { weaponModel } from './loot.js';
 
 const GC = {};
@@ -550,7 +550,7 @@ export function buildHumanoid(o) {
     mesh(shd, sph(0.08, 8, 6), M.metal, 0.03, 0, 0);
     const bw = W.bow = grp(J.handL, 0, 0, 0);
     mesh(bw, bowGeo(), M.wood); mesh(bw, box(0.006, 0.006, 0.976), M.trim, 0, 0.18, 0, false);
-    const bk = gpiece('off').book; if (bk) { const b = W.book = grp(J.handL, 0, -0.06, 0.06), cm = new THREE.MeshLambertMaterial({ color: bk === 'elf' ? '#4d7a42' : '#3f6f9a' }); b.rotation.x = 0.5; mesh(b, box(0.05, 0.26, 0.2), cm); mesh(b, box(0.036, 0.24, 0.205), M.cloth, 0, 0, 0.004, false); mesh(b, box(0.054, 0.06, 0.06), M.gold, 0, 0, 0, false); } /* the spellbook in the off hand (T033) */
+    const bk = gpiece('off').book; if (bk) { const b = W.book = grp(J.handL, 0, -0.06, 0.06), cm = new THREE.MeshLambertMaterial({ color: (SCHOOLS[bk] || {}).cover || '#3f6f9a' }); b.rotation.x = 0.5; mesh(b, box(0.05, 0.26, 0.2), cm); mesh(b, box(0.036, 0.24, 0.205), M.cloth, 0, 0, 0.004, false); mesh(b, box(0.054, 0.06, 0.06), M.gold, 0, 0, 0, false); } /* the spellbook in the off hand (T033) */
     const stf = W.staff = grp(J.handR, 0, -0.07, 0);
     mesh(stf, cyl(0.022, 0.028, 1.5, 6), M.wood, 0, 0, 0.3).rotation.x = Math.PI / 2;
     mesh(stf, tor(0.07, 0.014), M.gold, 0, 0, 1.08).rotation.y = Math.PI / 2;

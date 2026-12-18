@@ -1,7 +1,7 @@
 // What things look like lying on the ground. A foe leaves the thing itself, modelled: a helmet is a helmet, a pair of
 // gloves is a pair of gloves. Each model is built once and copied for every drop.
 import * as THREE from 'three';
-import { CLOTH, ITEMS } from './data.js';
+import { CLOTH, ITEMS, SCHOOLS } from './data.js';
 import { plantModel } from './stations.js';
 
 const C = { leather: '#6b4a2e', dleather: '#3a281a', metal: '#8d9299', dmetal: '#555a62', gold: '#d6a94a', trim: '#7a6a4c', bone: '#d8ceb6', linen: '#cdc3ac', wood: '#6a4a2c', mail: '#7b828b', mantle: '#5a5148' };
@@ -253,7 +253,7 @@ const col = new THREE.Color(), col2 = new THREE.Color();
 function tinted(g, o, M) { B[M.base](g, o); const metal = M.wt === 'plate' || M.wt === 'mail', hexes = [C.metal, C.mail, C.dmetal].map(h => col.set(h).getHexString());
   g.traverse(q => { if (!q.isMesh) return; const h = q.material.color.getHexString(), e = '#' + q.material.emissive.getHexString(); if (metal) { const k = hexes.indexOf(h); if (k >= 0) q.material = mat('#' + col.set(M.tint).multiplyScalar(k === 2 ? 0.62 : k === 1 ? 0.9 : 1).getHexString()); } else q.material = mat('#' + col.copy(q.material.color).lerp(col2.set(M.tint), M.wt === 'all' ? 0.92 : 0.62).getHexString(), e === '#000000' ? undefined : e); }); }
 const bookModel = (g, c) => { const b = grp(g, 0, 0.05, 0, 0, 0.3, 0); put(b, box(0.3, 0.07, 0.4), mat(c), 0, 0, 0); put(b, box(0.27, 0.05, 0.37), mat('#ece4d2'), 0.012, 0, 0); put(b, box(0.31, 0.012, 0.41), mat(c), 0, 0.036, 0); put(b, box(0.31, 0.012, 0.41), mat(c), 0, -0.036, 0); put(b, box(0.1, 0.014, 0.1), mat('#e8c040'), 0, 0.044, 0, 0, 0.78); };
-const builder = id => { const M = ITEMS[id] && ITEMS[id].model; if (id === 'off.book.human') return g => bookModel(g, '#3f6f9a'); if (id === 'off.book.elf') return g => bookModel(g, '#4d7a42'); if (M && M.cls && WM[M.cls]) return g => { const t = grp(g, 0, 0.02, 0, 0, 0, Math.PI / 2); WM[M.cls](t, mat(M.tint), mat(M.wood)); t.position.x = 0.2; }; if (M && M.base && B[M.base]) return (g, o) => tinted(g, o, M); return B[id]; };
+const builder = id => { const M = ITEMS[id] && ITEMS[id].model; if (id.startsWith('off.book.')) { const c = (SCHOOLS[id.slice(9)] || {}).cover || '#3f6f9a'; return g => bookModel(g, c); } if (M && M.cls && WM[M.cls]) return g => { const t = grp(g, 0, 0.02, 0, 0, 0, Math.PI / 2); WM[M.cls](t, mat(M.tint), mat(M.wood)); t.position.x = 0.2; }; if (M && M.base && B[M.base]) return (g, o) => tinted(g, o, M); return B[id]; };
 export const hasLoot = id => !!builder(id); // is there a model of this thing (and so a picture of it: icons.js)
 export function lootModel(id, n = 1, app = {}) {
   const dye = CLOTH[app.topc ?? 0] || '#4a5f86', stack = ITEMS[id] && ITEMS[id].stack ? Math.min(n, 3) : 1, key = id + '|' + dye + '|' + stack;

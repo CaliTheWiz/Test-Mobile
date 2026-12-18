@@ -9,7 +9,8 @@ import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
-import { CHUNKS, buildChunk } from './chunks.js';
+import { CHUNKS, buildChunk, seatWay } from './chunks.js';
+for (const k of ['B4', 'J4', 'A9', 'I9', 'F1', 'B1', 'H1', 'J1', 'F10']) { const w = seatWay(k); if (w && !WAYS[k]) WAYS[k] = w; } /* a waystone at each of the nine seats (build 84) */
 import { buildFolk, RACES, WORDS } from './folk.js';
 import { worldQuests } from './tasks.js';
 for (const q of worldQuests()) if (!QUESTS.some(x => x.id === q.id)) QUESTS.push(q); /* a task for every settled chunk (tasks.js) */
@@ -351,7 +352,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const FOE_NAME = { grunt: 'Foe', brute: 'Brute', fox: 'Fox', wolf: 'Wolf', boar: 'Boar', bear: 'Bear', cow: 'Cow', sheep: 'Sheep', chicken: 'Chicken' };
   const foeName = e => e.label || e.elite || FOE_NAME[e.type] || e.type;
   const NODE_NAME = { armoury: "Quartermaster's chest", shop: 'Trader', mine: 'Copper rock', fish: 'Water', clear: 'Rockfall', smelt: 'Furnace', forge: 'Anvil', mend: 'Hen run', chest: 'Chest', table: 'Work table', range: 'Range' };
-  const nodeName = n => n.kind === 'stable' ? 'Stable post' : n.way ? WAYS[n.way].n : n.school ? SCHOOLS[n.school].n.replace('spellbook', 'lectern') : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
+  const nodeName = n => n.kind === 'ferry' ? 'Ferry' : n.kind === 'stable' ? 'Stable post' : n.way ? WAYS[n.way].n : n.school ? SCHOOLS[n.school].n.replace('spellbook', 'lectern') : n.rock ? n.rock.n : n.kind === 'chop' ? (n.tier ? n.tier.n : 'Tree') : n.kind === 'pick' ? (ITEMS[n.gives] || { n: 'Plant' }).n : NODE_NAME[n.kind] || n.kind;
   const lootName = l => { const it = ITEMS[l.id] || gearItem(l.id); return it ? it.n : 'Item'; };
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
@@ -367,7 +368,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
         if (TRADE[n.kind]) { if (!(n.out > 0)) acts = [TRADE[n.kind].word]; h = n.kind === 'chop' ? 4 : n.kind === 'fish' ? 0.4 : n.kind === 'pick' ? 0.7 : 1.2; }
         else if (n.kind === 'range') acts = ['Cook'];
         else if (n.kind === 'table') { acts = ['Make']; reach = n.reach + 0.1; }
-        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'stable') acts = ['Ask']; else if (n.kind === 'way') { acts = [WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !ways()[n.way] ? 'Mend' : 'Touch']; h = 1.6; } else if (n.kind === 'teach') { acts = ['Read']; h = 1.5; }
+        else if (n.kind === 'shop') acts = ['Trade']; else if (n.kind === 'armoury') acts = ['Open']; else if (n.kind === 'stable') acts = ['Ask']; else if (n.kind === 'ferry') { acts = ['Cross']; h = 1.2; } else if (n.kind === 'way') { acts = [WAYS[n.way].needs && !(G.save.mended || {})[n.way] && !ways()[n.way] ? 'Mend' : 'Touch']; h = 1.6; } else if (n.kind === 'teach') { acts = ['Read']; h = 1.5; }
         else if (n.kind === 'smelt') { acts = ['Smelt']; h = 2; } else if (n.kind === 'forge') acts = ['Forge'];
         else if (n.kind === 'chest') { if (n.out === 0) acts = ['Open']; h = 0.8; }
         else if (n.kind === 'mend') { if (!G.save.flags.mended) acts = ['Mend']; }
@@ -498,11 +499,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     else if (n.kind === 'chest') { if (n.out === 0) openChest(); return; }
     else if (n.kind === 'mend') { if (jobsAt() !== 0 || G.save.flags.mended) { ui.toast('Not yet'); return; } job = { kind: 'mend', word: 'Mend', x: n.x, z: n.z, node: n }; }
     else if (n.kind === 'table') job = { kind: 'bench', word: 'Make', x: n.x, z: n.z, node: n };
-    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury' || n.kind === 'way' || n.kind === 'stable') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
+    else if (n.kind === 'shop' || n.kind === 'teach' || n.kind === 'armoury' || n.kind === 'way' || n.kind === 'stable' || n.kind === 'ferry') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (n.kind === 'smelt' || n.kind === 'forge') job = { kind: n.kind, word: act, x: n.x, z: n.z, node: n };
     else if (TRADE[n.kind]) { if (n.out > 0) { ui.toast('Nothing left for now'); return; } job = { kind: n.kind, word: TRADE[n.kind].word, x: n.x, z: n.z, node: n }; }
     if (!job) return;
-    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'way') return useWay(job.node); if (job.kind === 'stable') return openStable(); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
+    if (job.kind === 'shop') return openStore(); if (job.kind === 'teach') return openTeacher(job.node); if (job.kind === 'armoury') return openArmoury(); if (job.kind === 'way') return useWay(job.node); if (job.kind === 'stable') return openStable(); if (job.kind === 'ferry') return takeFerry(job.node); if (job.kind === 'forge' || job.kind === 'bench') return askMake(job); if (job.kind === 'smelt' || job.kind === 'mend') return startCraft(job); if (job.kind === 'cook') return askCook(job); return startWork(job);
   }
   function inReach(c) {
     const d = Math.hypot(c.x - P.x, c.z - P.z);
@@ -578,7 +579,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { talk: n => talk(n), sayNext: () => sayNext(), strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.quests = QUESTS; G.dbg = { ferry: () => takeFerry(nodes.find(n => n.kind === 'ferry' && Math.hypot(n.x - P.x, n.z - P.z) < 12)), talk: n => talk(n), sayNext: () => sayNext(), strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -1058,6 +1059,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (horse) horse.root.visible = on; sfx(on ? 'ui' : 'step'); if (ui.ride) ui.ride(!!G.save.mount, on); }
   function rideTick(dt, spd) { if (!P.riding) return; if (!canRide()) return setRide(false); horse.ph += dt * spd * 14; const ps = horse.pose; ps.move = Math.min(1, spd / 2); ps.ph = horse.ph; ps.t = G.time; ps.lash = 0.1; poseFox(horse, ps); horse.root.position.set(P.x, G.baseY + P.y, P.z); horse.root.rotation.y = P.ang + Math.PI; }
   G.ride = { toggle: () => setRide(!P.riding), on: () => !!P.riding, has: () => !!G.save.mount };
+  // the ferries over the straits (T049): five coin a crossing; the boat sets you down on the far landing
+  function takeFerry(n) { if (G.fight) { ui.toast('Not in a fight'); return; } if (G.save.coin < 5) { sfx('nostam'); ui.toast('The ferry costs five coin'); return; } G.save.coin -= 5; if (P.riding) setRide(false); G.goal = null; sfx('step'); place(n.to[0], n.to[1], 0); ui.toast('You cross the strait'); ui.persist(); }
   // the stable keeper's post: the first mount is earned (a placeholder task until the owner says what it is: fodder)
   function openStable() { if (G.save.mount) { ui.toast('Your horse is stabled here. Call it with the saddle button'); return; } if (bagCount(G.save.bag, 'wheat') < 8) { sfx('nostam'); ui.toast('A horse for you to keep: bring eight sheaves of wheat for fodder'); return; } take('wheat', 8); G.save.mount = 1; sfx('level'); ui.toast('The horse is yours. Call it with the saddle button'); if (ui.ride) ui.ride(true, false); ui.persist(); }
   function stablePost() { const g = new THREE.Group(), W = new THREE.MeshLambertMaterial({ color: '#5a4230' }), H = new THREE.MeshLambertMaterial({ color: '#c8a850' }), put = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = true; g.add(o); };
@@ -1290,7 +1293,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const CHUNK = 48, cell = v => Math.floor(v / CHUNK);
   const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
   for (const A of OUTS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
-  for (const A of CHUNKS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
+  for (const A of CHUNKS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, A.make || buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
   function updateRegions() {
     const px = cell(P.x), pz = cell(P.z);
     land.update(P.x, P.z); /* the ground itself, a chunk at a time (T036) */
@@ -1299,6 +1302,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function loadWild(A, make = buildWild) {
     const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
     R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
+    if (R.ferry) { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; }
     (R.shops || []).forEach(([x, z]) => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0));
     R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }); if (R.boss) spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
   }

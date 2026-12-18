@@ -69,7 +69,9 @@ export const GEAR = {
   back: [{ id: 'none', n: 'Empty' }, { id: 'cape', n: 'Cape', s: { def: 1 } }, { id: 'quiver', n: 'Quiver', s: { dmg: 3 } }, { id: 'tatter', n: 'Mantle', s: { str: 8 } }, { id: 'crest', n: 'Town cape', s: { def: 2, str: 6 } }],
   neck: [{ id: 'none', n: 'Empty' }, { id: 'vigor', n: 'Health necklace', s: { hp: 20 } }, { id: 'sapphire', n: 'Mana necklace', s: { mp: 20 } }, { id: 'amber', n: 'Stamina necklace', s: { st: 15 } }],
   // The off hand holds a spellbook: the book you hold is the spells you can read (the owner's rule, 2026-12-17). book: whose.
-  off: [{ id: 'none', n: 'Empty' }, { id: 'book.human', n: 'Human spellbook', s: { mp: 5 }, book: 'human' }, { id: 'book.elf', n: 'Elven spellbook', s: { mp: 5 }, book: 'elf' }],
+  off: [{ id: 'none', n: 'Empty' }, { id: 'book.human', n: 'Human spellbook', s: { mp: 5 }, book: 'human' }, { id: 'book.elf', n: 'Elven spellbook', s: { mp: 5 }, book: 'elf' },
+    /* the other peoples' books (build 84): each is earned from the task at that people's seat */
+    ...[['orc', 'Orcish'], ['goblin', 'Goblin'], ['pixie', 'Pixie'], ['imp', 'Imp'], ['giant', 'Giant'], ['rept', 'Reptilian'], ['beast', 'Beastfolk']].map(([k, n]) => ({ id: 'book.' + k, n: n + ' spellbook', s: { mp: 5 }, book: k }))],
   ring: [{ id: 'none', n: 'Empty' }, { id: 'might', n: 'Damage ring', s: { dmg: 8 } }, { id: 'swift', n: 'Stamina ring', s: { str: 20 } }, { id: 'focus', n: 'Mana ring', s: { mpr: 30 } }],
 };
 // ---------- tiers (T015; the design is docs/GEAR.md). Four are built; the list is made to take more. Names are placeholders.
@@ -243,7 +245,9 @@ Object.assign(ITEMS, {
 // teleport, once its waystone is yours). Which race's magic is like what is the owner's to say: names are placeholders.
 // kind: bolt (cast at a foe on the tick, in place of the staff's plain bolt), self (on yourself), place (to a waystone).
 // ticks: how long a bolt takes to gather (struck while a long one gathers, it is lost).
-export const SCHOOLS = { human: { n: 'Human spellbook', col: '#bfe6ff' }, elf: { n: 'Elven spellbook', col: '#9ad08a' } };
+export const SCHOOLS = { human: { n: 'Human spellbook', col: '#bfe6ff', cover: '#3f6f9a' }, elf: { n: 'Elven spellbook', col: '#9ad08a', cover: '#4d7a42' }, orc: { n: 'Orcish spellbook', col: '#e06a4a', cover: '#7a2a20', seat: 'J4' }, goblin: { n: 'Goblin spellbook', col: '#c8c05a', cover: '#6a6a2a', seat: 'J1' }, pixie: { n: 'Pixie spellbook', col: '#e8a0e8', cover: '#8a4a9a', seat: 'B1' },
+  imp: { n: 'Imp spellbook', col: '#ff8a30', cover: '#3a2a2a', seat: 'H1' }, giant: { n: 'Giant spellbook', col: '#c8d4e0', cover: '#6a7480', seat: 'F1' }, rept: { n: 'Reptilian spellbook', col: '#5ad0b0', cover: '#1f6a5a', seat: 'I9' }, beast: { n: 'Beastfolk spellbook', col: '#e0b060', cover: '#8a5a2a', seat: 'A9' } };
+SCHOOLS.elf.seat = 'B4';
 const SP = (col, body) => `<svg class="sic" viewBox="0 0 24 24" fill="${col}" stroke="#14100a" stroke-width="1.1" stroke-linejoin="round">${body}</svg>`;
 export const SPELLS = {
   'h.bolt': { school: 'human', n: 'Force bolt', lv: 1, mp: 3, kind: 'bolt', mult: 1.4, ticks: 5, d: 'Hits harder than the staff alone.', i: SP('#bfe6ff', '<path d="M4 13l9-9-2 6h9l-9 9 2-6z"/>') },
@@ -260,6 +264,21 @@ export const SPELLS = {
   'e.bark': { school: 'elf', n: 'Barkskin', lv: 20, mp: 9, kind: 'self', ward: 10, last: 60, d: '+10% defence for 60 ticks.', i: SP('#8a6a44', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path fill="#9ad08a" d="M11 7h2v10h-2z"/>') },
   'e.long': { school: 'elf', n: 'Long shot', lv: 24, mp: 9, kind: 'bolt', mult: 2.7, ticks: 8, reach: 11.5, d: 'Very slow to gather. Hits very hard, from far off.', i: SP('#d8f0c8', '<path d="M3 19l11-11-3-1 10-4-4 10-1-3L5 21z"/>') },
 };
+// The other peoples' spells (build 84): four to a book, made of the same parts as the first two books (a bolt that is
+// quick, heavy, far or holding; a mending or a warding on yourself; the way to that people's seat). Plain names; the
+// owner's to rename and to say what each people's magic is like.
+{ const I = { bolt: '<path d="M4 13l9-9-2 6h9l-9 9 2-6z"/>', heavy: '<path d="M3 21l2-8L15 3h6v6L11 19z"/>', hold: '<path fill-rule="evenodd" d="M12 3a9 9 0 110 18 9 9 0 010-18zm0 4.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z"/><circle cx="12" cy="12" r="2"/>', ward: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', mend: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', grow: '<path d="M4 20C4 9 10 4 20 4c0 10-5 16-16 16z"/>', way: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z"/>' };
+  const T = { // [id, name, level, mana, kind, icon, what it has, words]
+    orc: [36, [['bolt', 'Hammer bolt', 0, 8, 'bolt', 'heavy', { mult: 3.0, ticks: 8 }, 'Slow to gather. Hits very hard.'], ['cry', 'War cry', 4, 9, 'self', 'ward', { ward: 20, last: 20 }, '+20% defence for 20 ticks.'], ['mend', 'Blood mend', 8, 12, 'self', 'mend', { heal: 6 }, 'Mends 6 health, more with level.']]],
+    goblin: [34, [['dart', 'Quick dart', 0, 2, 'bolt', 'bolt', { mult: 1.0, ticks: 3 }, 'Weak, and very quick.'], ['snare', 'Snare', 4, 6, 'bolt', 'hold', { mult: 0.4, ticks: 5, hold: 8 }, 'Holds a foe back for 8 ticks.'], ['patch', 'Patch up', 8, 8, 'self', 'mend', { heal: 4 }, 'Mends 4 health, more with level.']]],
+    pixie: [42, [['glim', 'Glimmer', 0, 4, 'bolt', 'bolt', { mult: 1.3, ticks: 4, reach: 11 }, 'Quick, and flies far.'], ['dust', 'Sleep dust', 5, 9, 'bolt', 'hold', { mult: 0.2, ticks: 5, hold: 12 }, 'Holds a foe back for 12 ticks.'], ['dew', 'Dew', 9, 9, 'self', 'grow', { regrow: 2, every: 3, last: 30 }, 'Mends 2 health every 3 ticks, for 30.']]],
+    imp: [46, [['cinder', 'Cinder', 0, 5, 'bolt', 'bolt', { mult: 1.8, ticks: 5 }, 'A hot bolt.'], ['flare', 'Flare', 6, 11, 'bolt', 'heavy', { mult: 3.2, ticks: 9 }, 'Very slow to gather. Hits very hard.'], ['haze', 'Heat haze', 9, 9, 'self', 'ward', { ward: 12, last: 40 }, '+12% defence for 40 ticks.']]],
+    giant: [52, [['boulder', 'Boulder', 0, 12, 'bolt', 'heavy', { mult: 3.6, ticks: 10, reach: 9 }, 'The slowest and the hardest.'], ['skin', 'Stone skin', 5, 12, 'self', 'ward', { ward: 25, last: 30 }, '+25% defence for 30 ticks.'], ['breath', 'Deep breath', 9, 16, 'self', 'mend', { heal: 10 }, 'Mends 10 health, more with level.']]],
+    rept: [36, [['spit', 'Venom spit', 0, 5, 'bolt', 'bolt', { mult: 1.4, ticks: 5, hold: 4 }, 'Hurts, and holds a foe back for 4 ticks.'], ['mire', 'Mire', 5, 8, 'bolt', 'hold', { mult: 0.5, ticks: 5, hold: 10 }, 'Holds a foe back for 10 ticks.'], ['shed', 'Shed', 9, 9, 'self', 'grow', { regrow: 2, every: 2, last: 20 }, 'Mends 2 health every 2 ticks, for 20.']]],
+    beast: [32, [['claw', 'Wind claw', 0, 4, 'bolt', 'bolt', { mult: 1.6, ticks: 4 }, 'A quick, sharp bolt.'], ['roar', 'Roar', 4, 7, 'bolt', 'hold', { mult: 0.8, ticks: 5, hold: 6 }, 'Hurts, and holds a foe back for 6 ticks.'], ['lick', 'Lick wounds', 8, 8, 'self', 'grow', { regrow: 1, every: 2, last: 40 }, 'Mends 1 health every 2 ticks, for 40.']]],
+  };
+  for (const k in T) { const [base, list] = T[k], col = SCHOOLS[k].col; for (const [id, n, up, mp, kind, ic, has, d] of list) SPELLS[k + '.' + id] = { school: k, n, lv: base + up, mp, kind, d, i: SP(col, I[ic]), ...has }; SPELLS[k + '.home'] = { school: k, n: 'Way to the ' + SCHOOLS[k].n.replace(' spellbook', '').toLowerCase() + ' seat', lv: base + 2, mp: 30, kind: 'place', way: SCHOOLS[k].seat, d: 'Carries you to the waystone at their seat.', i: SP('#e8d9a8', I.way) }; }
+  SPELLS['e.home'] = { school: 'elf', n: 'Way to the elven seat', lv: 28, mp: 30, kind: 'place', way: 'B4', d: 'Carries you to the waystone at their seat.', i: SP('#e8d9a8', I.way) }; }
 // Waystones: where a teleport arrives. A teleport spell works once its stone is yours: touched, and mended first if it is
 // broken (needs: what the mending takes). at: where you arrive; stone: where it stands.
 export const WAYS = {

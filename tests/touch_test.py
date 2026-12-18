@@ -126,7 +126,7 @@ with game() as pg:
       P.hp=3;P.mp=P.mpMax;o.mend=S.cast('h.mend')===true&&P.hp>3;o.ward=S.cast('h.ward')===true&&!!S.buffs().ward;
       for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'w.staff',n:1};if(G.save.weapon!=='none')G.dbg.wield('none');G.bag.wield(0);P.mp=60;
       o.auto=S.cast('h.lance')==='stay'&&S.auto()&&S.auto().ticks===7;
-      G.save.gear.off=0;o.nobook=S.page().book===null&&!S.auto()&&S.cast('h.mend')===false;G.save.gear.off=2;o.elf=S.page().rows.length===5&&S.page().rows.every(r=>r.id[0]==='e');G.save.gear.off=1;
+      G.save.gear.off=0;o.nobook=S.page().book===null&&!S.auto()&&S.cast('h.mend')===false;G.save.gear.off=2;o.elf=S.page().rows.length===6&&S.page().rows.every(r=>r.id[0]==='e');G.save.gear.off=1;
       o.lecterns=G.dbg.tappables().filter(t=>/lectern/.test(t.name)).length;return o})()""")
     check('the human spellbook shows all its spells as icons; at Magic 1 only the bolt and the way home can be read', m['book'] == 'Human spellbook' and m['count'] == 8 and m['icons'] and m['open'] == 'h.bolt,h.home', m)
     check('mend heals and ward protects', m['mend'] and m['ward'], m)
@@ -140,14 +140,14 @@ with game() as pg:
       G.dbg.openArmoury();[...document.querySelectorAll('#cook .chip')].find(c=>/Every spellbook/.test(c.textContent)).click();document.querySelector('#cook [data-c=go]').click();o.spells=['human','elf'].every(b=>G.save.bag.some(q=>q&&q.id==='off.book.'+b)||G.spells.book()===b)&&Object.keys(G.save.ways).length;
       return o})()""")
     check('the drill yard has the chest and three dummies', y['chest'] and y['dummies'] == 3 and y['tap'] == 3, y)
-    check('the chest hands out any weapon, both spellbooks and every waystone', y['rows'] == 17 and y['got'] and y['spells'] == 3, y)
+    check('the chest hands out any weapon, the first two spellbooks and every waystone (twelve since build 84)', y['rows'] == 17 and y['got'] and y['spells'] == 12, y)
     # T034: waystones. A teleport works once its stone is yours; a broken stone is mended first
     w = pg.evaluate("""(()=>{const G=__game,S=G.spells,P=G.player,o={};G.save.ways={};G.save.mended={};G.save.gear.off=1;G.save.xp.magic=30000;G.dbg.recalc();G.fight=null;P.mp=P.mpMax=Math.max(P.mpMax,90);
       const T=G.dbg.tappables().filter(t=>/waystone/.test(t.name));o.stones=T.length;o.home=S.cast('h.home')===true&&Math.abs(P.z-120.8)<3;P.mp=90;
       o.cityNo=S.cast('h.city')==='stay'&&Math.abs(P.z-120.8)<3;G.dbg.useWay('city');o.city=S.cast('h.city')===true&&Math.abs(P.z+512.6)<3;P.mp=90;
       G.dbg.useWay('heath');o.broken=!G.save.ways.heath;for(let i=0;i<G.save.bag.length;i++)G.save.bag[i]=null;G.save.bag[0]={id:'ironbar',n:2};G.dbg.useWay('heath');o.mended=!!G.save.mended.heath&&!G.save.ways.heath&&!G.save.bag[0];G.dbg.useWay('heath');
       o.heath=S.cast('h.heath')===true&&Math.abs(P.z+809.8)<3;return o})()""")
-    check('three waystones; the way home works from the start', w['stones'] == 3 and w['home'], w)
+    check('waystones stand in the farm town, the city and on the heath (and, since build 84, at the nine seats); the way home works from the start', w['stones'] == 12 and w['home'], w)
     check('the way to the city works only once its waystone is touched', w['cityNo'] and w['city'], w)
     check('a broken waystone is mended with iron, then touched, then its spell works', w['broken'] and w['mended'] and w['heath'], w)
     # T027: a blow while a long bolt gathers breaks the cast
@@ -197,6 +197,17 @@ with game() as pg:
     tap(pg, '#tabs [data-tab=quests]'); pg.wait_for_timeout(500); ql = pg.evaluate("[...document.querySelectorAll('[data-q]')].map(b=>b.className.replace('pl ','').trim())"); tap(pg, '#tabs [data-tab=quests]')
     check('the quest log lists what is in hand first, then what is not begun, then what is done (T046)', len(ql) >= 70 and ql == sorted(ql, key=lambda c: ['going', 'none', 'done'].index(c.split()[0])), [len(ql), [c for c in ql if not c.startswith('none')], ql[-3:]])
     check('the elder gives the task, killing the old one advances it, and the elder pays', bq['elder'] and bq['none'] and bq['started'] and bq2['dead'] and bq2['stage'] == 1 and bq2['done'] and bq2['paid'], [bq, bq2])
+    # T047 to T049: the south road out of the village; a waystone and a spellbook at each seat; ferries over the straits
+    teleport(pg, 0, 160); pg.wait_for_timeout(2000)
+    sr = pg.evaluate("(()=>{const G=__game,p=G.dbg.findPath(0,160,6,284,0);return {n:p.length,end:p[p.length-1],open:!G.dbg.blocked(0,172.5)}})()")
+    check('the south gate is open and a way leads down the south road', sr['open'] and sr['n'] > 1 and abs(sr['end'][1] - 284) < 3, sr)
+    teleport(pg, -320, -560); pg.wait_for_timeout(2500)
+    fy = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};const f=G.dbg.region('chE6').ferry;o.onLand=!G.dbg.blocked(f[0]+2,f[1]);P.x=f[0]+2;P.z=f[1];G.fight=null;G.goal=null;G.save.coin=3;G.dbg.ferry();o.poor=P.x>-500;G.save.coin=20;G.dbg.ferry();o.over=P.x<-600&&G.save.coin===15;o.to=[Math.round(P.x),Math.round(P.z)];return o})()""")
+    pg.wait_for_timeout(2500); fy['far'] = pg.evaluate("!!__game.dbg.region('chC6')&&!__game.dbg.blocked(__game.player.x,__game.player.z)")
+    check('the ferry from the west fields costs five coin and sets the hero down on the elven shore', fy['onLand'] and fy['poor'] and fy['over'] and fy['far'], fy)
+    bk = pg.evaluate("""(()=>{const G=__game,o={};o.ways=G.dbg.tappables().filter(t=>/waystone/.test(t.name)).length;G.save.gear.off=G.items['off.book.orc'].gi;G.save.xp.magic=0;G.dbg.recalc();const pg=G.spells.page();o.book=pg.book;o.n=pg.rows.length;o.locked=pg.rows.every(r=>r.locked);
+      o.reward=(G.quests.find(q=>q.id==='w.J4').reward.items||[]).join();G.save.gear.off=1;return o})()""")
+    check('each seat has a waystone; the orcish book has four spells and is the reward of the orc seat\'s task', bk['ways'] == 12 and bk['book'] == 'Orcish spellbook' and bk['n'] == 4 and bk['locked'] and 'off.book.orc' in bk['reward'], bk)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')
