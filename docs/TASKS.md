@@ -109,6 +109,15 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T061 A seat's waystone can stand on a road; boulders lie on roads
+- Where: the nine seats; any road of the wide world
+- Problem (reviewer, build 91): the orc seat's waystone stood on a road's surface; boulders lay on roads in the hamlets
+- Check: at a seat the waystone, base and all, stands clear of every road and of houses; no stone lies on a road's surface
+- Pictures: T061_a (orc seat and elven city, before above, after below), T061_b (four seats, the waystone in the middle)
+- Status: done (build 92)
+- Result: the waystone stands at the place near the meeting of the roads that lies furthest from every road as it really runs (the roads' courses are now worked out in one place, which the waystone and the builder share), and its spell sets the hero down beside it; houses keep off it; whether a place is on a road is judged at every pace of the road, not every other.
+- Reviewer: two reviews failed narrowly (the orc seat's base rim still met a road, first at eight paces out in the widest gap between roads, then at eleven); the third, after the place was chosen by true distance from the roads, passed. Notes for later: a stilt hut's legs on a road's edge at the sunken city; signposts stand on the round where roads meet.
+
 ### T060 Settlements on level ground had no houses; stations stood on the roads
 - Where: the hamlets of the west fields, east marsh and north heath; every settlement's range, furnace, anvil and chest; short roads
 - Problem (seen on a look round in build 91): the fix of build 88 let level chunks have country but their hamlets still had no houses or people (a second place counted level ground as wet); stations were set at fixed places and often on a road; short roads kinked
