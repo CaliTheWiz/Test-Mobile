@@ -91,3 +91,23 @@ weapon to a school; pictures for spells; the other seven schools; teachers who a
 
 Which race has which kind of magic, what each school and spell is called, where each is really learned, and whether
 the four lesser races' schools must be sought out.
+
+## 7. The owner's rule for spellbooks and teleports (2026-12-17), and what it changes
+
+Given by the owner after the world plan:
+
+- Magic is **spellbook oriented**. Each people's magic is a spellbook.
+- A new spellbook **adds on** to the one you have. You do not swap between them.
+- A spellbook is **unlocked by a quest**.
+- A teleport is a spell, **unlocked by a level and by something done in the world**. Waystones are where teleports
+  arrive; a stone may need repairing, or leave to use it.
+
+What is built today (builds 77 to 79) that this changes. None of it is changed yet; these are tasks T033 and T034.
+
+| Built now | Under the owner's rule |
+|---|---|
+| Two "schools"; a spell is bought for coin at that school's lectern once the Magic level is high enough | Two spellbooks. The human one is yours from the start. The elven one is opened by a quest; its spells then come with Magic level, with no coin and no lectern |
+| The Spells tab lists every spell together | One tab, with each spellbook you hold as a section of it, added below the last |
+| Only a few spells are "kept ready"; the rest are put away | To be decided by the owner: with books that add on and no swapping, the ready slots may no longer be wanted |
+| Way to the farm town and Way to the city are free to every hero | The village's is known from the start; the city's unlocks on reaching the city's waystone. Each later one asks a level and its stone's condition |
+| The quartermaster's chest teaches every spell | Stays, as a testing aid: it opens every spellbook |

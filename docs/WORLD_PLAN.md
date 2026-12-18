@@ -16,6 +16,20 @@ What is the owner's and what is proposed:
   how mounts, ferries, ships and teleports work, and the order of building. Every title is a plain placeholder that says
   what the place is. No story is written here.
 
+## 0. What the owner has agreed (2026-12-17)
+
+1. **The layout:** yes, for now. Each people on the side drawn, the two straits where drawn.
+2. **The working titles:** good as written.
+3. **Mounts:** double pace, get down to fight. The first mount is **earned**, not bought.
+4. **Magic and teleports:** spellbook oriented. A new spellbook **adds on** to the one you have; you never swap between
+   them. Spellbooks are **unlocked by quests**. A teleport is a spell, unlocked by a **level and something done in the
+   world**. Waystones are **where you arrive**; one may have to be repaired, or leave to use it be given, before its
+   spell works.
+5. **Gating:** some places may be reached only by a certain way, or opened by questing.
+6. **After the human lands: the elves first.**
+
+Sections 4 and 6 below are rewritten to this. `docs/MAGIC.md` section 7 says what it changes in the magic that is built.
+
 ## 1. The grid
 
 - **A chunk is 260 paces square**, the size of the walled city. The hero runs across one in about 50 seconds.
@@ -233,8 +247,8 @@ Proposed, since the owner asked for mounts and teleports. Numbers are first gues
 
 **Mounts**
 - A mount doubles the pace on open ground (running is 5.4 paces a second; mounted about 11).
-- Got in the city: the gate district already has two stables. The first is bought; it asks a level so that the road
-  from the village is walked at least once.
+- The first mount is earned, not bought: a task set at the city's stables (the gate district already has two), given
+  once the road from the village has been walked. What the task is, is the owner's to say.
 - Tap the mount's button to call it and ride; tap again to get down. You get down by yourself when you enter a
   building, a gate, a stair, a bridge too narrow, or a fight. You do not fight from the saddle (not at first).
 - It waits where you left it and comes when called. It cannot be lost or killed.
@@ -248,12 +262,15 @@ Proposed, since the owner asked for mounts and teleports. Numbers are first gues
   drowned coast and the southern isles, once you have been to the far end by another way or paid a pilot.
 - Sea chunks are not walked. They are crossed on a deck, seen from every shore, and a few hold an islet to land on.
 
-**Teleports**
-- **Waystones.** One stands in every settlement and seat (about twenty-five in all). Touch it once and it is yours.
-- **A carrying spell for each waystone you have touched**, cast from the Spells tab for mana, as the ways to the
-  village and the city are now. They do not take up ready slots: they sit in a list of their own, "Ways".
-- A carrying spell does not work in a fight, and takes a few ticks to cast.
-- Later, if wanted: a carried token that returns you to the last waystone touched, for those who do not use magic.
+**Teleports** (as the owner set them)
+- **A waystone is a place you arrive at.** One stands in every settlement and seat (about twenty-five in all).
+- **A teleport is a spell.** Each waystone has its spell, in the spellbook of the people whose land it is in.
+- **A teleport spell is unlocked by a Magic level and by something done in the world**: reaching the stone, and then
+  whatever that stone asks. Some only need touching. Some are broken and must be repaired (a making task: stone, metal,
+  a part to find). Some need leave from whoever keeps them (a quest, or standing with that people).
+- A teleport does not work in a fight, and takes a few ticks to cast.
+- The two that exist now (to the village and to the city) are given free. Under this rule the village's is known from
+  the start and the city's is unlocked by reaching the city's stone.
 
 **What this does to the size.** With a mount the middle is two or three minutes from any human border. With the
 ferries, the first chunk of the elves or the orcs is about four minutes from the city. After the first visit, every
@@ -279,13 +296,13 @@ Each phase leaves a whole game: nothing is half-walkable, and every phase ends a
 | Phase | Chunks | What the player gains |
 |---|---|---|
 | 0 (done) | F9, F8, F7, F6; part of E6, G6, F5 | The road, the city, a taste of each side |
-| 1 | The ground cut into chunks (section 8); waystones and the "Ways" list; the first mount | The means to get about, before there is far to go |
+| 1 | The ground cut into chunks (section 8); waystones and teleport spells by level and deed; the first mount, earned; spellbooks that add on (see `docs/MAGIC.md`) | The means to get about, before there is far to go |
 | 2 | Finish E6, G6, F5 | Full chunks out of every gate; a market town; two ferry landings |
 | 3 | E7, G7, E8, G8 | The human heartland: a mining town, a fort and its dungeon, farms, the river |
 | 4 | E5, G5, E4, F4, G4, E9, G9, F10 | The rest of the human lands: heath, marches, coast, the harbour |
-| 5 | The straits and the two ferries; C6, I6, C5, I5 | First meeting with elves and orcs; two new schools begin |
-| 6 | D8, D9, H8, H9, F3 | First meeting with beasts, reptilians and giants |
-| 7 | The elven lands (10 more chunks) | The elven seat; the pixies' door |
+| 5 | The west strait and its ferry; C6, C5 | First meeting with the elves; the elven spellbook's first quest |
+| 6 | The elven lands (10 more chunks) | The elven seat; the pixies' door (elves first, as the owner chose) |
+| 7 | The east strait and its ferry; I6, I5; D8, D9, H8, H9, F3 | First meeting with orcs, beasts, reptilians and giants |
 | 8 | The orc lands (10 more chunks) | The orc seat; the goblins' door |
 | 9 | The beasts' lands (9 more), the reptilians' (8 more) | Two seats |
 | 10 | The north: giants, imps, goblins, pixies, the empty wilds | The far end of the world |
@@ -324,11 +341,9 @@ Taken from the owner's notes on the city and its country, so that every chunk is
 - **Saves.** `MAP_VER` already guards a saved spot when a place is rebuilt; waystones touched and the mount owned are
   new things to keep, added without disturbing old saves.
 
-## 9. For the owner to mark up
+## 9. Still open
 
-1. Is each people on the right side of the map, and are the two straits where you want sea?
-2. Which of the working titles are wrong for the place you see?
-3. Mounts: is "double pace, get down to fight" right, and is the first one bought or earned?
-4. Teleports: waystones touched once, then a spell each. Or something freer (anywhere you have been) or stricter (seats only)?
-5. Should the lesser four be reachable only through their stronger neighbour, as drawn?
-6. After the human lands, which first: elves, orcs, beasts or reptilians?
+- What the task for the first mount is, and what each nation's own mount is.
+- Which waystones are broken, which are kept, and by whom.
+- Which places are gated, and by what (a way, or a quest).
+- The quest that opens each spellbook.

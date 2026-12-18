@@ -93,13 +93,33 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
-### T032 A plan for the whole world by chunks
-- Where: `docs/WORLD_PLAN.md`, `docs/world_plan.png`
-- Problem: "create a plan for the whole world by chunks" (asked on build 79)
-- Check: a plan the owner has marked up and agreed
-- Pictures: `docs/world_plan.png`
-- Status: open (drafted; waiting on the owner's marks. Nothing built from it)
+### T033 Magic by spellbooks that add on
+- Where: Spells tab; the lecterns; `SPELLS` and `SCHOOLS` in `src/data.js`
+- Problem: the owner's rule (2026-12-17): spellbooks add on to the one you have, with no swapping, and are unlocked by quests. Built now: spells bought for coin at a lectern, and a few kept ready
+- Check: the human spellbook is held from the start; a second is opened by a quest and its spells then show as a new section of the same tab, unlocked by Magic level with no coin; nothing is ever swapped out (ready slots: needs the owner's word)
+- Pictures: T033_before, T033_after (Spells tab)
+- Status: open (needs one answer: keep the ready slots or drop them)
 
+### T034 Waystones, and teleports unlocked by level and deed
+- Where: the village, the city; Spells tab
+- Problem: the owner's rule: a teleport is a spell unlocked by a level and something done in the world; waystones are where you arrive and may need repair or leave. Built now: both teleports are free and arrive at bare ground
+- Check: a waystone stands in the village and in the city; the city's spell is unlocked by reaching its stone; a stone can be in a broken state that a making task mends
+- Pictures: T034_before, T034_after
+- Status: open
+
+### T035 The first mount, earned
+- Where: the stables in the city's gate district
+- Problem: the owner agreed: double pace, get down to fight, the first one earned not bought
+- Check: a task at the stables gives a mount; riding is twice the running pace on open ground; a fight, a door or a stair puts the hero on his feet
+- Pictures: T035_before, T035_after
+- Status: open (what the earning task is: placeholder until the owner says)
+
+### T036 The ground, one piece a chunk
+- Where: `src/ground.js`, `src/land.js`
+- Problem: the ground is one mesh for the whole world; the world plan cannot grow past the human lands until it is made and dropped by the chunk
+- Check: the built world looks the same before and after; the ground far from the hero is not in memory; draws a frame no higher
+- Pictures: the standing set of pictures, before and after; `python3 tests/drawcount.py`
+- Status: open
 
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
@@ -116,6 +136,15 @@ These pass here but only the owner's phone can confirm them.
 - Status: open
 
 ## Done
+
+### T032 A plan for the whole world by chunks
+- Where: `docs/WORLD_PLAN.md`, `docs/world_plan.png`
+- Problem: "create a plan for the whole world by chunks" (asked on build 79)
+- Check: a plan the owner has marked up and agreed
+- Pictures: `docs/world_plan.png`
+- Status: done (agreed 2026-12-17)
+
+- Result: the eleven by eleven plan, agreed by the owner for now: layout and titles as drawn; mounts double pace, earned; spellbooks add on and open by quest; teleports are spells unlocked by level and deed, arriving at waystones; gating by way or quest; elves first after the human lands. Nothing built from it yet.
 
 ### T024 The Spells tab does not say what a spell does
 - Where: Spells tab
