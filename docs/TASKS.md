@@ -93,6 +93,14 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
+### T032 A plan for the whole world by chunks
+- Where: `docs/WORLD_PLAN.md`, `docs/world_plan.png`
+- Problem: "create a plan for the whole world by chunks" (asked on build 79)
+- Check: a plan the owner has marked up and agreed
+- Pictures: `docs/world_plan.png`
+- Status: open (drafted; waiting on the owner's marks. Nothing built from it)
+
+
 ### T006 Few houses on the citadel's front wall
 - Where: inside the citadel, south wall, about X 0 Z -706
 - Problem: the street and towers left room for only a few houses there
