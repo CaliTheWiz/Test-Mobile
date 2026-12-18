@@ -180,10 +180,23 @@ with game() as pg:
     teleport(pg, 1040, -1140); pg.wait_for_timeout(2500)
     pp = pg.evaluate("""(()=>{const G=__game,R=G.dbg.region('chJ4'),o={};o.houses=R.town.n;o.seat=R.town.seat;o.people=R.town.people;o.folk=R.folk.length;o.shop=R.shops.length;
       o.names=[...new Set(G.dbg.tappables().filter(t=>t.k==='npc').map(t=>t.name))].join();o.raiders=G.enemies.filter(e=>e.folk&&e.area==='chJ4').length;
-      const e=G.enemies.find(e=>e.folk&&e.area==='chJ4');G.player.x=e.x+3;G.player.z=e.z;G.player.hp=G.player.hpMax=99;o.label=e.label;window.__r=e;return o})()""")
+      const e=G.enemies.find(e=>e.folk&&e.area==='chJ4');G.player.x=e.x+3;G.player.z=e.z;G.player.hp=G.player.hpMax=99999;o.label=e.label;window.__r=e;return o})()""")
     pg.wait_for_timeout(2500); pp['state'] = pg.evaluate("__r.state"); pp['hurt'] = pg.evaluate("(()=>{const G=__game;for(let i=0;i<30&&__r.alive;i++)G.dbg.strike(__r,50);return !__r.alive})()")
     check('an orc seat stands where the roads meet: houses, orcs to talk to, a trader', pp['people'] == 'orc' and pp['seat'] and pp['houses'] >= 8 and pp['folk'] >= 4 and pp['shop'] == 1 and 'Orc' in pp['names'], pp)
     check('raiders keep a camp, come at the hero when he is near, and can be killed', pp['raiders'] >= 3 and pp['state'] == 'fight' and pp['hurt'] and 'Orc' in pp['label'], pp)
+    # T044, T045: an old beast keeps a lair and slams; each settled chunk's elder gives a task that the quest log keeps
+    bq = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};G.fight=null;G.goal=null;G.lock=null;for(const e of G.enemies)if(e.folk&&e.alive){e.aggro=false;e.state='home';e.home.x+=80}const b=G.enemies.find(e=>e.boss&&e.area==='chJ4');o.boss=!!b;o.name=b&&b.elite;o.big=b&&b.hpMax>300;
+      const el=G.dbg.tappables().find(t=>t.k==='npc'&&t.ref.task==='w.J4');o.elder=!!el;o.none=G.quest.state('w.J4')===0;G.dbg.talk(el.ref);for(let i=0;i<6&&G.say;i++)G.dbg.sayNext();o.started=G.quest.state('w.J4')===1;
+      P.x=b.x+2;P.z=b.z;P.hpMax=P.hp=99999;o.dead=P.dead;window.__b=b;return o})()""")
+    slam = False
+    for _ in range(240):  # (the test machine runs the game slower than the clock: wait on what happens, not on the time)
+        pg.wait_for_timeout(500)
+        if pg.evaluate("!!__b.slam"): slam = True; break
+    bq2 = pg.evaluate("""(()=>{const G=__game,o={};for(let i=0;i<60&&__b.alive;i++)G.dbg.strike(__b,60);o.dead=!__b.alive;o.stage=G.quest.stage('w.J4');const el=G.dbg.tappables().find(t=>t.k==='npc'&&t.ref.task==='w.J4');const c0=G.save.coin;G.dbg.talk(el.ref);for(let i=0;i<6&&G.say;i++)G.dbg.sayNext();o.done=G.quest.state('w.J4')===2;o.paid=G.save.coin>c0;return o})()""")
+    check('an old beast keeps the lair of the orc seat, and gathers for a slam', bq['boss'] and bq['big'] and 'Old' in (bq['name'] or '') and slam, bq)
+    tap(pg, '#tabs [data-tab=quests]'); pg.wait_for_timeout(500); ql = pg.evaluate("[...document.querySelectorAll('[data-q]')].map(b=>b.className.replace('pl ','').trim())"); tap(pg, '#tabs [data-tab=quests]')
+    check('the quest log lists what is in hand first, then what is not begun, then what is done (T046)', len(ql) >= 70 and ql == sorted(ql, key=lambda c: ['going', 'none', 'done'].index(c.split()[0])), [len(ql), [c for c in ql if not c.startswith('none')], ql[-3:]])
+    check('the elder gives the task, killing the old one advances it, and the elder pays', bq['elder'] and bq['none'] and bq['started'] and bq2['dead'] and bq2['stage'] == 1 and bq2['done'] and bq2['paid'], [bq, bq2])
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

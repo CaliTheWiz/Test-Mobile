@@ -212,13 +212,15 @@ function renderSpells(b) {
 }
 // The quest log: every quest, coloured by how far along it is, and the journal of the one picked.
 let qsel = null;
+// the log's order (T046): what is in hand first, then what is not begun, then what is done; each as the list has them
+const questOrder = () => { const Q = game.quest, rank = x => [1, 0, 2][Q.state(x.id)]; return QUESTS.map((q, i) => [q, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(a => a[0]); };
 function renderQuests(b) {
   const Q = game.quest, [have, all] = Q.points(), cls = ['none', 'going', 'done'];
   if (qsel && !QUESTS.some(q => q.id === qsel)) qsel = null;
   const q = QUESTS.find(x => x.id === qsel), st = q ? Q.state(q.id) : 0, stage = q ? Q.stage(q.id) : -1;
   const need = q && q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
   const w = q && q.reward || {}, pay = q ? [q.qp ? `${q.qp} quest point${q.qp > 1 ? 's' : ''}` : '', ...Object.entries(w.xp || {}).map(([k, v]) => `${v.toLocaleString()} ${SKILL_INFO[k].name} xp`), ...(w.items || []).map(([id, n]) => ITEMS[id].n + (n > 1 ? ` ×${n}` : '')), w.coin ? `${w.coin.toLocaleString()} currency` : ''].filter(Boolean) : [];
-  b.innerHTML = `<p class="note" style="margin-top:0">Quest points ${have} / ${all}</p><div class="qwrap"><div class="qlist">${QUESTS.map(x => `<button class="q ${cls[Q.state(x.id)]}${x.id === qsel ? ' on' : ''}" data-q="${x.id}">${esc(x.n)}</button>`).join('')}</div>
+  b.innerHTML = `<p class="note" style="margin-top:0">Quest points ${have} / ${all}</p><div class="qwrap"><div class="qlist">${questOrder().map(x => `<button class="q ${cls[Q.state(x.id)]}${x.id === qsel ? ' on' : ''}" data-q="${x.id}">${esc(x.n)}</button>`).join('')}</div>
     <div class="qlog">${q ? `<h3>${esc(q.n)}</h3>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? `<p class="fin">Complete</p><p class="req">${pay.map(esc).join(' · ')}</p>` : ''}` : ''}</div></div>`;
   b.onclick = e => { const t = e.target.closest('[data-q]'); if (!t) return; qsel = t.dataset.q; sfx('ui'); renderQuests(b); };
 }
@@ -252,7 +254,7 @@ function renderPanel() {
       <div class="prow" style="margin-top:5px"><span>Weapon</span><b>${w}</b></div><div class="prow"><span>Health</span><b>${st.hp}</b></div><div class="prow"><span>Mana</span><b>${st.mp}</b></div><div class="prow"><span>Defence</span><b>${st.def}%</b></div><div class="prow"><span>Damage</span><b>+${st.dmg}%</b></div>`; }
   else if (tab === 'skills') { note = 'Combat ' + combatLevel(L); c.innerHTML = `<div class="skg">${SKILLS.map(k => `<button class="skc" data-sk="${k}"><span style="background:${SKILL_INFO[k].c}">${SKILL_INFO[k].i}</span><em>${L[k]}</em></button>`).join('')}</div><p style="text-align:center;color:#ffff00">Total level ${SKILLS.reduce((a, k) => a + L[k], 0)}</p>`; }
   else if (tab === 'quests') { const Q = game.quest, [have, all] = Q.points(), cls = ['none', 'going', 'done'], q = QUESTS.find(x => x.id === qopen); note = `${have} / ${all}`;
-    if (!q) c.innerHTML = QUESTS.map(x => `<button class="pl ${cls[Q.state(x.id)]}" data-q="${x.id}">${esc(x.n)}</button>`).join('');
+    if (!q) c.innerHTML = questOrder().map(x => `<button class="pl ${cls[Q.state(x.id)]}" data-q="${x.id}">${esc(x.n)}</button>`).join('');
     else { const st = Q.state(q.id), stage = Q.stage(q.id), need = q.req ? [...Object.entries(q.req.skills || {}).map(([k, v]) => `${SKILL_INFO[k].name} ${v}`), ...(q.req.quests || []).map(id => (QUESTS.find(x => x.id === id) || { n: id }).n)] : [];
       c.innerHTML = `<button class="pl plain" data-q="">‹ ${esc(q.n)}</button>${st === QSTATE.NONE ? `<p>${esc(q.hint || '')}</p>${need.length ? `<p class="req">Needs ${need.map(esc).join(', ')}</p>` : ''}` : q.steps.slice(0, Math.min(q.steps.length, stage + 1)).map((t, i) => `<p class="${i < stage ? 'past' : ''}">${esc(t)}</p>`).join('')}${st === QSTATE.DONE ? '<p class="fin">Complete</p>' : ''}`; } }
   else if (tab === 'spells') c.innerHTML = spellPage();

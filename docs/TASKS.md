@@ -137,6 +137,34 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T046 The quest log with eighty tasks in it
+- Where: Quests tab
+- Problem (seen in T045's picture): eighty lines alike, in the order of the map; the ones taken up are lost among them; the journal of the one chosen is out of sight below the list in the side panel
+- Check: tasks taken up come first, then those not begun, then those done
+- Pictures: T046_before, T046_after
+- Status: done (build 83)
+- Result: the log is ordered so in both the tab and the side panel (the journal already opens when a line is tapped; the picture that worried the reviewer had not tapped one). Checked by the touch test.
+
+### T044 No bosses in the wide world
+- Where: the most marked place of each chunk of level 8 or more (a cave, barrow, grove, ring, totem, vent, ruin or stone ring)
+- Problem: the owner put bosses on the table; the wide world had packs with one "great" beast each and nothing harder
+- Check: such a chunk has one old beast, far larger and hardier than its kind, named over its bar; every fourth strike it gathers over a ring drawn on the ground and comes down there, hurting only a hero still in the ring; it leaves bones and a weapon of the chunk's metal
+- Pictures: T044_boss, T044_slam (the ring under the hero)
+- Status: done (build 83)
+- Result: the chunk's hardest hunter, "Old ..." (eight times the health, 1.7 times the bite, 1.75 times the size). The slam gathers for three ticks and does 2.4 times a bite inside 2.7 paces of where the hero stood when it began. Killing it shows a banner and counts for the chunk's task where that is the task.
+- Reviewer: pass.
+- Could not be checked here: whether three ticks is enough time to step out on a phone; whether the fights are fair at each level.
+
+### T045 No quests beyond the village
+- Where: the settlement of every chunk that is a people's (81 chunks); the quest log
+- Problem: the owner put quests on the table; the log held one quest
+- Check: the first of a settlement's people is its elder, named as such; spoken to, the elder gives one task made from what the chunk holds; the log keeps it and its journal; doing it and returning pays coin and health xp
+- Pictures: T045_elder, T045_log
+- Status: done (build 83)
+- Result: 78 tasks, one a chunk, of four kinds: kill five of the chunk's hardest hunter; bring six of the ore its level yields; kill the chief at the raiders' camp; kill the old one in its lair (the nine seats, two quest points). The words say only what to do: they are placeholders for the owner's quests. Rewards grow with the chunk's level.
+- Reviewer: pass.
+- Could not be checked here: every one of the 78 from start to end (two kinds are checked by the test: the lair task wholly, and that every chunk's task exists).
+
 ### T035 The first mount, earned
 - Where: the stables in the city's gate district
 - Problem: the owner agreed: double pace, get down to fight, the first one earned not bought

@@ -11,6 +11,8 @@ const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved 
 import { buildGround } from './ground.js';
 import { CHUNKS, buildChunk } from './chunks.js';
 import { buildFolk, RACES, WORDS } from './folk.js';
+import { worldQuests } from './tasks.js';
+for (const q of worldQuests()) if (!QUESTS.some(x => x.id === q.id)) QUESTS.push(q); /* a task for every settled chunk (tasks.js) */
 import { SPECIES, SPECIES_NAME, SPECIES_DROPS } from './bestiary.js';
 import { lootModel } from './loot.js';
 import { treeModel, rockModel, pondModel, fireModel, tableModel, shelfModel, plantModel, rangeModel } from './stations.js';
@@ -122,7 +124,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   }
   function killEnemy(e) {
     e.alive = false; e.state = 'dead'; e.t = 0; if (e.tele) { e.tele.kill(); e.tele = null; } if (e.bar) e.bar.style.display = 'none';
-    if (e.type === 'fox' && !e.area) G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type);
+    if (e.type === 'fox' && !e.area) G.save.flags.fox = 1; G.save.coin += e.coin; sfx('die'); fx.burst(e.x, 1, e.z, '#ffb050', 20, 3, 1.2, 2, 2); rollDrops(e); questEvent('kill', e.type); if (e.chief) questEvent('chief', e.area); if (e.boss) { questEvent('boss', e.area); ui.banner('SLAIN', foeName(e)); }
     { const it = held(); if (it && it.perk && it.perk.leech && !P.dead) P.hp = Math.min(P.hpMax, P.hp + it.perk.leech); }
     if (G.lock === e) G.lock = null; if (G.fight === e) G.fight = null; // no new target is chosen for you
     if (e.type === 'brute') {
@@ -576,7 +578,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.dbg = { strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.dbg = { talk: n => talk(n), sayNext: () => sayNext(), strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }
@@ -815,7 +817,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (left) { l.n = left; ui.toast('Bag full'); return; }
     scene.remove(l.m); G.loot.splice(G.loot.indexOf(l), 1); if (l.key) G.save.taken.push(l.key); // a thing set out in the world is taken once
   }
-  function rollDrops(e) { for (const [ch, what, n] of (e.elite && DROPS[e.elite] ? DROPS[e.type].concat(DROPS[e.elite]) : DROPS[e.type]) || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
+  function rollDrops(e) { if (e.boss) { const t = e.B.lv < 8 ? 1 : e.B.lv < 16 ? 2 : e.B.lv < 28 ? 3 : 4, cls = Object.keys(WCLASS), id = weaponId(cls[Math.floor(Math.random() * cls.length)], t); dropLoot('bone', 3, e.x + 0.5, e.z); if (ITEMS[id]) dropLoot(id, 1, e.x - 0.5, e.z + 0.4); } for (const [ch, what, n] of (e.elite && DROPS[e.elite] ? DROPS[e.type].concat(DROPS[e.elite]) : DROPS[e.type]) || []) if (Math.random() < ch) { const a = Math.random() * 6.28; dropLoot(Array.isArray(what) ? what[Math.floor(Math.random() * what.length)] : what, n, e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6); } }
   // Gear is modelled on the body, so changing it rebuilds the hero where he stands.
   function rebuildHero() { const old = P.ch, ch = buildHumanoid({ kind: 'human', app: G.save.app, gear: G.save.gear, weapon: P.weapon }); ch.weapon = P.weapon; setWeaponItem(ch, held()); ch.root.scale.setScalar(0.94); ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); scene.add(ch.root); disposeHumanoid(old); P.ch = ch; }
   function gearChanged() { recalc(); P.hp = Math.min(P.hp, P.hpMax); P.st = Math.min(P.st, P.stMax); P.mp = Math.min(P.mp, P.mpMax); rebuildHero(); sfx('ui'); }
@@ -1225,7 +1227,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // A store: what a shopkeeper sells, for coin. Nobody keeps one yet (the first village has no shop); this waits for the first place that trades.
   function openStore() { ui.cook(STORE.map(([id, price]) => ({ id, price, name: itemOf(id).n, icon: itemOf(id).i, n: Math.floor(G.save.coin / price), sub: price + ' coin' })), (id, n, row) => { const cost = row.price * n; if (G.save.coin < cost) return; G.save.coin -= cost; G.bag.add(id, n); sfx('pickup'); ui.toast(itemOf(id).n + (n > 1 ? ' ×' + n : '')); ui.persist(); }, 'Store · ' + G.save.coin + ' coin', 'Buy'); }
   function talk(n) {
-    if (n.folk) { P.ang = Math.atan2(n.x - P.x, n.z - P.z); return say(n, n.lines); } /* one of the peoples of the wide world: a few neutral words (folk.js) */
+    if (n.folk) { P.ang = Math.atan2(n.x - P.x, n.z - P.z); const q = n.task && QUESTS.find(x => x.id === n.task); if (!q) return say(n, n.lines);
+      const st = questState(q.id), rec = qrec(q.id); if (st === QSTATE.DONE) return say(n, ['It is done. We are in your debt.']);
+      if (st === QSTATE.NONE) return say(n, q.offer, () => questStart(q.id));
+      if (q.kind === 'bring' && rec.s === 0) { if (bagCount(G.save.bag, q.what) >= q.count) return say(n, ['That is what I asked for.'], () => { take(q.what, q.count); questAdvance(q.id); questComplete(q.id); }); return say(n, [q.steps[0]]); }
+      if (rec.s >= 1) return say(n, ['You have done it. Take this.'], () => questComplete(q.id)); return say(n, [q.steps[0] + (q.kind === 'hunt' ? ' (' + (rec.n || 0) + ' so far)' : '')]); } /* one of the peoples of the wide world: a few neutral words (folk.js) */
     const T = TALK[n.id], Q = G.quest, s = jobsAt(), met = G.save.met || (G.save.met = {}), have = (id, k) => bagCount(G.save.bag, id) >= k;
     P.ang = Math.atan2(n.x - P.x, n.z - P.z);
     const done = (id, k, then) => say(n, T.done, () => { take(id, k); then(); Q.advance('jobs'); ui.persist(); });
@@ -1269,11 +1275,12 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     bear: { weak: 'slash', tough: 'crush', atk: 'slash', ticks: 6, hp: 40, dmg: 2.6, coin: 20, r: 0.9, h: 2.7, poise: 60, ring: 2.7, leap: 0, windS: 0.9, windN: 0.85, reach: 2.9, rest: 1.3, run: 2.6, look: { coat: '#4e3626', belly: '#6a4e38', scale: 2.5, bulk: 1.6, len: 0.95, lw: 1.8, snout: 'bear', ears: 'round', tail: 'stub', hump: 1 } },
   };
   Object.assign(BEAST, SPECIES); Object.assign(FOE_NAME, SPECIES_NAME); for (const k in SPECIES_DROPS) if (!DROPS[k]) DROPS[k] = SPECIES_DROPS[k]; /* the beasts of the wide world (bestiary.js) */
-  function spawnBeast(type, den, area, elite) {
-    const b = BEAST[type], k = elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
-    const hp = Math.round(b.hp * (elite ? 3.2 : 1));
+  function spawnBeast(type, den, area, elite, boss) {
+    if (boss) elite = 'Old ' + (FOE_NAME[type] || type).toLowerCase();
+    const b = BEAST[type], k = boss ? 1.75 : elite ? 1.32 : 1, ch = foxModel(elite ? { ...b.look, scale: (b.look.scale || 1.3) * k, coat: { boar: '#2e2622', wolf: '#3a3a40', bear: '#2a1f1a' }[type] || b.look.coat } : b.look); scene.add(ch.root); ch.root.visible = false;
+    const hp = Math.round(b.hp * (boss ? 8 : elite ? 3.2 : 1));
     if (b.calm) ch.root.visible = true;
-    G.enemies.push({ type, beast: true, B: b, area, elite: elite || null, dmg: b.dmg * (elite ? 1.5 : 1), den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp, hpMax: hp, r: b.r * k, h: b.h * k, state: b.calm ? 'graze' : 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: b.poise * (elite ? 2 : 1), poiseMax: b.poise * (elite ? 2 : 1), slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r * k + 0.1, true), bar: mkBar(elite || ''), coin: b.coin * (elite ? 6 : 1), ph: 0, dir: 1, st: { t: 0 }, pose: {} });
+    G.enemies.push({ type, beast: true, boss: !!boss, B: b, area, elite: elite || null, dmg: b.dmg * (boss ? 1.7 : elite ? 1.5 : 1), den: { x: den[0], z: den[1] }, ch, x: den[0], z: den[1], y: 0, ang: -2.4, hp, hpMax: hp, r: b.r * k, h: b.h * k, state: b.calm ? 'graze' : 'dormant', t: 0, home: { x: den[0], z: den[1] }, poise: b.poise * (elite ? 2 : 1), poiseMax: b.poise * (elite ? 2 : 1), slow: 0, stun: 0, cool: 0, alive: true, walk: 0, spd: 0, flash: 0, aggro: false, blob: mkBlob(b.r * k + 0.1, true), bar: mkBar(elite || ''), coin: Math.max(b.coin, 10) * (boss ? 25 : elite ? 6 : 1), ph: 0, dir: 1, st: { t: 0 }, pose: {} });
   }
   function spawnFox() { if (G.enemies.some(e => e.type === 'fox' && !e.area) || G.save.flags.fox) return; spawnBeast('fox', [DEN.x, DEN.z]); }
   // ---------- regions: country that is built as the hero nears it and let go when he is far away again.
@@ -1293,7 +1300,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
     R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
     (R.shops || []).forEach(([x, z]) => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0));
-    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => addFolk(race, x, z, A.id, i)); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
+    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }); if (R.boss) spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
   }
   function dropWild(id) {
     const R = regions[id]; if (!R) return; const gone = new Set(R.cols); for (const n of R.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }
@@ -1302,10 +1309,11 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     dropFolk(id); for (const o of R.objs) { scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } delete regions[id];
   }
   const dropRegion = () => { for (const id of Object.keys(regions)) dropWild(id); };
+  { const ring0 = fx.ring; fx.ring = (x, z, r0, r1, dur, color, y) => ring0(x, z, r0, r1, dur, color, y ?? world.groundY(x, z) + 0.12); } /* rings lie on the ground wherever it is, now that the land is not all level */
   // ---------- the peoples (folk.js). Friendly ones stand about their settlements and have a few words; outlaws and
   // raiders keep camps and fight by the tick as beasts do: they come at you when you are near, strike every few ticks,
   // and go back to their fire if you run. (T042)
-  for (const k in RACES) TALK['folk.' + k] = { who: RACES[k].one };
+  for (const k in RACES) { TALK['folk.' + k] = { who: RACES[k].one }; TALK['elder.' + k] = { who: k === 'human' ? 'Village elder' : RACES[k].one + ' elder' }; }
   function addFolk(race, x, z, area, i) { const ch = buildFolk(race, i); scene.add(ch.root); const col = { t: 'c', x, z, r: 0.34 }; world.cols.push(col); const n = { folk: true, id: 'folk.' + race, race, x, z, ang: i * 2.4, home: i * 2.4, ch, area, col, lines: [WORDS[race][i % WORDS[race].length]] }; ch.root.position.set(x, world.groundY(x, z), z); npcs.push(n); return n; }
   function dropFolk(area) { for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (!n.folk || n.area !== area) continue; disposeHumanoid(n.ch); const k = world.cols.indexOf(n.col); if (k >= 0) world.cols.splice(k, 1); npcs.splice(i, 1); } }
   const KIND = ['slash', 'pierce', 'crush'];
@@ -1345,6 +1353,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
       // In reach it fights by the tick, as the hero does (T005, build 76): no gathering itself, no spring to step aside from. It keeps
       // close, and every so many ticks it snaps; whether the snap lands, and how hard, is rolled (hurtPlayer).
       case 'fight': { face(toP, 9); if (dist > e.r + 1.0) go(e.ang, b.run * slow); e.cd -= dt; if (e.snapT > 0) { e.snapT -= dt; ps.lunge = 0.5; ps.jaw = 1; } else ps.ears = 0.5;
+        if (e.slam) { e.slam.t -= dt; ps.crouch = 1; if (e.slam.t <= 0) { const m = e.slam; e.slam = null; ps.lunge = 1; fx.ring(m.x, m.z, 0.4, 3.2, 0.35, '#ff5030'); fx.burst(m.x, 0.4, m.z, '#c8b090', 24, 5, 0.7, 2, 2); sfx('slam'); G.shake = Math.max(G.shake, 0.5); if (Math.hypot(P.x - m.x, P.z - m.z) < 2.7) hurtPlayer(Math.round(11 * e.dmg * 2.4), e.x, e.z, e, {}); e.cd = TICK * 3; } break; } /* a boss's slam (T044): it gathers for three ticks over a ring on the ground, and lands there; step out of the ring */
+        if (e.cd <= 0 && e.boss && dist < b.reach + 3 && (e.nhit = (e.nhit || 0) + 1) % 4 === 0) { e.slam = { x: P.x, z: P.z, t: TICK * 3 }; fx.ring(P.x, P.z, 2.7, 2.5, TICK * 3, '#ff3020'); sfx('roar'); break; }
         if (e.cd <= 0 && dist < b.reach + 0.4) { e.cd += TICK * (b.ticks || 4); if (e.cd < 0) e.cd = TICK * (b.ticks || 4); e.snapT = 0.26; sfx('grunt'); (e.hits = e.hits || []).push(G.time); hurtPlayer(Math.round(11 * e.dmg), e.x, e.z, e, {}); } else if (e.cd < 0) e.cd = 0;
         break; }
       case 'hurt': e.t += dt; ps.hurt = 1; go(toP + Math.PI, 2.2 * (1 - e.t / 0.4)); face(toP, 8); if (e.t > 0.4) e.state = 'fight'; break; // struck, it gives ground, then comes straight back at you
