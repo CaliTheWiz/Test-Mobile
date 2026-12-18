@@ -231,6 +231,11 @@ with game() as pg:
       G.save.coin=5;G.dbg.sail('Sail to Elven harbour');o.poor=Math.abs(P.z-420)<140;G.save.coin=50;G.dbg.sail('Sail to Elven harbour');o.there=P.x<-600&&P.z<-900&&G.save.coin===30;o.at=[Math.round(P.x),Math.round(P.z)];return o})()""")
     pg.wait_for_timeout(2500); sh['land'] = pg.evaluate("!__game.dbg.blocked(__game.player.x,__game.player.z)&&!!__game.dbg.region('chC4')")
     check('a ship at the harbour sails to the elven harbour or the orc landing for twenty coin', sh['ship'] and 'Elven harbour' in sh['acts'] and 'Orc landing' in sh['acts'] and sh['poor'] and sh['there'] and sh['land'], sh)
+    # T058: what the rock and the water yield follows the chunk's level
+    teleport(pg, 1040, -1140); pg.wait_for_timeout(2500); hi = pg.evaluate("[...new Set(__game.dbg.region('chJ4').rocks.map(r=>r[2]))].sort().join()")
+    teleport(pg, -260, -100); pg.wait_for_timeout(2500); lo = pg.evaluate("[...new Set(__game.dbg.region('chE8').rocks.map(r=>r[2]))].sort().join()")
+    sea = pg.evaluate("(()=>{const G=__game;return [!!G.items.salmon,!!G.items.cookedseafish,G.items.silverore.n,G.dbg.quays().length]})()")
+    check('low country holds copper and tin, the orc hold gold and silver; salmon, sea fish and silver exist', lo == 'copper,tin' and 'gold' in hi and 'silver' in hi and sea[0] and sea[1], [lo, hi, sea])
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

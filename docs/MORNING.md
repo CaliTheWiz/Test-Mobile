@@ -1,6 +1,6 @@
 # The overnight run: what to check
 
-Written for the owner's morning review. Builds 80 to 89 were made in one unattended run on 2026-12-18, one part at a
+Written for the owner's morning review. Builds 80 to 90 were made in one unattended run on 2026-12-18, one part at a
 time by the repo's process (task, pictures, a reviewer who did not write it, the touch test, push). Each part below has
 a place to go and something to look for, so it can be graded. `docs/TASKS.md` has the full record of every task.
 
@@ -19,6 +19,7 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 | 85 | Notes from the reviewers: signposts, shores, marks of the peoples, waystone bases | T037, T038, T041, T043, T050 |
 | 86 | A map of the world, opened from the small map; each chunk entered is named | T051 |
 | 87 | A foe's level in the list of options; ranges, furnaces and anvils in settlements; islets and wrecks at sea | T052, T053, T054 |
+| 90 | Silver, gold and gems in the high lands' rock; salmon and sea fish; taps survive a faulty thing | T058 |
 | 89 | Ships between the harbour, the elven harbour and the orc landing; a stone quay | T057 |
 | 88 | New country is made a little a frame, not all at once; chunks named for one thing have it (fort, quay, smelter, towers, mills, arena, stalls) | T055, T056 |
 
@@ -72,8 +73,9 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 
 ## What is not done, and what needs your word
 
-- **Harder metals and woods** for the lands above level 20 (the plan's "tier 5" and up): none added, because it
-  changes the scale of gear and needs names. Rocks above level 18 hold coal and iron.
+- **Harder metals and woods** for the lands above level 20 (the plan's "tier 5" and up): no new gear, because it
+  changes the scale of the numbers and needs names. Since build 90 the high lands' rock holds silver (level 25 and
+  up), gold (35) and rough gems (45), which can be mined and kept but nothing is made of them yet: say what they are for.
 - **Names, story and quest text**: everything new is a plain placeholder.
 - **Sites with their own character** (the mining town, the hill fort and its dungeon, the harbour's ships, the elven
   city as a city): every chunk has the general country and a settlement, not these yet.

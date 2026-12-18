@@ -109,6 +109,16 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T058 The same four ores and one fish everywhere
+- Where: rocks, ponds and quays of the wide world
+- Problem: the owner asked for "the biomes with the resources per area/level"; above level 18 every working held coal and iron, and every water trout
+- Check: workings hold silver from level 25, gold from 35, gems from 45 (Mining 30, 40, 50); ponds in chunks of level 15 and up give salmon; quays give sea fish; both can be cooked
+- Pictures: T058_after (a gold working; the seven new things in the bag)
+- Status: done (build 90)
+- Reviewer: pass (notes: cooked fish differ from raw only in colour; the rough gem has an ore's shape).
+- Result: as the check says. Silver, gold and rough gems are gathered and kept but nothing is made of them yet: what they are for (jewellery, a harder metal, coin) is the owner's to say. Also: a fault in any one thing that can be tapped no longer stops every tap.
+- Could not be checked here: that the levels asked feel right.
+
 ### T057 The harbours' ships go nowhere
 - Where: the quays at the harbour (F10), the elven harbour (C4) and the orc landing (I4)
 - Problem: the plan has ships from the harbour to the other coasts; the quays (build 88) had ships that were only looked at, and no stone quay under the goods

@@ -168,7 +168,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   function tryJump() { if (P.y > (P.top || 0) + 0.01 || P.vy > 0 || P.act) return false; if (!spend(JUMP_ST)) return false; P.vy = 8.8; P.y = (P.top || 0) + 0.02; sfx('jump'); return true; }
   const RUN = 5.4; // running speed. Everything the hero does is paced so each move is a decision, not a button to mash.
   const SWING = { sword: 1.4, bow: 1.25, magic: 1.5 }; // how long a basic attack takes, by what is held: the heavier the weapon, the slower
-  const RAW = { trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110], boarmeat: ['roastboar', 120], bearmeat: ['roastbear', 150] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
+  const RAW = { salmon: ['cookedsalmon', 95], seafish: ['cookedseafish', 120], trout: ['cooked', 70], fowl: ['roastfowl', 60], mutton: ['roastmutton', 90], beef: ['roastbeef', 110], boarmeat: ['roastboar', 120], bearmeat: ['roastbear', 150] }, rawHeld = () => Object.keys(RAW).find(k => hasItem(k)); // what can go on a fire, what it becomes and what it teaches
   function startAct(name, dur, extra) { P.act = Object.assign({ name, t: 0, dur, f: {}, move: 0 }, extra); return P.act; }
   const once = (a, key, time) => { if (a.t >= time && !a.f[key]) { a.f[key] = 1; return true; } return false; };
   function spend(st, mp) {
@@ -357,7 +357,8 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const surfY = (x, z) => world.groundY ? world.groundY(x, z) : walkY(x, z);
   // What there is to tap, each with where it stands, how big it is, what it is called, what can be done to it, and how near
   // the hero has to be to do it.
-  function tappables() {
+  function tappables() { try { return tappables0(); } catch (e) { console.error(e); return []; } } /* one faulty thing in the world must never stop every tap: the ground can still be walked (found in build 89) */
+  function tappables0() {
     const out = [], lv0 = Math.round(P.lv) === 0;
     for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && e.state !== 'dead') out.push({ k: 'foe', ref: e, x: e.x, z: e.z, y: e.beast ? surfY(e.x, e.z) : G.baseY, r: Math.max(0.5, e.r), h: e.h, name: foeName(e), lvl: e.dummy ? 0 : Math.round((e.lv || (e.B && e.B.lv) || { fox: 1, wolf: 5, boar: 8, bear: 15 }[e.type] || 0) * (e.boss ? 1.6 : e.elite || e.chief ? 1.25 : 1)), acts: ['Attack'], lv: 0 });
     if (lv0) for (const n of npcs) out.push({ k: 'npc', ref: n, x: n.x, z: n.z, y: surfY(n.x, n.z), r: 0.5, h: 1.8, name: (TALK[n.id] && TALK[n.id].who) || 'Villager', acts: ['Talk-to'], reach: 1.9, lv: 0 });
@@ -1317,7 +1318,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     (R.stations || []).forEach(([kind, x, z]) => job(() => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); }));
     (R.shops || []).forEach(([x, z]) => job(() => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0)));
     (R.folk || []).forEach(([race, x, z], i) => job(() => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }));
-    R.chop.forEach(([x, z, kind, s]) => job(() => addTree(x, z, kind, s))); R.pick.forEach(([x, z, kind]) => job(() => addPlant(x, z, kind))); R.rocks.forEach(([x, z, kind], i) => job(() => addRock(x, z, kind, i * 2.3 + 4))); R.fish.forEach(([x, z]) => job(() => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0)));
+    R.chop.forEach(([x, z, kind, s]) => job(() => addTree(x, z, kind, s))); R.pick.forEach(([x, z, kind]) => job(() => addPlant(x, z, kind))); R.rocks.forEach(([x, z, kind], i) => job(() => addRock(x, z, kind, i * 2.3 + 4))); R.fish.forEach(([x, z, gives]) => job(() => { const n = addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0); if (gives) { n.gives = gives; n.xp = gives === 'seafish' ? 90 : 70; } }));
     R.dens.forEach(d => job(() => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]))); if (R.boss) job(() => spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true)); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => job(() => spawnRaider(race, x, z, A.id, lv, i, chief)));
   }
   function dropWild(id) {

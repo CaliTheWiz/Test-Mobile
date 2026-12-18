@@ -177,6 +177,9 @@ Object.assign(ITEMS, {
   bowl: { n: 'Bowl', i: svg(IT.bowl), stack: true, d: 'Turned wood.' }, bucket: { n: 'Bucket', i: svg(IT.bucket), d: 'Holds water.' }, mug: { n: 'Mug', i: svg(IT.mug), stack: true, d: 'Empty.' }, candle: { n: 'Candle', i: svg(IT.candle), stack: true, d: 'Tallow.' }, rope: { n: 'Rope', i: svg(IT.rope), stack: true, d: 'A good length.' },
   ore: { n: 'Copper ore', i: svg(IT.ore), stack: true, d: 'Green-veined rock.' },
   trout: { n: 'Raw trout', i: svg(IT.fish), stack: true, d: 'Needs a fire.' },
+  /* what the wide world yields above the first lands (build 90): two more fish, and three things from the rock that nothing is made of yet */
+  salmon: { n: 'Raw salmon', i: svg(IT.fish), stack: true, d: 'From colder water. Needs a fire.' }, seafish: { n: 'Raw sea fish', i: svg(IT.fish), stack: true, d: 'From salt water. Needs a fire.' }, cookedsalmon: { n: 'Salmon', i: svg(IT.fish), stack: true, eat: 45, d: 'Pink and rich.' }, cookedseafish: { n: 'Sea fish', i: svg(IT.fish), stack: true, eat: 60, d: 'Firm white flesh.' },
+  silverore: { n: 'Silver ore', i: svg(IT.ore), stack: true, d: 'Bright in the rock.', model: { base: 'ore', tint: '#d8dce4', wt: 'all' } }, goldore: { n: 'Gold ore', i: svg(IT.ore), stack: true, d: 'Heavy and yellow.', model: { base: 'ore', tint: '#e8c040', wt: 'all' } }, gemstone: { n: 'Rough gem', i: svg(IT.ore), stack: true, d: 'Uncut. It catches the light.', model: { base: 'ore', tint: '#7ad0e0', wt: 'all' } },
   cooked: { n: 'Trout', i: svg(IT.fish), stack: true, eat: 30, d: 'Cooked through.' },
   burnt: { n: 'Burnt fish', i: svg(IT.fish), stack: true, d: 'Ruined.' },
   roastfowl: { n: 'Roast chicken', i: svg(IT.meat), stack: true, eat: 25, d: 'Cooked through.' }, roastmutton: { n: 'Roast mutton', i: svg(IT.meat), stack: true, eat: 40, d: 'Cooked through.' }, roastbeef: { n: 'Roast beef', i: svg(IT.meat), stack: true, eat: 55, d: 'Cooked through.' }, burntmeat: { n: 'Burnt meat', i: svg(IT.meat), stack: true, d: 'Ruined.' },
@@ -287,7 +290,7 @@ export const WAYS = {
   heath: { n: 'North heath waystone', stone: [44, -812], at: [42.2, -809.8], needs: { ironbar: 2 } },
 };
 // The rocks: what each gives, the Mining level it asks, and what it teaches.
-export const ROCKS = { copper: { n: 'Copper rock', gives: 'ore', lv: 1, xp: 17.5, col: '#c1693c' }, tin: { n: 'Tin rock', gives: 'tin', lv: 1, xp: 17.5, col: '#b9c0c4' }, iron: { n: 'Iron rock', gives: 'ironore', lv: 10, xp: 35, col: '#8a4a36' }, coal: { n: 'Coal rock', gives: 'coal', lv: 20, xp: 50, col: '#2a2a2e' } };
+export const ROCKS = { silver: { n: 'Silver rock', gives: 'silverore', lv: 30, xp: 65, col: '#d8dce4' }, gold: { n: 'Gold rock', gives: 'goldore', lv: 40, xp: 85, col: '#e8c040' }, gem: { n: 'Gem rock', gives: 'gemstone', lv: 50, xp: 110, col: '#7ad0e0' }, copper: { n: 'Copper rock', gives: 'ore', lv: 1, xp: 17.5, col: '#c1693c' }, tin: { n: 'Tin rock', gives: 'tin', lv: 1, xp: 17.5, col: '#b9c0c4' }, iron: { n: 'Iron rock', gives: 'ironore', lv: 10, xp: 35, col: '#8a4a36' }, coal: { n: 'Coal rock', gives: 'coal', lv: 20, xp: 50, col: '#2a2a2e' } };
 // What a newcomer from the far lands carries: the clothes worn, and a bag of supplies.
 for (const k in ITEMS) if (ITEMS[k].eat) ITEMS[k].eat = Math.max(1, Math.round(ITEMS[k].eat / 5)); // food heals in small numbers too: a cabbage 2, bread 3, a trout 6, a roast 5 to 10
 export const SUPPLIES = [['bread', 3], ['hatchet', 1], ['tinderbox', 1]]; // no weapon, no armour: those are made or earned
