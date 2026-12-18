@@ -1,6 +1,6 @@
 # The overnight run: what to check
 
-Written for the owner's morning review. Builds 80 to 87 were made in one unattended run on 2026-12-18, one part at a
+Written for the owner's morning review. Builds 80 to 88 were made in one unattended run on 2026-12-18, one part at a
 time by the repo's process (task, pictures, a reviewer who did not write it, the touch test, push). Each part below has
 a place to go and something to look for, so it can be graded. `docs/TASKS.md` has the full record of every task.
 
@@ -19,6 +19,7 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 | 85 | Notes from the reviewers: signposts, shores, marks of the peoples, waystone bases | T037, T038, T041, T043, T050 |
 | 86 | A map of the world, opened from the small map; each chunk entered is named | T051 |
 | 87 | A foe's level in the list of options; ranges, furnaces and anvils in settlements; islets and wrecks at sea | T052, T053, T054 |
+| 88 | New country is made a little a frame, not all at once; chunks named for one thing have it (fort, quay, smelter, towers, mills, arena, stalls) | T055, T056 |
 
 ## Checkpoints to grade
 
@@ -59,6 +60,12 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 13. **Levels and stations (87).** Press and hold on any beast: its level shows, green, yellow or red against yours.
     Every settlement has a cooking range; seats and the metal-working peoples have a furnace and an anvil.
 
+14. **Named places (88).** The hill fort (G7) is a walled fort with a keep and guards; the harbour (F10) has piers and
+    two ships; the mine hills (E7) have pits and a smelter; the east watch has beacon towers; farm country has a
+    windmill; the orcs' war camps have an arena with fighters; the west fields have market stalls.
+15. **Arriving in new country (88).** It used to hold the game one to two seconds; trees, beasts and people now
+    arrive a few a frame. *Look for:* any hitch left when crossing a chunk border, and how long the country takes to fill.
+
 ## What is not done, and what needs your word
 
 - **Harder metals and woods** for the lands above level 20 (the plan's "tier 5" and up): none added, because it
@@ -76,7 +83,12 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 - Whether greyed and lit spell icons are told apart in daylight.
 - Whether the boss's ring can be seen and stepped out of in time.
 
-## One slip to know about
+## Two slips to know about
+
+From build 81 to 87 the west fields, east marsh and north heath had nothing new on them outside their old parts, and
+their new settlements stood on top of the old fields: level ground was being counted as wet. Found by a reviewer's
+failed check in build 88 and fixed there.
+
 
 Build 81 was pushed after a test run that reported one failure which I did not see, because of how I had chained the
 commands. The failing check ("the cow fights back") was failing by chance about one run in several (the cow sometimes

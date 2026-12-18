@@ -328,7 +328,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     if (P.ch.W.orb) P.ch.W.orb.scale.setScalar(1 + Math.sin(G.time * 5) * 0.15);
     // boss trigger, drop pickup
     if (boss && boss.state === 'dormant' && P.z < GATE_Z - 2.4) startBoss();
-    updateNodes(dt); updateTown(dt); updateWalkers(dt); updateBuildings(dt); updateRegions();
+    updateNodes(dt); updateTown(dt); updateWalkers(dt); updateBuildings(dt); updateRegions(dt);
     for (const l of G.loot) { l.t += dt; l.gl.scale.setScalar(0.8 + 0.3 * Math.sin(l.t * 2.4)); l.gl.position.y = 0.62 + 0.05 * Math.sin(l.t * 1.3); }
     const d = G.save.drop; if (d && Math.hypot(d.x - P.x, d.z - P.z) < 1.4) { G.save.coin += d.n; ui.toast(`+${d.n}`); sfx('pickup'); fx.burst(d.x, 0.8, d.z, '#ffb040', 30, 4, 0.9, 1, 2); G.save.drop = null; }
   }
@@ -1296,19 +1296,26 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   const AREAS = WILDS.map(A => ({ x0: -60, x1: 60, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A), drop: () => dropWild(A.id) }));
   for (const A of OUTS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, buildOut), drop: () => dropWild(A.id) }); // the country outside the city's west, east and north gates
   for (const A of CHUNKS) AREAS.push({ x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, on: () => !!regions[A.id], build: () => loadWild(A, A.make || buildChunk), drop: () => dropWild(A.id) }); // the wide world, a chunk at a time (chunks.js)
-  function updateRegions() {
+  function updateRegions(dt) {
     const px = cell(P.x), pz = cell(P.z);
     land.update(P.x, P.z); /* the ground itself, a chunk at a time (T036) */
     { const [cq, cr] = chunkOf(P.x, P.z), key = cq + ',' + cr; if (key !== G.inChunk) { const first = G.inChunk == null; G.inChunk = key; const A = chunkAt(cq, cr); if (!first && A.b !== 'sea') ui.toast(A.n + (A.lv[1] ? ' · level ' + A.lv[0] + ' to ' + A.lv[1] : '')); } } /* crossing into another chunk says where you are and how hard it is (T051) */
-    for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) a.build(); else if (a.on() && d > 4) a.drop(); } // three chunks off (150 paces or more), where the haze hides what arrives
+    const tm = performance.now(); let made = 0; for (const a of AREAS) { const d = Math.max(cell(a.x0) - px, px - cell(a.x1), cell(a.z0) - pz, pz - cell(a.z1), 0); if (!a.on() && d <= 3) { if (!made++) a.build(); } else if (a.on() && d > 4) a.drop(); } /* one area a frame */
+    { const t0 = performance.now(), budget = G.budget || (dt > 0.1 ? dt * 900 : Math.max(5, (dt || 0.016) * 250)); /* (a machine already crawling, as the test machine does, gains nothing by spreading the work) */ while (todo.length && performance.now() - t0 < budget) { const [id, run] = todo.shift(); if (regions[id]) run(); } G.todo = todo.length; G.worst = Math.max(G.worst || 0, performance.now() - tm); } /* G.worst: the longest any frame has spent making country (tests/arrive.py); G.budget: a fixed allowance, to measure as a phone would run it */ // three chunks off (150 paces or more), where the haze hides what arrives
   }
+  // What stands on a chunk of the wide world is made a little a frame (T055), not all at once: each tree, rock, beast and
+  // person is a job in a queue, worked for a few thousandths of a second a frame, so walking into new country does not
+  // stop the game while it is made. The old road's own areas are small and are still made at once.
+  const todo = [];
   function loadWild(A, make = buildWild) {
-    const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
-    R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
-    if (R.ferry) { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; }
-    (R.stations || []).forEach(([kind, x, z]) => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); });
-    (R.shops || []).forEach(([x, z]) => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0));
-    R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }); if (R.boss) spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
+    const R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c); R.nodes = [];
+    const slow = !!(A.info || A.make), job = fn => { const run = () => { const n = nodes.length; fn(); for (let i = n; i < nodes.length; i++) R.nodes.push(nodes[i]); }; if (slow) todo.push([A.id, run]); else run(); };
+    if (R.ferry) job(() => { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; });
+    (R.stations || []).forEach(([kind, x, z]) => job(() => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); }));
+    (R.shops || []).forEach(([x, z]) => job(() => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0)));
+    (R.folk || []).forEach(([race, x, z], i) => job(() => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }));
+    R.chop.forEach(([x, z, kind, s]) => job(() => addTree(x, z, kind, s))); R.pick.forEach(([x, z, kind]) => job(() => addPlant(x, z, kind))); R.rocks.forEach(([x, z, kind], i) => job(() => addRock(x, z, kind, i * 2.3 + 4))); R.fish.forEach(([x, z]) => job(() => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0)));
+    R.dens.forEach(d => job(() => spawnBeast(d[0], [d[1], d[2]], A.id, d[3]))); if (R.boss) job(() => spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true)); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => job(() => spawnRaider(race, x, z, A.id, lv, i, chief)));
   }
   function dropWild(id) {
     const R = regions[id]; if (!R) return; const gone = new Set(R.cols); for (const n of R.nodes) { scene.remove(n.g); if (n.col) gone.add(n.col); nodes.splice(nodes.indexOf(n), 1); }

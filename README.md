@@ -179,6 +179,29 @@ terraces described under build 64 above.
 - `src/loot.js`: `WM` (a model for each weapon class), `tinted` (one model in another tier's stuff). `src/icons.js` draws a picture the first time it is shown.
 - The save gained `wid`, `spells`, `ready`, `auto`; all are filled in for older saves.
 
+## The wide world (builds 80 to 88)
+
+The world is eleven chunks by eleven, 260 paces each (`docs/WORLD_PLAN.md`); the city is the middle one.
+
+- `src/atlas.js`: what each chunk is (whose, working title, level, kind of country, height). Written by
+  `python3 tests/worldmap.py --atlas` from the plan's one table; not edited by hand.
+- `src/land.js`: the shape of the land. `landY` is where you walk, `hillY` what is drawn. The old road from the village
+  to the city keeps its own shape (`coreK` says how much a point belongs to it); everywhere else the land is each
+  chunk's height and roll, running into its neighbours' near a border. `GAPS` are the tracks through the old road's hills.
+- `src/ground.js`: the ground, one piece a chunk, made near the hero and dropped far off; water over what dips below `SEA`.
+- `src/chunks.js`: what stands on a chunk. `BIO` is a table of kinds of country (trees, low growth, stones, sites,
+  what lives there); `buildChunk` makes any chunk from it: roads to the neighbours (both sides of a border agree where),
+  sites, trees to fell, rocks, plants, beasts, a settlement of the chunk's people (`HOUSE`), raiders at camps, a lair
+  and its old beast, a ferry landing. All that is only looked at is one drawn piece in nine parts (`Batch`).
+  `buildSouth` is the south road; `buildSea` the things in the sea.
+- `src/bestiary.js`: the animals, each with a level; health, bite and purse follow from it. `calm` ones graze.
+- `src/folk.js`: the nine peoples on the hero's own figure (`RACES`: build, skin, height, marks) and their few words.
+- `src/tasks.js`: a task for each settled chunk, made from what it holds, added to `QUESTS`.
+- In `src/game.js`: the queue that makes a chunk's trees, beasts and people a few a frame (`todo`, `loadWild`); grazing
+  (`case 'graze'`); raiders (`spawnRaider`, `updateFolk`); the boss's slam; the mount (`setRide`); ferries (`takeFerry`);
+  magic by the book (`G.spells`), waystones (`useWay`); in `src/main.js` the map of the world (`drawWorldMap`).
+- Magic: the book in the off hand (`GEAR.off`) is the spells you can read (`SPELLS` by `school`); `WAYS` are the waystones.
+
 ## Surfaces (build 66)
 
 `src/surf.js` gives every Lambert material that sets `defines.SURF` the look of its stuff, in the shader, from world position. `town.js` sets it by colour (`STUFF`). A new colour is plain until it is added there. Copies of a material keep their marks.

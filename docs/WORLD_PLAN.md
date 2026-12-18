@@ -30,6 +30,19 @@ What is the owner's and what is proposed:
 
 Sections 4 and 6 below are rewritten to this. `docs/MAGIC.md` section 7 says what it changes in the magic that is built.
 
+## 0a. Where the building stands (build 88, 2026-12-18)
+
+Built in one overnight run, breadth first; `docs/MORNING.md` lists what to check.
+
+- **Every land chunk** has ground of its kind, general country (trees, rocks, herbs, sites), roads joined to its
+  neighbours, beasts fitted to its level, and, where it is a people's, a settlement, a task and usually a lair.
+- **Phase 1** (ground by the chunk, waystones, the mount, spellbooks): done.
+- **Phases 2 to 7** are done only in the general way above: no chunk has yet had its own pass (the market town, the
+  mining town, the hill fort and its dungeon, the elven city as a city, and so on). Section 7's list for calling a chunk
+  "done" is not met by any new chunk: each still wants its own task.
+- **Travel:** the mount, two ferries, twelve waystones with their spells. Ships are not built.
+- **Not begun:** harder metals and woods for the high lands; skills spreading as section 5 says; the sea as a place.
+
 ## 1. The grid
 
 - **A chunk is 260 paces square**, the size of the walled city. The hero runs across one in about 50 seconds.

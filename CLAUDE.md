@@ -57,4 +57,5 @@ use neutral placeholders, do not invent lore, and ask before changing what kind 
 - In the page, `__game`, `__input` and `__renderer` are there for tests (`__game.player`, `__game.dbg.tappables()`, and so on).
 - `python3 tests/panel.py NAME TAB X Z [YAW] [TILT] [ZOOM] [JS]` pictures a place with a side tab open. `python3 tests/worldmap.py --atlas` rewrites `src/atlas.js` (the game's table of chunks) from the world plan's one table; never edit `src/atlas.js` by hand.
 - The wide world: `src/atlas.js` (what each chunk is), `src/land.js` (its shape), `src/ground.js` (ground by the chunk), `src/chunks.js` (what stands on a chunk, from a table of kinds of country), `src/bestiary.js` (its animals). Chunk E8 is region `chE8`: `__game.dbg.region('chE8')`.
+- `python3 tests/arrive.py` times the frames after the hero arrives where new country must be made. Before a push, run the test so that a failure cannot be missed: `npm test > /tmp/t.log 2>&1; grep -v '^PASS' /tmp/t.log | tail; grep -q '^all passed' /tmp/t.log && git commit ...` (a pipe to `tail` hides the test's own exit code).
 - The test machine draws about 5 frames a second. It cannot judge smoothness or feel.

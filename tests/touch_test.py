@@ -219,6 +219,12 @@ with game() as pg:
     teleport(pg, -520, -620); pg.wait_for_timeout(2500); lf['sea'] = pg.evaluate("(()=>{const R=__game.dbg.region('seaD6');return !!R&&R.objs.length>0})()")
     check('an orc seat has a range, a furnace and an anvil; its foes carry a level fit for the place', lf['st'] == 'range,smelt,forge' and all(lf['nodes']) and lf['lv'] > 20, lf)
     check('the sea has islets, rocks or wrecks in it', lf['sea'], lf)
+    # T056: chunks the plan names for one thing have that thing: a smelter in the mine hills, a fort, a quay with ships at the harbour
+    ex = {}
+    for key, x, z in [('E7', -260, -360), ('G7', 260, -360), ('F10', 0, 420)]:
+        teleport(pg, x, z); pg.wait_for_timeout(2500)
+        ex[key] = pg.evaluate("k=>{const R=__game.dbg.region('ch'+k);return {smelts:(R.stations||[]).filter(s=>s[0]==='smelt').length,folk:(R.folk||[]).length,fish:R.fish.length,rocks:R.rocks.length}}", key)
+    check('the mine hills have a smelter and many workings; the hill fort has its guards; the harbour has a quay to fish from', ex['E7']['smelts'] == 2 and ex['E7']['rocks'] >= 16 and ex['G7']['folk'] >= 6 and ex['F10']['fish'] >= 2, ex)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')

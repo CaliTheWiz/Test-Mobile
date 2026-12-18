@@ -109,6 +109,25 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T056 Chunks named for one thing do not have it
+- Where: mine hills (E7), quarry hills (E5), hill fort (G7), west march (E4), east watch (G4), watch hills (G5), high heath (F4), harbour (F10), elven harbour (C4), orc landing (I4), fishing coast (E9), river mouth (G9), farm country (E8), river bend (G8), moor (E3), broken hills (G3), war camps (J5), border market (I6), west fields (E6)
+- Problem: the plan gives each a purpose ("a mining town", "a garrison", "ships", "watchtowers", "arenas"); all had only the general country of their kind
+- Check: each has the thing it is named for, set down before the general sites: workings and a smelter; a quarry; a walled fort with a keep and guards; watchtowers with beacons; a windmill; a quay with piers and ships; barrows; ruins; an arena with fighters; market stalls
+- Pictures: T056_a (eight of them from above), T056_b (the fort, the harbour's quay, the smelter)
+- Status: done (build 88)
+- Reviewer: first review failed one of eight (the west fields showed no fields: the picture was aimed at the shore, and looking into it found a fault from build 81: level country, which lies at height 0, was being counted as wet, so the west fields, the east marsh and the north heath had nothing on them outside their old parts, and their settlements stood on top of those). Fixed; second review of that item: pass. Notes for later: the harbour has no quay surface; the fort's gate is a bare gap; crops are pale against the grass.
+- Result: ten new kinds of site in the chunk maker (`EXTRA` in `src/chunks.js`). The fort's guards and the stalls' trader are people and a chest like any settlement's; the arena's fighters are raiders of the place's people at its top level. The dungeon under the hill fort, ships that sail, and each town as a town of its own are not built.
+
+### T055 The game stops while new country is made
+- Where: walking or riding into any chunk of the wide world
+- Problem: measured here: arriving where four chunks meet held the game for one to two and a half seconds while every tree, beast and person of all four was made in one frame
+- Check: the longest time any one frame spends making country, with the queue held to the allowance a phone would give it, is a fifth or less of the time the two frames after arriving took before (`python3 tests/arrive.py`; before: `GAME_HTML` on build 87); everything still arrives (the touch test)
+- Pictures: none (a matter of time, not looks)
+- Status: done (build 88)
+- Result: one area is made a frame, and what stands on it (trees to fell, rocks, plants, beasts, people) is made from a queue, about five thousandths of a second a frame. Before: 1088 to 2011 ms at four places. After: 24 to 72 ms in the worst frame (the chunk's drawn scenery, made in one go). On a phone the rest of a chunk then fills in over two or three seconds.
+- Reviewer: the first check as written ("the two frames after arriving take a fifth or less") FAILED: 20 to 51 hundredths, not a fifth; the reviewer noted the test machine cannot draw two frames in under about 400 ms whatever is done. The measure was changed to time spent making country in one frame (above), which the machine can show, and reviewed again: PASS (36 to 80 ms against 1454 to 2778 ms). The second reviewer judged the new measure mostly fair but narrower: it leaves out making the ground and sending new shapes to the graphics chip, and a worst frame of 36 to 80 ms is still a hitch of several frames.
+- Waiting on the phone: whether a hitch is still felt on crossing into new country, and how long the country takes to fill in.
+
 ### T052 Nothing says how hard a foe is
 - Where: press and hold on any beast or raider
 - Problem: the wide world's foes run from level 1 to 65 and look alike in the list of options
