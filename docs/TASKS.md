@@ -109,6 +109,33 @@ These pass here but only the owner's phone can confirm them.
 
 ## Done
 
+### T052 Nothing says how hard a foe is
+- Where: press and hold on any beast or raider
+- Problem: the wide world's foes run from level 1 to 65 and look alike in the list of options
+- Check: the list shows the foe's level after its name, green when well under the hero's combat level, yellow when near, red when well over
+- Pictures: none (the list could not be raised by the test's finger on a moving beast; the level each foe carries is checked by the touch test)
+- Status: done (build 87)
+- Result: as the check says; a great beast or a chief shows a quarter more than its kind, an old one six tenths more.
+- Waiting on the phone: that the colours read.
+
+### T053 Nowhere to cook or work metal outside the village and the city
+- Where: every settlement of the wide world
+- Problem: ore and meat are gathered everywhere, but only the village and the city have a range, a furnace and an anvil
+- Check: every settlement has a cooking range; the seats, and the settlements of humans, orcs, giants, imps and goblins, have a furnace and an anvil
+- Pictures: T053_a (left: the orc seat)
+- Status: done (build 87)
+- Reviewer: pass (note: the furnace can stand on a road's surface).
+- Result: as the check says, beside the meeting of the roads.
+
+### T054 The sea is empty
+- Where: the 29 sea chunks
+- Problem: nothing to see on the water from a shore or a ferry landing
+- Check: each sea chunk has a few islets, standing rocks or a wreck
+- Pictures: T053_a (middle: the west strait from above)
+- Status: done (build 87)
+- Reviewer: pass, narrowly (the sea is still mostly bare; the rocks have no waterline).
+- Result: up to nine in a chunk, only where the water is deep enough. Thin: the picture shows one group of rocks in view. Ships and things to do at sea are not built.
+
 ### T051 No map of the world
 - Where: the small map, top left
 - Problem: the world is now 121 chunks; nothing shows where the hero is in it or what lies where

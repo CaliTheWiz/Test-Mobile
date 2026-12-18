@@ -118,6 +118,8 @@ for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) { const id = COLS[c] +
   if (FERRY[id]) { const d = dockOf(id); ways.push([d[0], d[1]]); }
   if (id === 'F10') ways.push([SOUTH_X, R.z0]); /* the south road from the village's gate */
   CHUNKS.push({ id: 'ch' + id, key: id, c, r, ...R, info: A, ways, keep, seed: 17 + c * 13 + r * 29 }); }
+// The sea (build 87): each sea chunk has a few things to see from the shore or a boat: bare islets, standing rocks, a wreck.
+for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) { const A = chunkAt(c, r); if (A.b !== 'sea') continue; const R = chunkRect(c, r); CHUNKS.push({ id: 'sea' + COLS[c] + (r + 1), ...R, seed: 7 + c * 31 + r * 17, make: buildSea }); }
 // The south road (build 84): from the village's south gate down to the border of the harbour's chunk, between the low hills.
 CHUNKS.push({ id: 'southroad', x0: -74, x1: 74, z0: 172, z1: 290, make: buildSouth });
 
@@ -184,7 +186,7 @@ export function buildChunk(scene, A) {
       if (got <= (seat ? 6 : 3)) { const fx = x + Math.sin(ry) * (hr * s + 1.5) + Math.cos(ry) * 1.2, fz = z + Math.cos(ry) * (hr * s + 1.5) - Math.sin(ry) * 1.2; if (dry(fx, fz, 0.2)) R.folk.push([people, fx, fz]); } }
     const y = hillY(hx, hz); if (people === 'human' || people === 'elf' || people === 'rept') { B.add('slab', hx - 3, y, hz - 3, 1.1, 0.8, 1.1, '#8a857d'); B.add('trunk', hx - 3.9, y, hz - 3, 0.07, 2, 0.07, '#5a4230'); B.add('trunk', hx - 2.1, y, hz - 3, 0.07, 2, 0.07, '#5a4230'); B.add('box', hx - 3, y + 1.95, hz - 3, 2.2, 0.12, 0.12, '#5a4230'); circle(hx - 3, hz - 3, 1.2); }
     else { for (let i = 0; i < 8; i++) B.add('blob', hx - 3 + Math.cos(i * 0.8) * 0.8, y + 0.1, hz - 3 + Math.sin(i * 0.8) * 0.8, 0.25, 0.18, 0.25, '#6a665e', i); B.add('cone', hx - 3, y + 0.1, hz - 3, 0.45, 0.9, 0.45, '#f0902a'); B.add('cone', hx - 3, y + 0.1, hz - 3, 0.25, 0.6, 0.25, '#ffd060'); circle(hx - 3, hz - 3, 0.9); }
-    R.shops = [[hx + 3.4, hz - 3.2]]; taken.push([hx + 3.4, hz - 3.2, 1.2]); if (seat) taken.push([hx - 6.5, hz + 4.5, 2.6]); }
+    R.shops = [[hx + 3.4, hz - 3.2]]; taken.push([hx + 3.4, hz - 3.2, 1.2]); R.stations = [['range', hx - 1.5, hz + 8.6]]; taken.push([hx - 1.5, hz + 8.6, 1.4]); if (seat || people === 'human' || people === 'orc' || people === 'giant' || people === 'imp' || people === 'goblin') { R.stations.push(['smelt', hx + 7.5, hz + 5.2], ['forge', hx + 10.2, hz + 3.2]); taken.push([hx + 8.6, hz + 4.4, 3.2]); } /* a cooking range in every settlement; a furnace and an anvil where the people work metal (T053) */ if (seat) taken.push([hx - 6.5, hz + 4.5, 2.6]); }
   if (FERRY[A.key]) { const [dx, dz, dir] = dockOf(A.key), to = dockOf(FERRY[A.key][1]), y = SEA + 0.55; R.ferry = [dx + dir * 1.2, dz, to[0] - to[2] * 2.5, to[1]]; taken.push([dx, dz, 7]);
     for (let i = 0; i < 9; i++) { B.add('box', dx + dir * (1 + i * 1.6), y, dz, 1.5, 0.14, 3.0, i % 2 ? '#7a5e3e' : '#6a5236'); if (i % 3 === 1) for (const s of [1, -1]) B.add('trunk', dx + dir * (1 + i * 1.6), y - 2, dz + s * 1.6, 0.13, 3.0, 0.13, '#4a3a2a'); }
     const bx = dx + dir * 15.5, bz = dz + 3.4; B.add('box', bx, SEA - 0.25, bz, 2.4, 1.0, 6.5, '#6a4a30'); B.add('cone', bx, SEA + 0.25, bz + 3.25, 1.2, 2.6, 0.5, '#6a4a30', 0, Math.PI / 2); B.add('box', bx - 1.15, SEA + 0.75, bz, 0.12, 0.5, 6.5, '#5a3e28'); B.add('box', bx + 1.15, SEA + 0.75, bz, 0.12, 0.5, 6.5, '#5a3e28'); B.add('box', bx, SEA + 0.75, bz, 2.0, 0.12, 5.8, '#8a6a48'); B.add('trunk', bx, SEA + 0.7, bz, 0.09, 5, 0.09, '#5a4230'); B.add('box', bx + 0.1, SEA + 2.6, bz, 0.06, 3.2, 2.6, '#e8dcc0'); B.add('trunk', dx + dir * 13.4, y, dz - 1.2, 0.1, 2.4, 0.1, '#5a4230'); B.add('box', dx + dir * 13.4, y + 2, dz - 1.2, 0.9, 0.5, 0.08, '#c8b088'); }
@@ -243,3 +245,11 @@ function buildSouth(scene, A) {
   for (const m of B.meshes(sceneMat)) { scene.add(m); objs.push(m); }
   return R;
 }
+
+function buildSea(scene, A) { const { x0, z0, seed } = A, objs = [], R = { cols: [], objs, chop: [], rocks: [], pick: [], fish: [], dens: [] }, B = Batch(x0, z0, CHK);
+  if (!sceneMat) { sceneMat = new THREE.MeshLambertMaterial({ vertexColors: true }); roadMat = new THREE.MeshLambertMaterial({ color: '#c9ae7e', side: THREE.DoubleSide }); roadMat.polygonOffset = true; roadMat.polygonOffsetFactor = -2; roadMat.polygonOffsetUnits = -2; waterMat = new THREE.MeshLambertMaterial({ color: '#4f93b8', emissive: '#0c2230' }); }
+  for (let i = 0; i < 9; i++) { const x = x0 + 30 + rnd(i, seed) * (CHK - 60), z = z0 + 30 + rnd(i, seed + 1) * (CHK - 60); if (landY(x, z) > SEA - 1.5) continue; const kind = i % 3;
+    if (kind === 0) { const s = 3 + 5 * rnd(i, seed + 2); B.add('cap', x, SEA - 0.3, z, s * 1.6, s * 0.5, s * 1.2, '#b8b2a4', i); B.add('cap', x + s * 0.3, SEA - 0.2, z, s, s * 0.45, s * 0.8, '#8fa85a', i * 2); if (s > 5) DRAW.palm(B, x + s * 0.3, SEA + s * 0.2, z, 0.9, i, ['#5fa84a', '#6fb852', '#4f983f']); }
+    else if (kind === 1) for (let k = 0; k < 4; k++) B.add('cone', x + Math.cos(k * 1.9) * 3, SEA - 1, z + Math.sin(k * 1.9) * 3, 1.2 + rnd(k, i), 3 + 4 * rnd(i, k), 1.2 + rnd(i, k + 3), ['#8a857d', '#7a756c', '#96918a'][k % 3], k, 0.1 * Math.sin(k), 0.1 * Math.cos(k));
+    else if (rnd(i, seed + 5) > 0.5) { const ry = rnd(i, 9) * 6; B.add('box', x, SEA - 1.2, z, 2.6, 2.2, 8, '#5a4230', ry, 0.25, 0.4); B.add('trunk', x, SEA - 0.5, z, 0.14, 6, 0.14, '#4a3626', ry, 0.5, 0.3); B.add('box', x + 0.6, SEA + 2.4, z, 0.06, 1.6, 2.2, '#c8bca0', ry, 0.5, 0.3); } }
+  for (const m of B.meshes(sceneMat)) { scene.add(m); objs.push(m); } return R; }

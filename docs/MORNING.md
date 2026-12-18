@@ -1,6 +1,6 @@
 # The overnight run: what to check
 
-Written for the owner's morning review. Builds 80 to 86 were made in one unattended run on 2026-12-18, one part at a
+Written for the owner's morning review. Builds 80 to 87 were made in one unattended run on 2026-12-18, one part at a
 time by the repo's process (task, pictures, a reviewer who did not write it, the touch test, push). Each part below has
 a place to go and something to look for, so it can be graded. `docs/TASKS.md` has the full record of every task.
 
@@ -18,6 +18,7 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 | 84 | The south road to the harbour; a spellbook for every people; ferries | T047, T048, T049 |
 | 85 | Notes from the reviewers: signposts, shores, marks of the peoples, waystone bases | T037, T038, T041, T043, T050 |
 | 86 | A map of the world, opened from the small map; each chunk entered is named | T051 |
+| 87 | A foe's level in the list of options; ranges, furnaces and anvils in settlements; islets and wrecks at sea | T052, T053, T054 |
 
 ## Checkpoints to grade
 
@@ -55,6 +56,9 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
     and levels, the seats ringed, your waystones blue, the ferries dashed, and you. Drag it; tap to close. Walking into
     another chunk says its title and level. *To decide:* whether places not yet visited should be hidden.
 
+13. **Levels and stations (87).** Press and hold on any beast: its level shows, green, yellow or red against yours.
+    Every settlement has a cooking range; seats and the metal-working peoples have a furnace and an anvil.
+
 ## What is not done, and what needs your word
 
 - **Harder metals and woods** for the lands above level 20 (the plan's "tier 5" and up): none added, because it
@@ -62,7 +66,7 @@ spellbooks, every waystone and a horse. The Spells tab then carries you to any s
 - **Names, story and quest text**: everything new is a plain placeholder.
 - **Sites with their own character** (the mining town, the hill fort and its dungeon, the harbour's ships, the elven
   city as a city): every chunk has the general country and a settlement, not these yet.
-- **Sea chunks** are water only: no islets, wrecks or ships.
+- **The sea** has a few islets, rocks and wrecks to look at (build 87) and nothing to do: no ships.
 - **T031** two-handed weapons held in one hand, and **T006**, are still open.
 
 ## Waiting on the phone

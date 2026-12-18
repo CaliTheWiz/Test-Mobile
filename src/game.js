@@ -359,7 +359,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // the hero has to be to do it.
   function tappables() {
     const out = [], lv0 = Math.round(P.lv) === 0;
-    for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && e.state !== 'dead') out.push({ k: 'foe', ref: e, x: e.x, z: e.z, y: e.beast ? surfY(e.x, e.z) : G.baseY, r: Math.max(0.5, e.r), h: e.h, name: foeName(e), acts: ['Attack'], lv: 0 });
+    for (const e of G.enemies) if (e.alive && e.state !== 'dormant' && e.state !== 'dead') out.push({ k: 'foe', ref: e, x: e.x, z: e.z, y: e.beast ? surfY(e.x, e.z) : G.baseY, r: Math.max(0.5, e.r), h: e.h, name: foeName(e), lvl: e.dummy ? 0 : Math.round((e.lv || (e.B && e.B.lv) || { fox: 1, wolf: 5, boar: 8, bear: 15 }[e.type] || 0) * (e.boss ? 1.6 : e.elite || e.chief ? 1.25 : 1)), acts: ['Attack'], lv: 0 });
     if (lv0) for (const n of npcs) out.push({ k: 'npc', ref: n, x: n.x, z: n.z, y: surfY(n.x, n.z), r: 0.5, h: 1.8, name: (TALK[n.id] && TALK[n.id].who) || 'Villager', acts: ['Talk-to'], reach: 1.9, lv: 0 });
     for (const l of G.loot) out.push({ k: 'loot', ref: l, x: l.x, z: l.z, y: l.m ? l.m.position.y - 0.4 : surfY(l.x, l.z), r: 0.45, h: 0.6, name: lootName(l), acts: ['Take'], reach: 1.3, lv: l.lv || 0 });
     if (lv0) {
@@ -516,7 +516,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // rows: [words, {name, k} or null, what to do]
   function showMenu(cx, cy, rows) {
     rows = rows.concat([['Cancel', null, null]]);
-    menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : r[1].k === 'item' ? 'item' : 'obj'}">${r[1].name}</b>` : ''}</div>`).join('');
+    menuEl.innerHTML = '<div class="tmh">Choose Option</div>' + rows.map((r, i) => `<div class="tmr" data-i="${i}">${r[0]}${r[1] ? ` <b class="${r[1].k === 'foe' ? 'foe' : r[1].k === 'npc' ? 'npc' : r[1].k === 'item' ? 'item' : 'obj'}">${r[1].name}</b>${r[1].lvl ? ` <i class="lv ${r[1].lvl > combatLevel(L) + 5 ? 'hard' : r[1].lvl < combatLevel(L) - 5 ? 'easy' : 'even'}">(level ${r[1].lvl})</i>` : ''}` : ''}</div>`).join(''); /* a foe's level, coloured by how it stands to yours, as in old-school RuneScape (T052) */
     menuEl.classList.add('on');
     const k = window.__ui || 1, w = menuEl.offsetWidth * k, h = menuEl.offsetHeight * k; menuEl.style.left = clamp(cx - w / 2, 6, innerWidth - w - 6) + 'px'; menuEl.style.top = clamp(cy - 14, 6, innerHeight - h - 6) + 'px';
     let armed = false; menuEl.onpointerdown = e => { e.stopPropagation(); armed = true; }; // only a touch that begins on the list chooses from it: the press that opened it does not
@@ -1306,6 +1306,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
     const n0 = nodes.length, R = regions[A.id] = make(scene, A); for (const c of R.cols) world.cols.push(c);
     R.chop.forEach(([x, z, kind, s]) => addTree(x, z, kind, s)); R.pick.forEach(([x, z, kind]) => addPlant(x, z, kind)); R.rocks.forEach(([x, z, kind], i) => addRock(x, z, kind, i * 2.3 + 4)); R.fish.forEach(([x, z]) => addNode('fish', x, z, 0, () => ({ g: new THREE.Group() }), 3.0));
     if (R.ferry) { const n = addNode('ferry', R.ferry[0], R.ferry[1], 0, () => ({ g: new THREE.Group() }), 3.2); n.to = [R.ferry[2], R.ferry[3]]; }
+    (R.stations || []).forEach(([kind, x, z]) => { if (kind === 'smelt') addNode('smelt', x, z, 0.85, () => furnaceModel(), 2.1); else if (kind === 'forge') addNode('forge', x, z, 0.4, () => anvilModel(), 1.6); else if (kind === 'range') addNode('range', x, z, 0.55, () => rangeModel(), 1.75); });
     (R.shops || []).forEach(([x, z]) => addNode('shop', x, z, 0.7, () => ({ g: chestModel().g || new THREE.Group() }), 2.0));
     R.nodes = nodes.slice(n0); R.dens.forEach(d => spawnBeast(d[0], [d[1], d[2]], A.id, d[3])); (R.folk || []).forEach(([race, x, z], i) => { const n = addFolk(race, x, z, A.id, i); if (i === 0 && A.key && QUESTS.some(q => q.id === 'w.' + A.key)) { n.task = 'w.' + A.key; n.id = 'elder.' + race; n.ch.root.scale.multiplyScalar(1.06); } }); if (R.boss) spawnBeast(R.boss[0], [R.boss[1], R.boss[2]], A.id, null, true); (R.raiders || []).forEach(([race, x, z, lv, chief], i) => spawnRaider(race, x, z, A.id, lv, i, chief));
   }

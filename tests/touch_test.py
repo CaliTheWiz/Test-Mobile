@@ -212,6 +212,13 @@ with game() as pg:
     tap(pg, '#mini'); pg.wait_for_timeout(500); wm = pg.evaluate("(()=>{const w=document.querySelector('#wmap');return {open:!w.hidden,scrolled:w.scrollLeft+w.scrollTop>0,ink:w.querySelector('canvas').getContext('2d').getImageData(550,550,1,1).data[3]}})()")
     tap(pg, 300, 200); pg.wait_for_timeout(300); wm['shut'] = pg.evaluate("document.querySelector('#wmap').hidden")
     check('a tap on the small map opens the map of the world; a tap closes it', wm['open'] and wm['ink'] == 255 and wm['shut'], wm)
+    # T052 to T054: a foe's level is known to the list of options; settlements have a range, and a furnace and anvil where metal is worked; the sea has things in it
+    teleport(pg, 1040, -1140); pg.wait_for_timeout(2500)
+    lf = pg.evaluate("""(()=>{const G=__game,R=G.dbg.region('chJ4'),o={};o.st=R.stations.map(s=>s[0]).join();o.nodes=['Furnace','Anvil'].map(n=>G.dbg.tappables().some(t=>new RegExp(n,'i').test(t.name)));
+      const f=G.dbg.tappables().filter(t=>t.k==='foe'&&t.lvl>0);o.lv=f.length?f[0].lvl:0;o.boss=(G.dbg.tappables().find(t=>t.k==='foe'&&/^Old/.test(t.name))||{}).lvl||0;return o})()""")
+    teleport(pg, -520, -620); pg.wait_for_timeout(2500); lf['sea'] = pg.evaluate("(()=>{const R=__game.dbg.region('seaD6');return !!R&&R.objs.length>0})()")
+    check('an orc seat has a range, a furnace and an anvil; its foes carry a level fit for the place', lf['st'] == 'range,smelt,forge' and all(lf['nodes']) and lf['lv'] > 20, lf)
+    check('the sea has islets, rocks or wrecks in it', lf['sea'], lf)
     check('no script errors', not pg.errs, pg.errs[:3])
 
 print('\n%d failed' % len(fails) if fails else '\nall passed')
