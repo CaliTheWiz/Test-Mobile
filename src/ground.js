@@ -4,7 +4,7 @@
 // the sea's level. What stands on the ground is not made here.
 import * as THREE from 'three';
 import { grassTint } from './town.js';
-import { NORTH, FOREST_END, VALLEY_END, CITY, CHK, SEA, ss, landY, hillY, sideK, coreK, mix, chunkOf, chunkRect, chunkId } from './land.js';
+import { NORTH, FOREST_END, VALLEY_END, CITY, CHK, SEA, ss, landY, hillY, sideK, coreK, mix, blend, chunkOf, chunkRect, chunkId } from './land.js';
 
 // the colour of the bare ground in each kind of country: [colour, how much of it over the grass's own green, a second colour it is patched with]
 export const GROUND = { sea: ['#b9a877', 1, '#a89868'], fields: ['#8fac52', 0.4, '#b0b45e'], city: ['#6f9a48', 0, '#6f9a48'], core: ['#6f9a48', 0, '#6f9a48'], marsh: ['#5f7f45', 0.35, '#6a7448'], heath: ['#8a8a58', 0.4, '#7a6a72'],
@@ -27,13 +27,16 @@ export function buildGround(scene) {
   // finished piece back when the last is done.
   function tile(c, r) {
     const R = chunkRect(c, r), n1 = N + 1, pos = new Float32Array(n1 * n1 * 3), col = new Float32Array(n1 * n1 * 3), nor = new Float32Array(n1 * n1 * 3), idx = new Uint32Array(N * N * 6); let low = 9, j = 0;
-    const row = () => { for (let i = 0, k = j * n1 * 3; i < n1; i++, k += 3) {
-      const x = R.x0 + i * STEP, z = R.z0 + j * STEP, y = landY(x, z), h = hillY(x, z), core = coreK(x, z), side = core > 0 ? sideK(x, z) * core : 0, bump = h - y, far = 0;
+    // heights are worked out once for each point, a row at a time with one row kept either side (and one point beyond
+    // each end), and the slope is taken from a point's neighbours: a fifth of the work of sounding round every point (T065)
+    const rows = new Map(), heights = jj => { let a = rows.get(jj); if (!a) { a = new Float32Array(n1 + 2); const z = R.z0 + jj * STEP; for (let i = -1; i <= n1; i++) a[i + 1] = hillY(R.x0 + i * STEP, z); rows.set(jj, a); rows.delete(jj - 3); } return a; };
+    const row = () => { const HA = heights(j - 1), HB = heights(j), HC = heights(j + 1); for (let i = 0, k = j * n1 * 3; i < n1; i++, k += 3) {
+      const x = R.x0 + i * STEP, z = R.z0 + j * STEP, core = coreK(x, z), h = HB[i + 1], y = core > 0 ? landY(x, z) : h, side = core > 0 ? sideK(x, z) * core : 0, bump = h - y, far = 0;
       pos[k] = x; pos[k + 1] = x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1 ? -14 : h; pos[k + 2] = z; if (h < low) low = h; // inside the city's walls the city lays its own ground (city.js); the country's is sunk out of the way
-      const dx = hillY(x - e, z) - hillY(x + e, z), dz = hillY(x, z - e) - hillY(x, z + e), l = Math.hypot(dx, 2 * e, dz); nor[k] = dx / l; nor[k + 1] = 2 * e / l; nor[k + 2] = dz / l; // the slope, taken from the shape itself, so light falls the same on every piece
+      const dx = HB[i] - HB[i + 2], dz = HA[i + 1] - HC[i + 1], l = Math.hypot(dx, 2 * STEP, dz); nor[k] = dx / l; nor[k + 1] = 2 * STEP / l; nor[k + 2] = dz / l; // the slope, taken from the shape itself, so light falls the same on every piece
       grassTint(x, z, cc);
       if (core < 1) { // the wide world: the colour of its kind of country, patched, running into its neighbours' towards a border
-        mix(x, z, MX); bc.setRGB(0, 0, 0); let over = 0; const patch = 0.5 + 0.5 * Math.sin(x * 0.047 + 2 * Math.sin(z * 0.031)) * Math.sin(z * 0.053 + 2 * Math.sin(x * 0.029));
+        blend(x, z, MX); bc.setRGB(0, 0, 0); let over = 0; const patch = 0.5 + 0.5 * Math.sin(x * 0.047 + 2 * Math.sin(z * 0.031)) * Math.sin(z * 0.053 + 2 * Math.sin(x * 0.029));
         for (let q = 0; q < 4; q++) { const g = GC[MX[q].b] || GC.fields, w = MX[4 + q]; if (!w) continue; c2.copy(g[0]).lerp(g[2], patch * 0.7); bc.r += c2.r * w; bc.g += c2.g * w; bc.b += c2.b * w; over += g[1] * w; }
         c2.copy(cc).lerp(bc, over); const steep = 1 - nor[k + 1]; c2.lerp(rock, Math.min(0.8, steep * 5) * (h > 2 ? 1 : 0.4)); c2.lerp(sand, ss(SEA + 0.4, SEA + 0.05, h) * 0.9); c2.lerp(deep, ss(SEA - 0.2, SEA - 3, h)); // rock where it is steep; sand at the water's edge; dark under deep water
         cob(c2, x, z); if (core <= 0) { cc.copy(c2); col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b; continue; }

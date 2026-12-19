@@ -5,7 +5,7 @@ import { KIT, SKILL_INFO, SKILLS, levelFor, xpFor, combatLevel, gearStats, WEAPO
 import { ARENA, GATE_Z, SPAWN, LANTERN, ALTAR, GRUNT_SPAWNS } from './world.js';
 import { sfx, vibrate, setTension } from './audio.js';
 import { WILDS, buildWild } from './wilds.js';
-import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID, chunkOf, chunkAt, coreK } from './land.js';
+import { landY, walkY, roadX, GATE, inCity, CITY, CITY_GRID, chunkOf, chunkAt, coreK, slopeAt, blend } from './land.js';
 import { OUTS, buildOut } from './outskirts.js';
 const MAP_VER = 2; // goes up when places are rebuilt so much that a spot saved on the old map may now be inside a wall
 import { buildGround } from './ground.js';
@@ -580,7 +580,7 @@ export function createGame({ scene, camera, world, fx, input: I, S, ui }) {
   // When something strikes the hero and he is doing nothing else, he turns on it (auto retaliate).
   function retaliate(src) { if (src && src.alive && typeof src.x === 'number' && !G.fight && !G.goal && P.weapon !== 'none' && (!P.act || P.act.name === 'rest')) { G.fight = src; G.lock = src; } }
   G.items = ITEMS;
-  G.quests = QUESTS; G.dbg = { quays: () => ['F10', 'C4', 'I4', 'E9', 'G9'].map(k => [k, quayAt(k)]), sail: (word) => sail(nodes.find(n => n.kind === 'ship' && Math.hypot(n.x - P.x, n.z - P.z) < 14), word), ferry: () => takeFerry(nodes.find(n => n.kind === 'ferry' && Math.hypot(n.x - P.x, n.z - P.z) < 12)), talk: n => talk(n), sayNext: () => sayNext(), strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
+  G.quests = QUESTS; G.dbg = { landY: (x, z) => landY(x, z), slope: (x, z) => slopeAt(x, z), country: (x, z) => { const m = blend(x, z, []); let b = 0; for (let k = 1; k < 4; k++) if (m[4 + k] > m[4 + b]) b = k; return m[b].b; }, quays: () => ['F10', 'C4', 'I4', 'E9', 'G9'].map(k => [k, quayAt(k)]), sail: (word) => sail(nodes.find(n => n.kind === 'ship' && Math.hypot(n.x - P.x, n.z - P.z) < 14), word), ferry: () => takeFerry(nodes.find(n => n.kind === 'ferry' && Math.hypot(n.x - P.x, n.z - P.z) < 12)), talk: n => talk(n), sayNext: () => sayNext(), strike: (e, d) => damageEnemy(e, d, false, 'melee'), stable: () => openStable(), regions: () => Object.keys(regions), region: id => regions[id], blocked: (x, z) => { const q = { x, z }; world.resolve(q, 0.4); return Math.hypot(q.x - x, q.z - z) > 0.05; }, useWay: id => useWay(G.wayNodes.find(n => n.way === id)), hurt: d => hurtPlayer(d, P.x + 1, P.z, null, {}), openArmoury, wield, pick, walkTo, goDo, tappables, findPath, hitInfo, held, recalc: () => recalc(), openStore: () => openStore(), make: (st) => recipeRows(st).map(r => [r.id, r.n]), project: (x, y, z) => fx.project(x, y, z) }; // for the automated tests
   // Hit splats: red with the damage, blue for a miss.
   const splats = [];
   function splat(x, y, z, n) { const el = document.createElement('div'); el.className = 'splat' + (n ? '' : ' miss'); el.textContent = n; layer.appendChild(el); splats.push({ el, x, y, z, t: 0, o: (Math.random() - 0.5) * 18 }); }

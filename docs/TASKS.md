@@ -93,6 +93,31 @@ These pass here but only the owner's phone can confirm them.
 
 ## Open
 
+### T067 Pale ground patches with square outlines near borders
+- Where: borders between countries seen from above (burnt against steppe near I3/I4; elf woods against forest near C4/C5)
+- Problem (reviewer of T066, build 95): pale, washed-out patches in the ground with blocky square edges, which could read as tiles
+- Check: from the same two views no patch of ground has a straight or square edge
+- Status: open
+
+### T065 The land has no shape (map plan M1)
+- Where: the wide world outside the village, the old road and the city
+- Problem (owner, build 93): "everything is really flat"; wants hills and mountains. Owner's word (18 December): steep ground may bar the way with passes the only way through; 40 to 60 paces for the great range; generated settlements may move
+- Check: the great range stands over forty paces high and the farm country by the village has hills of six paces and more (it was 19 and under 2); the city and the old road lie as they did; in the range the roads run open and gentle, the steepest rock bars the way, and nothing is set down where it cannot be reached; in pictures, hills stand against the sky in the farm country and the mountain ground visibly rises; settlements and roads still sit on the ground; the hand-built country outside the city's gates is unchanged
+- Pictures: `tests/shots/T065_b_sheet.png` (build 94) and `tests/shots/T065_a_sheet.png` (build 95), the same nine views
+- What changed (build 95): `src/land.js` lays broad hills, ranges with ridges and small shape over each chunk's old height, by kind of country, blended with everything else; roads and settlements press the land level under themselves (so a road through a range runs in a pass); ground steeper than nine in ten is barred, and each chunk marks what can be reached from its roads and sets nothing down elsewhere (`src/chunks.js`); hills never move a shore (the wandering borders of T066 do); a quay looks further for its shore. Ground pieces work out each height once (a fifth of the work), so the cost is no more than before. Checks added to the touch test
+- Figures: great range (G1) highest point 19 -> about 50 paces; farm chunk east of the village rise 2 -> 17; open-country run still has no frame over 30 ms
+- Review (someone who did not write it, from both sheets): PASS, narrowly. Mountain ground now rises into a clear ridge and slopes, "moderate, not dramatic: big rounded slopes, not mountains"; east of the village two or three hills stand on the skyline, west of it nothing has changed in that view; nothing floats, is buried or tilts; the hand-built fields are unchanged. Noted for new tasks: open water where there was land in two views (the shores now wander, T066; one road runs along the new shore), and where the land rises it is smooth with the same blotchy colour, no rock faces or peaks
+- Status: done (build 95). What it does not yet give, by the reviewer's eye and mine: crags, cliffs and anything that reads as a mountain close to. That is the ground's colour and shading (M3) and sharper ranges, as new tasks
+
+### T066 One country stops dead where the next starts (map plan M2)
+- Where: every border between kinds of country
+- Problem (owner, build 93): countries "should merge together fluidly instead of cutting off one then the other"
+- Check: down the grid's line between two countries, each holds the line somewhere (the border wanders); in pictures from above, one country's growth reaches into the next and thins, and the ground's colour does not change along a straight line
+- Pictures: `tests/shots/T066_sheet.png` (build 94 above, build 95 below: burnt against steppe, moor against heath, elf woods against forest)
+- What changed (build 95): which country a spot belongs to is worked out along borders that wander by up to seventy paces (`blend` in `src/land.js`); the land's shape and the ground's colour follow it, and each tree, bush and stone is that of the country its own spot belongs to, thinning toward sparser country. Beside the city, the old road and the hand-built country the borders do not wander. Levels, beasts and tasks stay by chunk
+- Review (someone who did not write it, from the sheet): PASS, narrowly. Burnt against steppe: clear, trunks and grey ground carry well south and thin. Elf woods against forest: visible, great trees stand south of the old edge and thin. Moor against heath: little change. Still a hard edge: the thick of the elf wood ends on much the same line; and some pale ground patches have square outlines (new task)
+- Status: done (build 95)
+
 ### T064 Weather off for now
 - Where: everywhere
 - Problem (owner, build 93): "Remove weather for now to cut back on performance"

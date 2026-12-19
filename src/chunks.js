@@ -6,7 +6,7 @@
 // what can be seen (the water itself, the hillside). Nothing here has a story: sites that do are added by their own tasks.
 import * as THREE from 'three';
 import { grassMat } from './wind.js';
-import { CHK, COLS, SEA, OUT, GAPS, ss, landY, hillY, coreK, chunkRect, chunkAt } from './land.js';
+import { CHK, COLS, SEA, OUT, GAPS, ss, landY, hillY, coreK, chunkRect, chunkAt, rawY, blend, STEEP, setRoadFn } from './land.js';
 import { SPECIES, SPECIES_NAME, FIRST_LV } from './bestiary.js';
 
 const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -126,29 +126,50 @@ for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) { const A = chunkAt(c,
 CHUNKS.push({ id: 'southroad', x0: -74, x1: 74, z0: 172, z1: 290, make: buildSouth });
 
 // where a chunk's roads meet (and its settlement stands): near its middle, pulled to dry open land if the middle is not
-export function hubOf(A) { const { x0, z0, keep, seed } = A, cx = x0 + CHK / 2, cz = z0 + CHK / 2, dry = (x, z) => landY(x, z) > SEA + 0.4 && !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3), kept = (x, z, m) => keep.some(k => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m) || (Math.abs(x) < 136 + m && z > -756 - m && z < -482 + m);
-  let hub = [cx + (rnd(seed, 1) - 0.5) * 70, cz + (rnd(seed, 2) - 0.5) * 70]; for (let i = 0; i < 40 && (!dry(hub[0], hub[1]) || kept(hub[0], hub[1], 12)); i++) hub = [x0 + 30 + rnd(seed + i, 3) * (CHK - 60), z0 + 30 + rnd(seed + i, 4) * (CHK - 60)]; return hub; }
+export function hubOf(A) { if (A.hub) return A.hub; const { x0, z0, keep, seed } = A, cx = x0 + CHK / 2, cz = z0 + CHK / 2, dry = (x, z) => rawY(x, z) > SEA + 0.4 && !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3), /* (on the land before roads level it: the land's final shape depends on where this is) */ kept = (x, z, m) => keep.some(k => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m) || (Math.abs(x) < 136 + m && z > -756 - m && z < -482 + m);
+  let hub = [cx + (rnd(seed, 1) - 0.5) * 70, cz + (rnd(seed, 2) - 0.5) * 70]; for (let i = 0; i < 40 && (!dry(hub[0], hub[1]) || kept(hub[0], hub[1], 12)); i++) hub = [x0 + 30 + rnd(seed + i, 3) * (CHK - 60), z0 + 30 + rnd(seed + i, 4) * (CHK - 60)]; return A.hub = hub; }
 // where a chunk's quay stands: the nearest shore to its meeting of roads, straight north, south, east or west of it
 export const SHIPS = { F10: ['C4', 'I4'], C4: ['F10'], I4: ['F10'] }; /* ships between the three harbours (T057) */
-export function quayOf(A) { const R = chunkRect(A.c, A.r), [hx, hz] = hubOf(A); let best = null; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let x = hx, z = hz, n = 0; while (n < 230 && landY(x + dx, z + dz) > SEA + 0.3) { x += dx; z += dz; n++; } if (n < 230 && n > 8 && x > R.x0 + 3 && x < R.x1 - 3 && z > R.z0 + 3 && z < R.z1 - 3 && (!best || n < best[2])) best = [x, z, n, dx, dz]; } return best; }
+export function quayOf(A) { if (A.quay !== undefined) return A.quay; const R = chunkRect(A.c, A.r), [hx, hz] = hubOf(A); let best = null;
+  const ray = (sx, sz, far, max, m = -3) => { for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let x = sx, z = sz, n = 0; while (n < max && landY(x + dx, z + dz) > SEA + 0.3) { x += dx; z += dz; n++; } if (n < max && n > 8 && x > R.x0 - m && x < R.x1 + m && z > R.z0 - m && z < R.z1 + m && (!best || n + far < best[2])) best = [x, z, n + far, dx, dz]; } };
+  ray(hx, hz, 0, 230);
+  /* (T065: the shore wanders now, and may lie on no straight line from the meeting: then look from all over the chunk for the shore nearest it) */
+  if (!best) for (let j = 1; j < 13; j++) for (let i = 1; i < 13; i++) { const sx = R.x0 + i * 20, sz = R.z0 + j * 20; if (landY(sx, sz) > SEA + 0.6) ray(sx, sz, Math.hypot(sx - hx, sz - hz), 90); }
+  if (!best) for (let j = 1; j < 13; j++) for (let i = 1; i < 13; i++) { const sx = R.x0 + i * 20, sz = R.z0 + j * 20; if (landY(sx, sz) > SEA + 0.6) ray(sx, sz, Math.hypot(sx - hx, sz - hz), 150, 75); } /* (or a little beyond the chunk's own edge, where its shore has wandered out) */
+  return A.quay = best; }
 export const quayAt = key => { const A = CHUNKS.find(c => c.key === key), q = A && quayOf(A); return q ? [q[0] - q[3] * 4, q[1] - q[4] * 4, A.info.n] : null; };
 // the waystone of a seat: where it stands and where its spell sets you down
 // where a chunk's roads run: from each way in to the meeting, wandering (short ones little); points two paces apart
-const roadsOf = A => { const hub = hubOf(A), seed = A.seed; return A.ways.map((w, k) => { const L = Math.hypot(hub[0] - w[0], hub[1] - w[1]), n = Math.max(2, Math.ceil(L / 2)), ux = (hub[0] - w[0]) / L, uz = (hub[1] - w[1]) / L, pts = []; for (let i = 0; i <= n; i++) { const t = i / n, off = (9 * Math.sin(t * 5.1 + seed + k) + 4 * Math.sin(t * 11.3 + k * 2)) * ss(0, 0.12, t) * ss(1, 0.88, t) * Math.min(1, L / 110) * Math.min(1, L / 110); pts.push([w[0] + ux * L * t - uz * off, w[1] + uz * L * t + ux * off]); } return pts; }); };
+const roadsOf = A => { if (A.roads) return A.roads; const hub = hubOf(A), seed = A.seed; return A.roads = A.ways.map((w, k) => { const L = Math.hypot(hub[0] - w[0], hub[1] - w[1]), n = Math.max(2, Math.ceil(L / 2)), ux = (hub[0] - w[0]) / L, uz = (hub[1] - w[1]) / L, pts = []; for (let i = 0; i <= n; i++) { const t = i / n, off = (9 * Math.sin(t * 5.1 + seed + k) + 4 * Math.sin(t * 11.3 + k * 2)) * ss(0, 0.12, t) * ss(1, 0.88, t) * Math.min(1, L / 110) * Math.min(1, L / 110); pts.push([w[0] + ux * L * t - uz * off, w[1] + uz * L * t + ux * off]); } return pts; }); };
 // (T061: it stands where no road runs.)
 const wayPlace = A => { const h = hubOf(A), roads = roadsOf(A); let best = null, far = -1; for (let i = 0; i < 36; i++) for (const r of [9, 11, 13]) { const a = i * Math.PI / 18, x = h[0] + Math.cos(a) * r, z = h[1] + Math.sin(a) * r; if (landY(x, z) < SEA + 0.5) continue; let d = 99; for (const pts of roads) for (const p of pts) { const q = Math.hypot(p[0] - x, p[1] - z); if (q < d) d = q; } if (d > far + 0.01) { far = d; best = [x, z, a]; } } return best || [h[0] + 11, h[1], 0]; }; /* the place within thirteen paces of the meeting that lies furthest from every road as it really runs */
 export const seatWay = key => { const A = CHUNKS.find(c => c.key === key); if (!A) return null; const [x, z, a] = wayPlace(A); return { n: A.info.n + ' waystone', stone: [x, z], at: [x + Math.cos(a + 1.2) * 2.6, z + Math.sin(a + 1.2) * 2.6] }; };
 // what a chunk holds, as its tasks need to know it: its hunters that fit its level (hardest last), its people, what it yields
 export function chunkFacts(A) { const K = BIO[A.info.b], lo = A.info.lv[0], hi = A.info.lv[1], fit = list => { const ok = list.filter(k => lvOf(k) >= lo - 6 && lvOf(k) <= hi + 4); return ok.length ? ok : list.slice().sort((a, b) => Math.abs(lvOf(a) - lo) - Math.abs(lvOf(b) - lo)).slice(0, 1); };
   const wild = fit(K.wild).slice().sort((a, b) => lvOf(a) - lvOf(b)); return { wild, top: wild[wild.length - 1], people: HOUSE[A.info.who] ? A.info.who : null, seat: !!SEATS[A.key], lv: Math.round((lo + hi) / 2), lo, hi, ore: lo < 8 ? 'ore' : lo < 18 ? 'ironore' : 'coal', name: n => SPECIES_NAME[n] || n[0].toUpperCase() + n.slice(1) }; }
+// The land levels itself under these roads and round each meeting (land.js, T065): tell it how to ask where they are.
+{ const byCR = new Map(); for (const A of CHUNKS) if (A.key && A.ways) byCR.set(A.c * 16 + A.r, A);
+  setRoadFn((c, r) => { const A = byCR.get(c * 16 + r); if (!A) return null; const who = HOUSE[A.info.who] ? A.info.who : null, rad = who ? (SEATS[A.key] ? 30 : 19) * (who === 'giant' ? 1.5 : 1) + 6 : 8; const h = hubOf(A); return { hub: [h[0], h[1], rad], roads: roadsOf(A) }; }); }
 export function buildChunk(scene, A) {
   const { x0, x1, z0, z1, info, ways, keep, seed, c, r } = A, K = BIO[info.b], cols = [], objs = [], R = { cols, objs, chop: [], rocks: [], pick: [], fish: [], dens: [] };
   if (!sceneMat) { sceneMat = new THREE.MeshLambertMaterial({ vertexColors: true }); roadMat = new THREE.MeshLambertMaterial({ color: '#c9ae7e', side: THREE.DoubleSide }); roadMat.polygonOffset = true; roadMat.polygonOffsetFactor = -2; roadMat.polygonOffsetUnits = -2; waterMat = new THREE.MeshLambertMaterial({ color: '#4f93b8', emissive: '#0c2230' }); }
   const rect = (xa, xb, za, zb) => cols.push({ t: 'b', x0: xa, x1: xb, z0: za, z1: zb }), circle = (x, z, rr) => cols.push({ t: 'c', x, z, r: rr });
   const B = Batch(x0, z0, CHK), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, lo = info.lv[0], hi = info.lv[1];
-  // ---- what cannot be walked: water, and the steep foot of the old road's hills. Found by sounding the chunk on a grid.
-  { const cs = 6.5, n = CHK / cs; for (let j = 0; j < n; j++) { let run = -1; for (let i = 0; i <= n; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs, bad = i < n && (landY(x, z) < SEA + 0.1 || (coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.7)); if (bad && run < 0) run = i; else if (!bad && run >= 0) { rect(x0 + run * cs, x0 + i * cs, z0 + j * cs, z0 + (j + 1) * cs); run = -1; } } } }
-  const dry = (x, z, m = 0) => landY(x, z) > SEA + 0.2 + m && /* (level country lies at 0, a little above the water at -0.45: it is dry) */ !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3);
+  // ---- what cannot be walked: water, the steep foot of the old road's hills, and (T065) rock too steep to climb. Found by
+  // sounding the chunk on a grid. Roads and the meeting are always open. Then what can be reached on foot from the roads
+  // is marked, and nothing is set down anywhere else: no den, ore or hamlet shut in behind a wall of rock.
+  const SG = 6.5, SN = CHK / SG, hub0 = hubOf(A), roads0 = roadsOf(A), badC = new Uint8Array(SN * SN), reach = new Uint8Array(SN * SN);
+  { const n1 = SN + 1, hs = new Float32Array(n1 * n1); for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) hs[j * n1 + i] = landY(x0 + i * SG, z0 + j * SG);
+    for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const a = hs[j * n1 + i], b = hs[j * n1 + i + 1], c = hs[(j + 1) * n1 + i], d = hs[(j + 1) * n1 + i + 1], x = x0 + (i + 0.5) * SG, z = z0 + (j + 0.5) * SG, slope = Math.max(Math.abs(a - b), Math.abs(c - d), Math.abs(a - c), Math.abs(b - d), Math.abs(a - d) / 1.414, Math.abs(b - c) / 1.414) / SG, core = coreK(x, z);
+      badC[j * SN + i] = (a + b + c + d) / 4 < SEA + 0.1 || (core > 0 && hillY(x, z) - landY(x, z) > 0.7) || (core < 1 && slope > STEEP) ? 1 : 0; }
+    const cellOf = (x, z) => Math.max(0, Math.min(SN - 1, Math.floor((z - z0) / SG))) * SN + Math.max(0, Math.min(SN - 1, Math.floor((x - x0) / SG))), q = [];
+    const start = (x, z) => { const k = cellOf(x, z); if (badC[k] === 1 && (landY(x, z) > SEA + 0.1)) badC[k] = 0; if (!badC[k] && !reach[k]) { reach[k] = 1; q.push(k); } };
+    for (const pts of roads0) for (const p of pts) start(p[0], p[1]); start(hub0[0], hub0[1]);
+    for (let h = 0; h < q.length; h++) { const k = q[h], i = k % SN, j = (k - i) / SN; if (i > 0 && !badC[k - 1] && !reach[k - 1]) { reach[k - 1] = 1; q.push(k - 1); } if (i < SN - 1 && !badC[k + 1] && !reach[k + 1]) { reach[k + 1] = 1; q.push(k + 1); } if (j > 0 && !badC[k - SN] && !reach[k - SN]) { reach[k - SN] = 1; q.push(k - SN); } if (j < SN - 1 && !badC[k + SN] && !reach[k + SN]) { reach[k + SN] = 1; q.push(k + SN); } }
+    if (q.length < 40) for (let k = 0; k < SN * SN; k++) reach[k] = badC[k] ? 0 : 1; /* (a chunk with next to no road: take all that is open) */
+    for (let j = 0; j < SN; j++) { let run = -1; for (let i = 0; i <= SN; i++) { const bad = i < SN && badC[j * SN + i]; if (bad && run < 0) run = i; else if (!bad && run >= 0) { rect(x0 + run * SG, x0 + i * SG, z0 + j * SG, z0 + (j + 1) * SG); run = -1; } } }
+    R.reach = (x, z) => !!reach[cellOf(x, z)]; }
+  const dry = (x, z, m = 0) => landY(x, z) > SEA + 0.2 + m && /* (level country lies at 0, a little above the water at -0.45: it is dry) */ !(coreK(x, z) > 0 && hillY(x, z) - landY(x, z) > 0.3) && R.reach(x, z);
   const kept = (x, z, m = 0) => keep.some(k => x > k.x0 - m && x < k.x1 + m && z > k.z0 - m && z < k.z1 + m) || (Math.abs(x) < 136 && z > -756 && z < -482);
   // ---- the middle of the chunk: where its roads meet (pulled to dry land if the middle is wet)
   const hub = hubOf(A);
@@ -239,13 +260,18 @@ export function buildChunk(scene, A) {
   const where = i => { const cl = clumps[i % clumps.length], loose = i % 3 === 0, a = rnd(i, seed + 1) * 6.283, rr = Math.sqrt(rnd(i, seed + 2)) * cl[2]; return loose ? [x0 + rnd(i, seed + 3) * CHK, z0 + rnd(i, seed + 4) * CHK] : [cl[0] + Math.cos(a) * rr, cl[1] + Math.sin(a) * rr]; };
   const nChop = K.chop.length ? Math.min(26, Math.round(K.n * 0.3) + 6) : 0;
   for (let i = 0, got = 0; i < nChop * 3 && got < nChop; i++) { const [x, z] = where(i); if (!open(x, z, 3.6) || near(x, z, 2.4)) continue; placed.push([x, z]); R.chop.push([x, z, wet(x, z, 7) && K.chop.includes('willow') ? 'willow' : K.chop[i % K.chop.length], 0.9 + 0.5 * rnd(i, seed + 5)]); got++; }
-  const total = K.trees.reduce((s, t) => s + t[1], 0); let gotT = 0;
-  sliced(K.n * 2, 40, i => { if (gotT >= K.n) return;  const [x, z] = where(i + 500); if (!open(x, z, 3.2) || near(x, z, 2.2)) return; let pickN = rnd(i, seed + 6) * total, T = K.trees[0]; for (const t of K.trees) { if (pickN < t[1]) { T = t; break; } pickN -= t[1]; }
+  // What grows at a spot is that of the country the spot belongs to (T066): near a border, where two or three kinds of
+  // country share the ground, a tree, a bush or a stone may be either side's, by its share. So one country's growth
+  // thins into the next's, across a border that wanders, and nothing stops at the grid's line.
+  const BM = [], kindAt = (x, z, u) => { blend(x, z, BM); let t = 0; for (let k = 0; k < 4; k++) if (BIO[BM[k].b]) t += BM[4 + k]; if (t <= 0) return K; u *= t; for (let k = 0; k < 4; k++) if (BIO[BM[k].b]) { if (u < BM[4 + k]) return BIO[BM[k].b]; u -= BM[4 + k]; } return K; };
+  const others = [...new Set([[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dc, dr]) => BIO[chunkAt(c + dc, r + dr).b]).filter(k => k && k !== K))];
+  let gotT = 0;
+  sliced(K.n * 2, 40, i => { if (gotT >= K.n) return;  const [x, z] = where(i + 500); if (!open(x, z, 3.2) || near(x, z, 2.2)) return; const Kp = kindAt(x, z, rnd(i, seed + 8)); if (Kp !== K && rnd(i, seed + 9) * K.n > Kp.n) return; /* (thinning toward sparser country) */ let pickN = rnd(i, seed + 6) * Kp.trees.reduce((s, t) => s + t[1], 0), T = Kp.trees[0]; for (const t of Kp.trees) { if (pickN < t[1]) { T = t; break; } pickN -= t[1]; }
     const s = T[3] * (0.8 + 0.5 * rnd(i, seed + 7)); placed.push([x, z]); DRAW[T[0]](B, x, hillY(x, z) - 0.1, z, s, i * 1.3, T[2]); circle(x, z, T[0] === 'elder' ? 0.9 * s : T[0] === 'spire' ? 1.1 * s : 0.36); gotT++; });
   steps.push(() => { for (const m of B.flush(sceneMat)) { scene.add(m); objs.push(m); } });
   // ---- what grows low, and stones
-  for (const [what, cs, n, sz] of K.low) sliced(n, 70, i => {  const x = x0 + rnd(i, seed + 60 + what.length) * CHK, z = z0 + rnd(i, seed + 61 + what.length * 3) * CHK; if (!open(x, z, 2.4) || near(x, z, 1.2)) return; DRAW[what](B, x, hillY(x, z) - 0.05, z, (sz || 1) * (0.7 + 0.6 * rnd(i, seed + 62)), i, cs); });
-  sliced(K.stones[0], 90, i => {  const x = x0 + rnd(i, seed + 40) * CHK, z = z0 + rnd(i, seed + 41) * CHK, big = rnd(i, seed + 42) > 0.8; if (!open(x, z, big ? 4.5 : 2.4) || near(x, z, big ? 3 : 1)) return; const s = big ? 1 + 1.3 * rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43); DRAW.stone(B, x, hillY(x, z), z, s, i, stoneC); if (big) { circle(x, z, s * 0.85); placed.push([x, z]); } });
+  for (const Kq of [K, ...others]) for (const [what, cs, n, sz] of Kq.low) sliced(n, 70, i => {  const x = x0 + rnd(i, seed + 60 + what.length) * CHK, z = z0 + rnd(i, seed + 61 + what.length * 3) * CHK; if (kindAt(x, z, rnd(i, seed + 63)) !== Kq || !open(x, z, 2.4) || near(x, z, 1.2)) return; DRAW[what](B, x, hillY(x, z) - 0.05, z, (sz || 1) * (0.7 + 0.6 * rnd(i, seed + 62)), i, cs); });
+  sliced(K.stones[0], 90, i => {  const x = x0 + rnd(i, seed + 40) * CHK, z = z0 + rnd(i, seed + 41) * CHK, big = rnd(i, seed + 42) > 0.8; if (!open(x, z, big ? 4.5 : 2.4) || near(x, z, big ? 3 : 1)) return; const s = big ? 1 + 1.3 * rnd(i, 43) : 0.2 + 0.4 * rnd(i, 43); DRAW.stone(B, x, hillY(x, z), z, s, i, kindAt(x, z, rnd(i, seed + 44)).stones[1]); if (big) { circle(x, z, s * 0.85); placed.push([x, z]); } });
   sliced(700, 175, i => {  const x = x0 + rnd(i, seed + 90) * CHK, z = z0 + rnd(i, seed + 91) * CHK, h = landY(x, z); if (h > SEA + 0.75 || h < SEA - 0.25 || kept(x, z, 1)) return; if (i % 3) DRAW.stone(B, x, Math.max(h, SEA - 0.1), z, 0.3 + 0.7 * rnd(i, 92), i, ['#a8a294', '#98928a', '#b8b2a4']); else DRAW.reed(B, x, Math.max(h, SEA - 0.05), z, 1, i, ['#7a8f4a', '#8a964a']); }); /* the water's edge: stones and reeds (T041) */
   steps.push(() => { for (const m of B.flush(sceneMat)) { scene.add(m); objs.push(m); } });
   // ---- to gather: herbs and berries; rocks to mine, in two or three workings, holding what the chunk's level allows; and what lives

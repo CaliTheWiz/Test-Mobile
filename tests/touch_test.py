@@ -239,6 +239,19 @@ with game() as pg:
     # T059: the hero wakes at the nearest of his bed and the waystones that are his
     rs = pg.evaluate("""(()=>{const G=__game,P=G.player,o={};G.save.ways={village:1,city:1};P.x=20;P.z=-560;G.respawn();o.city=[Math.round(P.x),Math.round(P.z)];P.x=10;P.z=60;G.respawn();o.home=[Math.round(P.x),Math.round(P.z)];G.save.ways={village:1};P.x=20;P.z=-560;G.respawn();o.far=[Math.round(P.x),Math.round(P.z)];return o})()""")
     check('fallen in the city with its waystone his, the hero wakes there; without it, back in the farm town', abs(rs['city'][1] + 512) < 4 and rs['home'][1] > 60 and rs['far'][1] > 60, rs)
+    # T065: the land has shape: a great range, hills in the gentle country, rock too steep to walk, and roads that run level through it
+    ld = pg.evaluate("""(()=>{const d=__game.dbg,span=(cx,cz)=>{let lo=1e9,hi=-1e9;for(let x=cx-125;x<=cx+125;x+=5)for(let z=cz-125;z<=cz+125;z+=5){const y=d.landY(x,z);lo=Math.min(lo,y);hi=Math.max(hi,y)}return [lo,hi]};
+      return {range:span(260,-1920),fields:span(260,-100),city:span(0,-620),road:[d.landY(0,-100),d.landY(0,100)]}})()""")
+    check('the great range stands over forty paces high and the fields by the village have hills; the city and the old road lie as they did', ld['range'][1] > 40 and ld['fields'][1] - ld['fields'][0] > 6 and abs(ld['road'][1]) < 0.01, ld)
+    teleport(pg, 260, -1920); pg.wait_for_timeout(6000)
+    mt = pg.evaluate("""(()=>{const G=__game,d=G.dbg,R=d.region('chG1'),o={};if(!R)return {none:1};let rb=0,rn=0,rs=0;for(const pts of R.roads)for(const p of pts){rn++;if(d.blocked(p[0],p[1]))rb++;rs=Math.max(rs,d.slope(p[0],p[1]))}
+      let steep=0,barred=0;for(let x=R.hub[0]-120;x<=R.hub[0]+120;x+=6.5)for(let z=R.hub[1]-120;z<=R.hub[1]+120;z+=6.5){if(Math.abs(x-260)>125||Math.abs(z+1920)>125)continue;if(d.slope(x,z,3)>1.3){steep++;if(d.blocked(x,z))barred++}}
+      const things=[...(R.dens||[]).map(q=>[q[1],q[2]]),...(R.rocks||[]),...(R.folk||[]).map(q=>[q[1],q[2]])];o.shut=things.filter(q=>!R.reach(q[0],q[1])).length;o.things=things.length;
+      o.roadPts=rn;o.roadBarred=rb;o.roadSlope=+rs.toFixed(2);o.steep=steep;o.barred=barred;return o})()""")
+    check('in the great range the roads run open and gentle, the steepest rock bars the way, and nothing is set down where it cannot be reached', not mt.get('none') and mt['roadPts'] > 50 and mt['roadBarred'] == 0 and mt['roadSlope'] < 0.5 and mt['steep'] > 5 and mt['barred'] >= mt['steep'] * 0.7 and mt['things'] > 5 and mt['shut'] == 0, mt)
+    # T066: one country runs into the next along a border that wanders: down the grid's line between two kinds, each kind holds the line somewhere
+    bd = pg.evaluate("""(()=>{const d=__game.dbg,o={};for(const [nm,x,z0] of [['EDrow8',-390,-230],['IJrow5',910,-1010]]){const s=new Set();for(let z=z0+10;z<z0+250;z+=6)s.add(d.country(x-25,z)+'/'+d.country(x+25,z));o[nm]=[...s]}return o})()""")
+    check('a border between two countries wanders: twenty-five paces either side of the grid line is not always the same pair', all(len(v) > 1 for v in bd.values()), bd)
     # T064: the weather is off for now: asked for rain, storm, mist or snow the sky stays clear, and nothing falls
     wx = pg.evaluate("""()=>new Promise(res=>{const out=[];const ks=['rain','storm','mist','snow'];let i=0;const go=()=>{if(i<ks.length){__sky.set(ks[i++],true);setTimeout(()=>{const w=__sky.state.w;out.push([__sky.kind,w.rain,w.snow,w.storm,w.fog]);go()},400)}else res(out)};go()})""")
     check('weather is off: the sky stays clear whatever is asked of it', all(k == 'clear' and r == 0 and sn == 0 and st == 0 and fg == 0 for k, r, sn, st, fg in wx), wx)

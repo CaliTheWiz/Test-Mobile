@@ -1,7 +1,7 @@
 # The map: a plan (T063)
 
-Written 18 December, build 94, after the owner's note that the wide world is "really flat and basic". Nothing in this
-plan is built yet. It needs the owner's word on the questions in section 8 before work starts.
+Written 18 December, build 94, after the owner's note that the wide world is "really flat and basic". The owner agreed it the same day (section 8).
+Built so far: M1 and M2 in build 95 (T065, T066). Next: M3, the ground.
 
 ## 1. What the owner asked for
 
@@ -149,7 +149,7 @@ After steps 1 and 2 the owner plays it on the phone before anything else is buil
 Frame rate, how the shading reads on a small bright screen, and whether hills make tapping to walk awkward when the
 camera is behind one.
 
-## 8. Questions for the owner
+## 8. Questions for the owner (answered 18 December: 1 yes, 2 yes, 3 yes, 4 seasons stay on and weather stays off until wanted, 5 fine as written)
 
 1. **Mountains as barriers**: may steep ground bar the way, with passes and roads the only way through? (Recommended.)
 2. **How high**: 40 to 60 paces for the great range, with the camera as it is?

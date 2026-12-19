@@ -53,12 +53,54 @@ export const mix = (x, z, out) => { const u = (x + 130) / CHK + 4.5, v = (z + 75
   out[0] = chunkAt(i, j); out[1] = chunkAt(i + 1, j); out[2] = chunkAt(i, j + 1); out[3] = chunkAt(i + 1, j + 1); out[4] = (1 - fu) * (1 - fv); out[5] = fu * (1 - fv); out[6] = (1 - fu) * fv; out[7] = fu * fv; return out; };
 const MX = [];
 const roll = (x, z) => 0.5 * Math.sin(x * 0.031 + 1.7 * Math.sin(z * 0.017)) * Math.cos(z * 0.027 + 1.3 * Math.sin(x * 0.019)) + 0.3 * Math.sin(x * 0.083 + z * 0.061) + 0.2 * Math.sin(x * 0.19 - z * 0.23);
-const outY = (x, z) => { mix(x, z, MX); let h = 0, a = 0; for (let k = 0; k < 4; k++) { h += MX[k].h * MX[4 + k]; a += MX[k].amp * MX[4 + k]; } return h + a * roll(x, z); };
+// ---- the shape of the land (T065, build 95; docs/MAP_PLAN.md, M1). Until build 94 a chunk had one height and one gentle
+// roll, and the highest "mountain" rose a pace in fourteen. Now the land is made of layers laid over that: broad hills,
+// ranges with ridges and peaks, and small shape underfoot. Each kind of country says how much of each it has, and those
+// amounts run into its neighbours' with everything else, so a plain rises through foothills into mountains without a step.
+// Chunks that lie level by design (the city, the old road, the three with country built by hand outside the city's
+// gates) have none. Layers only ever raise the land, so no shore moves and no new water appears.
+// [hills, ranges, small shape], in paces
+const LAND = { sea: [0, 0, 0], fields: [2.2, 0, 0.3], marsh: [0.5, 0, 0.2], swamp: [0.4, 0, 0.25], coast: [2, 0, 0.3], plains: [3, 0, 0.3], salt: [0.2, 0, 0.06], isles: [1.5, 2, 0.4],
+  heath: [4.5, 0, 0.5], moor: [6, 3, 0.5], forest: [5, 2, 0.5], elfwood: [7, 6, 0.5], glade: [4, 0, 0.4], jungle: [4, 3, 0.5], taiga: [4, 4, 0.5], tundra: [3, 0, 0.4],
+  hills: [9, 9, 0.6], mountain: [8, 52, 0.9], snow: [7, 32, 0.8], ash: [5, 16, 0.7], warren: [7, 4, 1.1], badland: [4, 13, 0.6], redrock: [4, 11, 0.6], burnt: [3, 3, 0.5], steppe: [3.5, 0, 0.35], dry: [3, 2, 0.4] }, LAND0 = [2, 0, 0.3];
+const hash2 = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+// smooth noise between 0 and 1: a number at each crossing of a grid, eased between
+const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10), a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+// broad hills, 0 to 1: swells a hundred paces and more across, with lesser ones on them, and level ground between
+const hills = (x, z) => { const n = 0.58 * noise(x / 120 + 3.1, z / 120 - 7.7) + 0.29 * noise((x * 0.8 + z * 0.6) / 52 + 11, (z * 0.8 - x * 0.6) / 52) + 0.13 * noise((x * 0.6 - z * 0.8) / 23, (z * 0.6 + x * 0.8) / 23 + 5); return Math.min(1, n * n * 1.5); };
+// ranges, 0 to 1: long ridges where the noise crosses its middle, sharpened, with spurs and crags on the high ground only
+const ridge = (x, z) => { const a = 1 - Math.abs(2 * noise(x / 250 - 1.3, z / 250 + 4.2) - 1), b = 1 - Math.abs(2 * noise((x * 0.8 + z * 0.6) / 104 + 9, (z * 0.8 - x * 0.6) / 104 - 2) - 1), c = 1 - Math.abs(2 * noise((x * 0.6 - z * 0.8) / 43 + 1, (z * 0.6 + x * 0.8) / 43 + 8) - 1), m = a * a; return 0.6 * m + 0.28 * m * b + 0.12 * m * c; };
+// small shape underfoot, about nought: knolls and hollows a few paces across
+const rough = (x, z) => 0.6 * noise(x / 24 + 17, z / 24 + 3) + 0.4 * noise((x + z) / 13, (z - x) / 13 + 21) - 0.5;
+const wob = (x, z, o) => 2 * noise(x / 180 + o, z / 180 - o) - 1;
+// Roads level their own bed (M1): near a road, and round the meeting at a chunk's middle, the hills and ranges are pressed
+// almost flat, so a road through a range runs in a pass with the heights standing either side of it. The chunks' roads
+// are worked out by chunks.js, which tells this file how to ask for them (setRoadFn); how near the nearest road is, is
+// kept for each chunk on a grid four paces to the square, made the first time it is asked for.
+let roadFn = null; export const setRoadFn = f => { roadFn = f; };
+const RC = 4, RNN = CHK / RC + 1, RG = new Map();
+function roadGrid(c, r) { const key = c * 16 + r; let g = RG.get(key); if (g) return g; g = new Float32Array(RNN * RNN).fill(99); RG.set(key, g); if (!roadFn) return g;
+  const X0 = -130 + (c - 5) * CHK, Z0 = -750 + (r - 5) * CHK, stamp = (px, pz, wide) => { const R = 46 + wide; if (px < X0 - R || px > X0 + CHK + R || pz < Z0 - R || pz > Z0 + CHK + R) return; const i0 = Math.max(0, Math.floor((px - R - X0) / RC)), i1 = Math.min(RNN - 1, Math.ceil((px + R - X0) / RC)), j0 = Math.max(0, Math.floor((pz - R - Z0) / RC)), j1 = Math.min(RNN - 1, Math.ceil((pz + R - Z0) / RC)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(X0 + i * RC - px, Z0 + j * RC - pz) - wide, k = j * RNN + i; if (d < g[k]) g[k] = d; } };
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const f = roadFn(c + dc, r + dr); if (!f) continue; if (f.hub) stamp(f.hub[0], f.hub[1], f.hub[2]); for (const pts of f.roads) for (let i = 0; i < pts.length; i += 2) stamp(pts[i][0], pts[i][1], 0); }
+  return g; }
+// how much a point is on a road's bed: 1 on it, 0 from forty paces off
+const roadK = (x, z) => { const u = (x + 130) / CHK + 5, v = (z + 750) / CHK + 5, c = Math.floor(u), r = Math.floor(v); if (c < 0 || c > 10 || r < 0 || r > 10 || !roadFn) return 0; const g = roadGrid(c, r), gx = (u - c) * (RNN - 1), gz = (v - r) * (RNN - 1), i = Math.min(RNN - 2, Math.floor(gx)), j = Math.min(RNN - 2, Math.floor(gz)), fx = gx - i, fz = gz - j, k = j * RNN + i, d = (g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fz) + (g[k + RNN] * (1 - fx) + g[k + RNN + 1] * fx) * fz; return ss(40, 9, d); };
+// Which kinds of country a point lies between, and how much of each (M2): as mix(), but along borders that wander by up
+// to seventy paces instead of running straight down the grid. Beside ground that lies level by design they do not wander.
+export const blend = (x, z, out) => { mix(x, z, out); let F = 0; for (let k = 0; k < 4; k++) if (out[k].amp === 0) F += out[4 + k]; if (F < 0.999) { const a = 70 * (1 - F) * (1 - F); mix(x + a * wob(x, z, 0), z + a * wob(x, z, 31.7), out); } return out; };
+const outY0 = (x, z, raw) => { blend(x, z, MX); let h = 0, a = 0, H = 0, G = 0, S = 0; for (let k = 0; k < 4; k++) { const c = MX[k], w = MX[4 + k]; if (!w) continue; h += c.h * w; a += c.amp * w; if (c.amp) { const L = LAND[c.b] || LAND0; H += L[0] * w; G += L[1] * w; S += L[2] * w; } }
+  let y = h + a * roll(x, z); if (H + G + S > 0.01 && y > SEA + 0.2) { const k = raw ? 0 : roadK(x, z), up = ss(SEA + 0.2, SEA + 2.4, y); /* (nothing is added at the water's edge: the shore stays where it was, road or no road) */ y += up * ((H * hills(x, z) + G * ridge(x, z)) * (1 - 0.9 * k) + S * rough(x, z) * (1 - 0.7 * k)); } return y; };
+const outY = (x, z) => outY0(x, z, false);
 // how much a point belongs to the road that was built first, from the village up over the pass: there the land is as it
 // was made (level, with the pass's one long climb, and hills shutting in both sides); away from it, the wide world's.
 export const coreK = (x, z) => ss(150, 112, Math.abs(x)) * ss(-520, -482, z) * ss(262, 232, z);
 const passY = z => TOP * ss(0, 1, (VALLEY_END - z) / (VALLEY_END - PEAK)) * ss(GATE - 104, GATE - 10, z);
 export const landY = (x, z) => { if (inCity(x, z)) return cityY(x, z); const k = coreK(x, z); return k >= 1 ? passY(z) : k <= 0 ? outY(x, z) : k * passY(z) + (1 - k) * outY(x, z); };
+// the land before any road has levelled its bed: what the roads themselves are laid out on
+export const rawY = (x, z) => { if (inCity(x, z)) return cityY(x, z); const k = coreK(x, z); return k >= 1 ? passY(z) : k <= 0 ? outY0(x, z, true) : k * passY(z) + (1 - k) * outY0(x, z, true); };
+// how steep the land is at a point (rise over run). Above STEEP it is rock that cannot be walked (the owner's word, M1).
+export const STEEP = 0.9;
+export const slopeAt = (x, z, e = 1.5) => Math.hypot(landY(x + e, z) - landY(x - e, z), landY(x, z + e) - landY(x, z - e)) / (2 * e);
 // where the middle of the road is, for any z
 export const roadX = z => { const d = NORTH - z; return (18 * Math.sin(d * 0.019) + 9 * Math.sin(d * 0.043 + 1.3)) * ss(0, 16, d) * ss(GATE + 6, GATE + 40, z); };
 // ---- bridges (T022, build 75). On a bridge the hero walks on its deck, not on the ground under it: walkY is the height
